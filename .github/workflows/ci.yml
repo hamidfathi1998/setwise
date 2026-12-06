@@ -1,0 +1,222 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  hygiene:
+    name: Workflow and reporting checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check the change and tracked ignored files
+        run: |
+          git diff --check HEAD^ HEAD
+          ignored=$(git ls-files -ci --exclude-standard)
+          if [[ -n "$ignored" ]]; then
+            echo '::error::Ignored local files are tracked; inspect the Git index.'
+            printf '%s\n' "$ignored"
+            exit 1
+          fi
+      - name: Test the CI report reader
+        run: python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v
+      - name: Validate workflow syntax with pinned actionlint
+        env:
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  jvm-android:
+    name: Android host and Desktop JVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Run host tests and build the apps
+        run: |
+          ./gradlew :shared:testAndroidHostTest :shared:jvmTest \
+            :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
+            --continue --no-build-cache --max-workers=2 --stacktrace
+      - name: Summarize test results
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py --label 'Android host and Desktop JVM' \
+            shared/build/test-results/testAndroidHostTest shared/build/test-results/jvmTest
+      - name: Save test reports even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-host-and-jvm-reports
+          path: |
+            shared/build/test-results/testAndroidHostTest/
+            shared/build/test-results/jvmTest/
+            shared/build/reports/tests/testAndroidHostTest/
+            shared/build/reports/tests/jvmTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  web:
+    name: JavaScript and Wasm browsers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Locate the installed browser
+        run: |
+          chrome=$(command -v google-chrome)
+          "$chrome" --version
+          printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
+      - name: Run browser tests and build both Web targets
+        run: |
+          ./gradlew :shared:jsTest :shared:wasmJsTest \
+            :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
+            --continue --no-build-cache --max-workers=2 --stacktrace
+      - name: Summarize test results
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py --label 'JavaScript and Wasm browsers' \
+            shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest
+      - name: Save test reports even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-browser-reports
+          path: |
+            shared/build/test-results/jsBrowserTest/
+            shared/build/test-results/wasmJsBrowserTest/
+            shared/build/reports/tests/jsBrowserTest/
+            shared/build/reports/tests/wasmJsBrowserTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  android-device:
+    name: Android device tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Enable access to the hosted runner's KVM device
+        run: sudo chmod a+rw /dev/kvm
+      - name: Run instrumentation tests on an API 35 emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: '35'
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew :shared:connectedAndroidDeviceTest --continue --no-build-cache --max-workers=2 --stacktrace
+      - name: Summarize test results
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py --label 'Android device tests' \
+            shared/build/outputs/androidTest-results/connected
+      - name: Save test reports even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-device-reports
+          path: |
+            shared/build/outputs/androidTest-results/connected/
+            shared/build/reports/androidTests/connected/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  ios:
+    name: iOS simulator tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Verify the Apple runner
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun simctl list devices available
+      - name: Run the existing Kotlin iOS simulator tests
+        run: |
+          ./gradlew :shared:iosSimulatorArm64Test \
+            --no-build-cache --max-workers=1 --stacktrace \
+            -Dorg.gradle.jvmargs='-Xmx2048m -Dfile.encoding=UTF-8'
+      - name: Summarize test results
+        if: always()
+        run: |
+          python3 .github/scripts/test_summary.py --label 'iOS simulator tests' \
+            shared/build/test-results/iosSimulatorArm64Test
+      - name: Save test reports even after failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator-reports
+          path: |
+            shared/build/test-results/iosSimulatorArm64Test/
+            shared/build/reports/tests/iosSimulatorArm64Test/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  required:
+    name: Required checks
+    if: always()
+    needs: [hygiene, jvm-android, web, android-device, ios]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          jobs = json.loads(os.environ['JOB_RESULTS'])
+          lines = ['## Required checks', '', '| Job | Result |', '| --- | --- |']
+          for name, job in jobs.items():
+              lines.append(f"| {name} | {job['result']} |")
+          summary = '\n'.join(lines) + '\n'
+          print(summary)
+          Path(os.environ['GITHUB_STEP_SUMMARY']).write_text(summary)
+          failed = [name for name, job in jobs.items() if job['result'] != 'success']
+          if failed:
+              print('::error::Required jobs did not succeed: ' + ', '.join(failed))
+              sys.exit(1)
+          PY

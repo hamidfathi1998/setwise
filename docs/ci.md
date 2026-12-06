@@ -1,0 +1,128 @@
+# Pull-request checks and reporting
+
+The checked-in [CI workflow](../.github/workflows/ci.yml) defines PR validation;
+it is not evidence that a hosted run has succeeded or a deployment exists.
+
+## Trigger and checks
+
+CI is configured for every PR targeting `main`, pushes to `main`, merge-queue
+requests and manual runs. There are no documentation-only path filters that could
+leave the required gate waiting forever. New commits cancel superseded runs.
+
+| Job | Actual scope |
+| --- | --- |
+| Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
+| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, debug APK and current-OS desktop JAR builds on Ubuntu. |
+| JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, plus both production Web distributions. |
+| Android device tests | `:shared:connectedAndroidDeviceTest` on a hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
+| iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
+| **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
+
+The workflow uses the checked-in Gradle wrapper, validates its JAR and installs
+the declared Java/Android toolchains. Gradle dependency caches are used, but task
+output caching is disabled for these test/build invocations. Read-only PR caches
+cannot overwrite the main-branch cache.
+
+Tests and report upload are separate steps. Gradle keeps its real failure exit
+status; there is no `continue-on-error`. `--continue` lets independent Gradle
+tasks finish so that one failed test doesn't hide every other report.
+
+## Reports without issue spam
+
+Each test job reads its expected JUnit XML groups. Missing groups, zero cases,
+invalid reports, reported failures/errors and skipped tests fail the reporting
+step. The reader writes a job-summary table and failure annotations containing
+test names, not captured test payloads. Its own success/failure paths have unit tests.
+
+JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
+when present, including after test failures. If setup or compilation failed before
+reports existed, the job still fails and its Actions log explains the error; an
+upload step does not manufacture a report.
+
+For a failed PR, open **Checks -> failing job -> Details**. Read the named test or
+build failure, then download that run's report artifact from Actions if needed.
+Fix the change and push to the same PR. GitHub's check status and normal Actions
+notifications report the failure; no custom issue or repeated bot comment is needed.
+
+Open a separate issue for a reproducible product bug or persistent flaky/infrastructure
+failure, not for every transient red run. The workflow has no issue-write permission.
+
+## Make `main` reject failed checks
+
+This setup step requires a repository administrator and is **not applied by the
+workflow or by editing this document**:
+
+1. Push the workflow and let GitHub register its checks on a real PR. Inspect that
+   first run, particularly the emulator, simulator and declared SDK availability.
+2. Open **Settings -> Rules -> Rulesets** and create an active branch ruleset
+   targeting `main` (or use classic branch protection where available).
+3. Enable **Require a pull request before merging**.
+4. Enable **Require status checks to pass** and choose the emitted **`Required checks`**
+   check from this CI workflow. Do not confuse this with only enabling Actions.
+5. Require the branch to be up to date. Keep force pushes/deletion disallowed and
+   avoid routine bypass access. The aggregate gate then includes every required job.
+6. For a solo maintainer, require passing automation without requiring an impossible
+   self-approval. Add independent approvals when another reviewer is available.
+7. Verify enforcement with a deliberately failing check on a temporary PR before
+   treating `main` as protected. Do not merge that failure into `main`.
+
+Ruleset/branch-protection availability depends on repository visibility and plan.
+If the setting is unavailable, document that limitation; a green or red check alone
+does not enforce the merge policy.
+
+## Security and operational boundaries
+
+- Use `pull_request`, **not** `pull_request_target`, for contributed build code.
+- The token has only `contents: read`; checkout does not persist credentials.
+  No issue writes, check-writing bot token, deployment secrets or production access.
+- External actions are pinned to reviewed full commit SHAs. The Gradle setup uses
+  its basic cache provider; no build scans or external dependency submissions are published.
+- Use standard hosted runners, never a trusted personal/self-hosted runner for
+  untrusted PRs. Fork workflows may require the maintainer's approval to start.
+- Standard runners can consume billable minutes for private repositories. Review
+  the account's budget before running them; this change does not dispatch a run.
+- Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
+  server/database integration and real coverage gates are separate work. Add them
+  to this gate as their implementation and runners become available; do not claim
+  nonexistent backend or UI tests already run.
+
+## CI is not CD
+
+PR validation does not deploy. Once staging/production infrastructure is actually
+approved and implemented, delivery can build a specific verified commit, run staging
+smoke checks, require explicit production approval, then monitor/roll back the release.
+Those deployment steps, credentials and environments do not exist in this workflow.
+
+The current application tests remain scaffold examples. A successful hosted run will not
+establish the planned 100% first-party line/branch coverage or release readiness.
+
+## Local verification of this setup: 2026-12-06
+
+- **20 report-reader unit tests passed**, including success, missing/empty reports,
+  failures/errors/skips, malformed XML, inconsistent counts and safe output escaping.
+- The aggregate gate was exercised with success, failure, cancellation, skipped
+  and timeout results. Only the all-success case exited successfully.
+- Workflow syntax passed **actionlint 1.7.12**. Local ShellCheck was unavailable;
+  this local lint run disabled that optional integration. The hosted validation
+  step uses actionlint's normal checks.
+- All **8 existing Android-host/JVM/JS/Wasm tests passed** with no failures/errors/
+  skips, after forcing real task execution without Gradle build-output caching.
+  The report reader also accepted their actual JUnit XML results.
+- Android debug APK, desktop JAR, both Web distributions and the Android
+  instrumentation-test APK built successfully: **221 tasks executed**.
+
+Application validation command:
+
+```sh
+./gradlew :shared:testAndroidHostTest :shared:jvmTest \
+  :shared:jsTest :shared:wasmJsTest :shared:assembleAndroidDeviceTest \
+  :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
+  :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
+  --continue --no-build-cache --rerun-tasks --max-workers=2 --console=plain
+```
+
+This machine has only Apple command-line tools, not full Xcode/`simctl`, and has
+no Android Emulator installed. Therefore the actual iOS simulator and Android
+device-test executions were **not verified locally**. No hosted workflow was
+dispatched, branch rules changed, commit created or push performed for this setup.
+The first hosted run is still required before claiming end-to-end CI success.

@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  <img src="docs/assets/readme/setwise-hero.jpg" width="1000" alt="SetWise notebook-style banner: a personal engineering project for Android, iOS, Desktop and Web, illustrated with workout notes and device sketches.">
+  <a href="docs/assets/readme/setwise-hero.jpg"><img src="docs/assets/readme/setwise-hero.jpg" width="1000" alt="SetWise notebook-style banner: a personal engineering project for Android, iOS, Desktop and Web, illustrated with workout notes and device sketches."></a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ and Gradle exist today; backend and deployment choices are still proposed.
 | **S3-compatible storage** | Private media outside the app server, using a widely supported API (**server-local files, Firebase Storage**). |
 | **Docker Compose** | Simple single-VPS deployment without managing a cluster (**Kubernetes, Docker Swarm**). |
 | **Caddy** | Automatic HTTPS with concise reverse-proxy and static-file configuration (**Nginx, Apache**). |
-| **GitHub Actions** | Repository-integrated CI without running my own CI server (**Jenkins, GitLab CI**). |
+| **GitHub Actions** | PR tests, builds and downloadable reports without running my own CI server (**Jenkins, GitLab CI**). |
 | **Gradle Kotlin DSL + Kotlin Test** | Kotlin-based builds and shared test assertions across targets (**Maven, platform-specific test suites**). |
 
 I'll test the trade-offs—especially Web rendering, iOS integration, video, storage
@@ -60,7 +60,7 @@ and coverage—rather than assume this stack wins everywhere.
 ## A sketch of the architecture
 
 <p align="center">
-  <img src="docs/assets/readme/setwise-architecture.jpg" width="1000" alt="SetWise planned architecture illustration: Android, iOS, Desktop and Web share Compose Multiplatform and Ktor Client; Caddy proxies API requests to Ktor/JVM, backed by private PostgreSQL and separate S3-compatible media. iOS validation is pending. Planned workflow: test, build, check staging, release.">
+  <a href="docs/assets/readme/setwise-architecture.jpg"><img src="docs/assets/readme/setwise-architecture.jpg" width="1000" alt="SetWise planned architecture illustration: Android, iOS, Desktop and Web share Compose Multiplatform and Ktor Client; Caddy proxies API requests to Ktor/JVM, backed by private PostgreSQL and separate S3-compatible media. iOS validation is pending. Planned workflow: test, build, check staging, release."></a>
 </p>
 
 The sketch simplifies the entry point: requests follow **HTTPS → Caddy → Ktor/JVM**.
@@ -81,9 +81,34 @@ short-lived URLs. **Planned architecture, not a live deployment.**
 - [ ] **A comfortable interface:** English/Persian, proper RTL/LTR, responsive
   layouts and saved Light/Dark/System preferences.
 
-My testing goal is **100% first-party line and branch coverage**, backed by real
-reports. Measurement is still to be proven; passing scaffold tests aren't product
-coverage. [Current verification](docs/baseline.md)
+## Tests, pull requests & CI
+
+My workflow is **a focused branch → tests → a PR to `main` → passing checks → merge**.
+Features need success/failure tests; bug fixes need a regression test. I keep test
+data deterministic and never hide failures behind broad exclusions or empty assertions.
+
+<p align="center">
+  <a href="docs/assets/readme/setwise-ci-flow.jpg"><img src="docs/assets/readme/setwise-ci-flow.jpg" width="1000" alt="SetWise pull-request workflow: a feature branch opens a PR to main; GitHub Actions runs workflow/report checks, Android host and emulator tests, Desktop JVM, JS/Wasm browser and iOS simulator tests. Required checks allow merge readiness only after all pass; failures lead to reading reports, fixing and pushing again. Branch protection is required."></a>
+</p>
+
+*Workflow overview, not a completed test run. Android device tests use an emulator;
+iOS tests use Apple's Simulator, not physical phones.*
+
+The [CI workflow](.github/workflows/ci.yml) defines Android host/device, Desktop JVM,
+JS/Wasm browser and iOS simulator checks. Failures appear in **PR Checks / Actions**,
+with failing test names, summaries and downloadable reports retained for 14 days.
+Missing reports or silently skipped tests do not count as a pass. I don't open an
+Issue automatically for every red build; reproducible bugs and recurring CI problems
+deserve their own issues.
+
+**Merge protection needs a GitHub rule requiring `Required checks`**—the workflow
+file alone cannot block a merge. [PR and testing guide](CONTRIBUTING.md) ·
+[CI setup and reporting](docs/ci.md)
+
+The goal remains **100% first-party line and branch coverage**; cross-target
+measurement is not implemented yet. [Current verification](docs/baseline.md)
+CD is separate: staging checks and an explicitly approved release are planned;
+pull requests do not deploy or receive production secrets.
 
 ## How I keep the work manageable
 
@@ -114,7 +139,7 @@ These launch/build the sample, not the planned workout app. See the
 ---
 
 <p align="center">
-  <img src="docs/assets/readme/readme-stickers.jpg" width="860" alt="SetWise logo and handwritten stickers: real training; one feature at a time; build, test, repeat.">
+  <a href="docs/assets/readme/readme-stickers.jpg"><img src="docs/assets/readme/readme-stickers.jpg" width="860" alt="SetWise logo and handwritten stickers: real training; one feature at a time; build, test, repeat."></a>
 </p>
 
 ## Contributions are welcome 💚

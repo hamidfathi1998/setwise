@@ -5,22 +5,33 @@ proof of deployed infrastructure.
 
 ## Current README images
 
-The project author supplied these three images after the
-[prompt-writing discussion](image-prompts.md). The original full-resolution JPEGs
-were copied into `readme/` without cropping, retouching, resizing or recompression.
-The originals in Downloads were left untouched.
+The project author supplied clearer replacement images after the
+[prompt-writing discussion](image-prompts.md). The earlier 2K exports contained
+softened lettering in the source pixels; no repository-side compression caused
+that appearance. These replacements are smaller in pixel dimensions but have
+clearer text. They were copied into `readme/` without cropping, retouching,
+upscaling or recompression. The source files in Downloads were left untouched.
 
 | Used for | Repository file | Original dimensions |
 | --- | --- | --- |
-| Header banner | [readme/setwise-hero.jpg](readme/setwise-hero.jpg) | 4128 x 1024 |
-| Handwritten sticker strip | [readme/readme-stickers.jpg](readme/readme-stickers.jpg) | 4128 x 1024 |
-| Proposed architecture | [readme/setwise-architecture.jpg](readme/setwise-architecture.jpg) | 2528 x 1696 |
+| Header banner | [readme/setwise-hero.jpg](readme/setwise-hero.jpg) | 2064 x 512 |
+| Handwritten sticker strip | [readme/readme-stickers.jpg](readme/readme-stickers.jpg) | 2064 x 512 |
+| Proposed architecture | [readme/setwise-architecture.jpg](readme/setwise-architecture.jpg) | 1264 x 848 |
+| PR testing workflow | [readme/setwise-ci-flow.jpg](readme/setwise-ci-flow.jpg) | 1376 x 768 |
 
 Source filenames:
 
-- Banner: `Create_GitHub_README_banner_257ac181_2K.jpg`
-- Stickers: `Create_horizontal_sticker_strip_36ff656e_2K.jpg`
-- Architecture: `Create_SetWise_architecture_illu…_5f704a04_2K.jpg`
+- Banner: `Create_GitHub_README_banner_257ac181.jpg`
+- Stickers: `Create_horizontal_sticker_strip_36ff656e.jpg`
+- Architecture: `Create_SetWise_architecture_illu…_5f704a04.jpg`
+- PR testing workflow: `SetWise_testing_workflow_illustr…_0d610165.jpg`
+
+The PR workflow image was supplied separately and copied byte-for-byte as JPEG,
+without resizing or recompression. It illustrates the check/fix cycle, not a
+successful CI run or proof of configured branch protection. Its "Android device
+tests" label refers to emulator instrumentation tests; iOS uses Apple's Simulator.
+The root README links each illustration to its original repository image for
+full-size viewing.
 
 The delivered sticker strip is JPEG with an opaque background, not a transparent
 PNG. The illustrations include stylized lettering and embedded brand artwork;
