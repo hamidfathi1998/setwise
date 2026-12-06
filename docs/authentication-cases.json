@@ -1,0 +1,41 @@
+{
+  "status": "specification-review-not-runtime-authentication",
+  "method": "mobile_sms_otp",
+  "firstStepFields": ["mobileNumber"],
+  "steps": ["phone", "code", "role_gate"],
+  "accountCreation": "only-after-successful-server-verification",
+  "roleAssignment": "server-owned-not-phone-possession",
+  "productionApproved": false,
+  "requiredPolicy": ["supportedCountries", "smsProvider", "otpLength", "otpTtlSeconds", "maxVerifyAttempts", "resendCooldownSeconds", "perPhoneRateLimit", "perIpRateLimit", "globalSendLimit", "providerBudgetCap", "phoneChangeAndRecovery"],
+  "flowCases": [
+    {"id": "AUTH-01", "case": "verified-existing-number", "outcome": "existing-account-session", "newAccounts": 0},
+    {"id": "AUTH-02", "case": "verified-new-number", "outcome": "one-minimal-account-and-session", "newAccounts": 1},
+    {"id": "AUTH-03", "case": "request-code-only", "outcome": "bounded-challenge-no-session", "newAccounts": 0},
+    {"id": "AUTH-04", "case": "wrong-or-expired-code", "outcome": "deny-safe-equivalent-error", "newAccounts": 0},
+    {"id": "AUTH-05", "case": "consumed-or-wrong-phone-challenge", "outcome": "deny-no-reusable-login", "newAccounts": 0},
+    {"id": "AUTH-06", "case": "parallel-new-number-verification", "outcome": "unique-account-and-single-consume", "newAccounts": 1},
+    {"id": "AUTH-07", "case": "resend-old-code-race", "outcome": "only-current-flow-revision-valid", "newAccounts": 0},
+    {"id": "AUTH-08", "case": "change-number-late-response", "outcome": "ignore-old-flow-and-clear-code", "newAccounts": 0},
+    {"id": "AUTH-09", "case": "delivery-failure-or-budget-limit", "outcome": "no-false-delivery-or-session", "newAccounts": 0},
+    {"id": "AUTH-10", "case": "verification-response-lost", "outcome": "unknown-reconcile-secure-session-or-new-code", "newAccounts": null},
+    {"id": "AUTH-11", "case": "language-or-theme-change", "outcome": "preserve-flow-no-send-or-verify", "newAccounts": 0},
+    {"id": "AUTH-12", "case": "verified-existing-number-without-role", "outcome": "safe-role-less-route-not-privilege", "newAccounts": 0}
+  ],
+  "phoneExamples": {
+    "notice": "Reserved fictional UK drama mobile range; not supported-country approval or gateway delivery evidence.",
+    "canonical": "+447700900123",
+    "equivalentInternationalInputs": ["+447700900123", "+۴۴۷۷۰۰۹۰۰۱۲۳", "+٤٤٧٧٠٠٩٠٠١٢٣"],
+    "missingCountryContext": {"input": "07700900123", "outcome": "require-explicit-country-context"},
+    "invalidOrUnsupported": ["", "+", "1e10", "+00", "+1234567890123456", "\u202e+447700900123"]
+  },
+  "codeExamples": {
+    "notice": "Synthetic six-character examples only; real length comes from approved server policy.",
+    "canonical": "001234",
+    "equivalentInputs": ["001234", "۰۰۱۲۳۴", "٠٠١٢٣٤", " ۰۰۱۲۳۴\t"],
+    "rejectInputs": ["", "1234", "00 1234", "+01234", "001234.0", "001234\n", "００１２３４", "\u202e001234"],
+    "preserveLeadingZeros": true
+  },
+  "preserveOnPreferenceChange": ["route", "phoneNumber", "challengeId", "challengeRevision", "resendDeadline", "pendingInvitation", "requestIdentity"],
+  "forbidBeforeVerification": ["accountCreation", "sessionCreation", "roleGrant", "isRegisteredDisclosure", "rawCodeResponse"],
+  "matrix": {"targets": ["Android", "Desktop", "Web"], "languages": ["en", "fa"], "themes": ["light", "dark"], "additional": ["System", "compact", "wide", "keyboard", "largerText", "fontFailure", "networkFailure"]}
+}

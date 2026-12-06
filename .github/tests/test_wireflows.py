@@ -18,7 +18,7 @@ class WireflowTests(unittest.TestCase):
 
     def test_inventory_defines_inputs_exits_and_nonempty_failure_states(self):
         screens = self.graph['screens']
-        expected = {'landing', 'auth', 'role_gate', 'coach_home', 'roster', 'join', 'library', 'exercise',
+        expected = {'landing', 'auth', 'auth_code', 'role_gate', 'coach_home', 'roster', 'join', 'library', 'exercise',
                     'builder', 'assignment', 'athlete_home', 'day', 'session', 'timer', 'summary', 'reports', 'settings', 'progress'}
         self.assertEqual({s['id'] for s in screens}, expected)
         self.assertEqual(len(screens), len(expected))
@@ -44,6 +44,8 @@ class WireflowTests(unittest.TestCase):
 
     def test_sensitive_transitions_have_explicit_guards_and_progress_is_r2(self):
         guards = self.graph['guards']
+        self.assertEqual(guards['auth_code.role_gate'], ['phoneChallengeVerifiedAndConsumed', 'serverSessionEstablished'])
+        self.assertEqual(next(s['exits'] for s in self.graph['screens'] if s['id'] == 'auth'), ['auth_code', 'landing'])
         self.assertEqual(guards['session.summary'], ['completionConfirmedByServer'])
         self.assertIn('matchingActiveLink', guards['assignment.deliver'])
         self.assertIn('publicationConfirmed', guards['builder.assignment'])

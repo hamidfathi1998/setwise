@@ -28,8 +28,8 @@ class SecurityContractTests(unittest.TestCase):
 
     def test_required_threats_are_mapped_to_future_tests(self):
         rows = re.findall(r'^\| (TH-\d{2}) ([^|]+) \| ([^|]+) \| ([^|]+) \|$', self.text, re.M)
-        self.assertEqual(len(rows), 8)
-        self.assertEqual({r[0] for r in rows}, {f'TH-{i:02d}' for i in range(1, 9)})
+        self.assertEqual(len(rows), 9)
+        self.assertEqual({r[0] for r in rows}, {f'TH-{i:02d}' for i in range(1, 10)})
         self.assertEqual([r[1].strip() for r in rows[:4]], ['IDOR', 'Privilege escalation', 'Invitation replay', 'Data disclosure'])
         for identifier, threat, observation, owners in rows:
             with self.subTest(threat=identifier):

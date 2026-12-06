@@ -12,6 +12,9 @@ at the beginning of every session. See the [session guide](session-guide.md),
   without silently adding a public iOS release.
 - Engineering descriptions/documentation are English; existing card titles are
   Persian. The application supports exactly English and Persian.
+- User-approved SW-005C replaces email/password auth with one mobile-number/SMS-code
+  sign-in-or-create-account flow. The [authentication contract](authentication.md)
+  supersedes older auth wording; real SMS/provider/country/cost approval is separate.
 - The user allocates 40 hours/week. Dark mode is required; Light and System
   appearance remain supported.
 - The uploaded charcoal/emerald/teal designs establish the visual direction.
@@ -60,7 +63,7 @@ It defines planned outcomes, not implemented capability or release approval.
 
 ### R1: real coach-to-athlete workflow, ending at SW-083
 
-- Accounts/sign-in; server-owned coach/athlete roles.
+- Mobile-number/SMS-code sign-in or account creation; server-owned coach/athlete roles.
 - Single-use invitations and authorized coach-athlete relationships.
 - A small licensed bilingual exercise/video catalog.
 - Program/day/set/repetition/rest authoring, immutable publication and assignment.
@@ -114,8 +117,8 @@ flattened board as an interface. Verify contrast on bright green and transparent
 surfaces. Blur/glow are optional with solid and reduced-motion fallbacks.
 
 The boards do not authorize fake online presence, ratings, charts or usage counts.
-Messaging, SMS/phone authentication, interactive 3D anatomy and new business
-features need scope decisions; retain email/password scope unless changed.
+Messaging, interactive 3D anatomy and new business features need scope decisions.
+SW-005C explicitly authorizes phone-only authentication, not a gateway/cost commitment.
 Use licensed posters/thumbnails and correct mockup typos rather than copying them.
 
 ## Exactly English and Persian
@@ -134,7 +137,8 @@ Use licensed posters/thumbnails and correct mockup typos rather than copying the
   direction-aware focus/layout and mixed-direction isolation. Do not blindly mirror
   logos, media, numeric timers, URLs/emails/IDs, exercise order or chart chronology.
 - Accept Persian, Arabic-Indic and Latin digits only in relevant numeric fields.
-  Never normalize passwords, tokens or opaque identifiers.
+  Phone/code fields use dedicated parsers; codes preserve leading zeros. Never run
+  workout-number normalization over codes, tokens or opaque identifiers.
 - Store/send UTC/ISO dates, canonical decimals, stable enums/IDs and minor-unit
   money. Localize display, plurals and units without changing values. Persian UI
   does not implicitly authorize a new calendar feature.
@@ -178,12 +182,13 @@ provider decisions or metric support are explicit blockers, never false green ga
 - Every private backend operation checks authentication, role, ownership and the
   active coach-athlete relationship. UI route guards are not security. Deny by
   default and test cross-account IDs. Locale/theme cannot alter authorization.
-- Use expiring single-use hashed invitations, secure password hashing and hashed,
-  rotating refresh sessions. Web follows the approved HttpOnly-cookie/CSRF/CORS
+- Use expiring single-use hashed invitations, bounded keyed phone-code verifiers and
+  hashed rotating refresh sessions. No email/password auth. Web follows the approved
+  HttpOnly-cookie/CSRF/CORS
   design, not refresh tokens in LocalStorage. Native credentials require secure
   platform stores, not a hidden plaintext fallback.
 - Keep secrets, local SDK configuration, signing material and real environment
-  files out of Git. Keep the database off the public internet. Redact passwords,
+  files out of Git. Keep the database off the public internet. Redact phone numbers, OTPs,
   cookies, tokens and sensitive workout payloads from logs/traces/exports.
 - S3 keys/credentials stay server-side. Signed URLs are authorized and short-lived;
   uploads are bounded by type, size and owner.
@@ -250,11 +255,13 @@ available for review, not fictional completed work. Public holidays, leave and
 external approval/provider/runner waits are not yet modeled. Use live planned
 fields for calendar milestones, not copied dates in this document.
 
-The plan has 174 cards/348 task hours: R1 95 cards/190 hours, R2 40 cards/80 hours,
-R3 39 cards/78 hours. Beta totals 270 task hours, about 8.5 full 32-hour task weeks
+The original scheduled plan has 174 cards/348 task hours. Unscheduled SW-005C adds
+one two-hour user-approved amendment without shifting existing dates: 175 cards/350
+estimated task hours, R1 96 cards/192 hours, R2 40 cards/80 hours, R3 39 cards/78 hours.
+Beta totals 272 estimated task hours, about 8.5 full 32-hour task weeks
 plus the initial partial week and external blockers. Dates are estimates, not
 promises. Preserve stable IDs and run suffix cards after their parent, e.g.
-`SW-005 -> SW-005A -> SW-005B -> SW-006`.
+`SW-005 -> SW-005A -> SW-005B -> SW-005C -> SW-006`.
 
 Initial estimates: SW-001 one hour, SW-002 three hours, other cards about two hours
 including tests/review. Re-estimate from real evidence; split oversized work before

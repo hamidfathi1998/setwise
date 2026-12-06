@@ -36,9 +36,12 @@ production privacy/export/deletion policy and approved public release artifacts.
 R1 still requires private-data protection and consent; later policy work is not
 permission to expose workout data now.
 
-Reference screenshots do not add messaging, live presence, ratings, SMS/phone auth,
+Reference screenshots do not add messaging, live presence, ratings,
 interactive 3D anatomy, subscriptions, trials or fabricated people/statistics.
-Keep email/password authentication. No automatic translation of user content,
+The user's SW-005C amendment explicitly selects mobile-number/SMS-code authentication:
+one sign-in-or-create-account flow, no email/password form. Follow the
+[authentication contract](authentication.md); provider/country/cost approval remains
+separate from this product decision. No automatic translation of user content,
 third application language, new calendar product or public iOS release is implied.
 No paid services, real invitations, public release or deployment occurs without
 the relevant explicit authorization.
@@ -68,7 +71,7 @@ engineering enablers map to R1-16 rather than silently becoming extra features.
 
 | Criterion | R1 outcome | Planned cards |
 | --- | --- | --- |
-| R1-01 | Accounts, authentication and server-owned roles | SW-034, SW-035, SW-036, SW-037, SW-038, SW-039, SW-040, SW-041, SW-042, SW-043, SW-044, SW-045 |
+| R1-01 | Phone-only accounts, authentication and server-owned roles | SW-005C, SW-034, SW-035, SW-036, SW-037, SW-038, SW-039, SW-040, SW-041, SW-042, SW-043, SW-044, SW-045 |
 | R1-02 | Invitations, joining and coach roster | SW-046, SW-047, SW-048, SW-049, SW-050 |
 | R1-03 | Licensed bilingual exercise catalog and private video | SW-008, SW-009, SW-010, SW-011, SW-051, SW-051A, SW-052, SW-053, SW-054, SW-055, SW-056, SW-057 |
 | R1-04 | Coach program/day/exercise/set drafts | SW-058, SW-059, SW-060, SW-061, SW-062, SW-063, SW-064, SW-065 |
@@ -95,19 +98,27 @@ resubmission; never blindly retry a non-idempotent operation.
 
 ### R1-01 — Accounts and authentication
 
-- **Success:** Valid registration creates one account atomically; email/password
-  login and session restoration select a dashboard from server-owned roles. Refresh
+- **Success:** One mobile-number/code flow verifies phone possession, signs in an
+  existing account or atomically creates one minimal account for a new verified
+  E.164 number. No email/password or separate registration form. No account/session
+  is created merely by requesting a code; bootstrap selects server-owned roles. Refresh
   rotates credentials; logout revokes them and clears private navigation/history.
-- **Denied/invalid:** Malformed/duplicate registration, role injection, bad passwords,
-  expired/replayed refresh and cross-account session revocation leave no partial
+- **Denied/invalid:** Invalid/unsupported numbers, wrong/expired/consumed codes, resend
+  races, parallel account creation, role injection, SMS abuse, expired/replayed
+  refresh and cross-account session revocation leave no partial
   account or privilege. Rate limits expire predictably with non-enumerating errors.
   Web uses the approved HttpOnly-cookie/CSRF/CORS model, not LocalStorage tokens;
   native secure-store unavailability has no plaintext fallback.
-- **Empty/loading:** Empty fields have localizable field errors; a role-less account
-  has a safe route. Submission/refresh is explicit and duplicate submits are blocked.
+- **Empty/loading:** The first step asks only for mobile number with explicit country
+  context; the second asks for a code, preserving leading zeros. Empty fields,
+  delivery failure, resend cooldown and attempt exhaustion have localizable states;
+  a role-less account has a safe route. Block duplicate sends/verifications.
 - **Network/recovery:** Timeout/401/refresh failure has a safe retry/sign-in path;
   concurrent 401s trigger one refresh. A late response cannot undo logout. Never
-  log or echo credentials, or normalize password digits during localization.
+  log or echo phone/code credentials. Number edits reject late old-flow responses;
+  preference switches do not resend SMS or verify. Lost verification responses are
+  reconciled without replaying consumed challenges. Provider access/cost and recovery
+  policies require approval before real delivery/users.
 
 ### R1-02 — Invitations and roster
 
@@ -264,7 +275,8 @@ resubmission; never blindly retry a non-idempotent operation.
 - **Denied/invalid:** Missing required keys fail tests, not display resource IDs.
   Unknown/corrupt/denied preference storage has an explicit safe fallback/error policy.
   Numeric workout input accepts Latin/Persian/Arabic-Indic digits only where appropriate;
-  passwords/tokens/opaque IDs are never normalized. No automatic user-content translation.
+  phone/code entry uses dedicated parsing with leading-zero-preserving code strings;
+  tokens/opaque IDs never pass through numeric normalization. No automatic user-content translation.
 - **Empty/loading:** Hints, empty/loading/error/retry and timer/video controls have
   equivalent meaning in both languages. Use bundled licensed Persian-capable fonts,
   shaping, logical start/end and mixed-script isolation; preserve media/logo/timer
@@ -337,7 +349,7 @@ production resources/glossary belong to SW-005B/SW-026A, not this document.
 
 | Contract case | English review | Persian review | Both resolved themes |
 | --- | --- | --- | --- |
-| Registration/invitation denial | LTR fields, actionable resource-based errors | RTL fields, equivalent errors, email/token isolated LTR | Readable field/error/focus states; no color-only denial |
+| Phone verification/invitation denial | LTR phone/code, actionable resource-based errors | RTL labels, phone/code/token isolated LTR, leading zeros retained | Readable field/error/focus states; no color-only denial |
 | Empty assigned programs/report | Honest no-data state, authorized next action | Equivalent no-data meaning; long shaped text fits | Empty, pending and failed states remain distinguishable |
 | Set save timeout | Unconfirmed, input retained; no false saved label | Same meaning and retry behavior; mixed-script labels isolate values | Visible pending/error/retry/disabled controls |
 | Numeric entry and timer | Latin 12 is canonical 12; precise time order | Persian ۱۲ and Arabic-Indic ١٢ are canonical 12; time is not reversed | Precision, contrast and supplementary ring remain readable |

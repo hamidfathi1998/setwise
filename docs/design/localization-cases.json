@@ -40,7 +40,7 @@
     {"input": "\u202e12", "kind": "count"}, {"input": "12\n", "kind": "count"}
   ],
   "neverNormalize": [
-    {"kind": "password", "original": "synthetic-۱۲-pw", "preserved": "synthetic-۱۲-pw"},
+    {"kind": "challenge-id", "original": "example-challenge-۰۰۱۲", "preserved": "example-challenge-۰۰۱۲"},
     {"kind": "token", "original": "example-only-٠١-token", "preserved": "example-only-٠١-token"},
     {"kind": "id", "original": "id-۰۰۱۲", "preserved": "id-۰۰۱۲"},
     {"kind": "user-text", "original": "برنامه A — ۱۲", "preserved": "برنامه A — ۱۲"}

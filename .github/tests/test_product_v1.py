@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = ROOT / "docs" / "product-v1.md"
 EXPECTED_CRITERIA = {f"R1-{number:02d}" for number in range(1, 17)}
 EXPECTED_CARDS = {f"SW-{number:03d}" for number in range(1, 84)} | {
-    "SW-005A", "SW-005B", "SW-026A", "SW-026B", "SW-026C",
+    "SW-005A", "SW-005B", "SW-005C", "SW-026A", "SW-026B", "SW-026C",
     "SW-027A", "SW-027B", "SW-028A", "SW-028B", "SW-045A",
     "SW-045B", "SW-051A",
 }

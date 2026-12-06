@@ -44,10 +44,11 @@ class LocalizationContractTests(unittest.TestCase):
         self.assertEqual(self.glossary['languages'], {'en': {'direction': 'ltr'}, 'fa': {'direction': 'rtl'}})
         terms = self.glossary['terms']
         self.assertEqual(len(terms), len({t['id'] for t in terms}))
-        self.assertEqual({t['group'] for t in terms}, {'workout', 'preferences', 'purchase', 'privacy'})
+        self.assertEqual({t['group'] for t in terms}, {'workout', 'preferences', 'purchase', 'privacy', 'authentication'})
         required = {'program', 'program_version', 'session', 'prescribed_set', 'recorded_set', 'unrecorded',
                     'pending_confirmation', 'publish', 'assign', 'sandbox_payment', 'verified_payment', 'refund',
-                    'currency', 'entitlement', 'consent', 'withdraw_consent', 'retention', 'delete_account'}
+                    'currency', 'entitlement', 'consent', 'withdraw_consent', 'retention', 'delete_account',
+                    'mobile_number', 'verification_code', 'sign_in_or_create'}
         self.assertTrue(required <= {t['id'] for t in terms})
         for term in terms:
             with self.subTest(term=term['id']):
@@ -107,11 +108,11 @@ class LocalizationContractTests(unittest.TestCase):
 
     def test_credentials_ids_and_user_text_are_not_normalized(self):
         examples = self.cases['neverNormalize']
-        self.assertEqual({c['kind'] for c in examples}, {'password', 'token', 'id', 'user-text'})
+        self.assertEqual({c['kind'] for c in examples}, {'challenge-id', 'token', 'id', 'user-text'})
         for case in examples:
             self.assertEqual(case['original'], case['preserved'])
             self.assertNotEqual(case['preserved'], case['preserved'].translate(DIGITS))
-        for phrase in ('Passwords', 'Never run numeric', 'remain exactly as authored', 'no automatic machine translation'):
+        for phrase in ('dedicated phone/code parsers', 'Never run numeric', 'remain exactly as authored', 'no automatic machine translation'):
             # Case-insensitive editorial checklist, not proof of runtime secret handling.
             self.assertIn(phrase.lower(), self.text.lower())
 
@@ -119,7 +120,8 @@ class LocalizationContractTests(unittest.TestCase):
         mapping = self.glossary['errorMap']
         self.assertEqual(len(mapping), len({m['code'] for m in mapping}))
         self.assertEqual({m['code'] for m in mapping}, {
-            'UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_CREDENTIALS', 'VALIDATION_FAILED',
+            'UNAUTHENTICATED', 'FORBIDDEN', 'INVALID_PHONE_NUMBER', 'OTP_INVALID_OR_EXPIRED',
+            'OTP_DELIVERY_UNAVAILABLE', 'OTP_RESEND_TOO_SOON', 'OTP_ATTEMPT_LIMIT', 'VALIDATION_FAILED',
             'REVISION_CONFLICT', 'INVITATION_UNAVAILABLE', 'RATE_LIMITED', 'MEDIA_UNAVAILABLE', 'NETWORK_UNCERTAIN',
         })
         for entry in mapping:

@@ -5,6 +5,8 @@
 - **Daymark SW-005A**: complete English visual/bilingual contract and the exact
   uploaded Web/mobile reference-board locations.
 - **Daymark SW-005B**: planned reviewed localization contract and glossary.
+- **User-approved SW-005C**: [mobile-number sign-in/sign-up](../authentication.md)
+  supersedes the earlier email/password restriction; provider/cost approval is separate.
 - [Project brief](../project-brief.md): mandatory product-wide requirements.
 - [Core wireflows](wireflows.md): SW-005 screen inputs, exits and interaction states;
   a review contract, not implemented UI or accepted screenshot baselines.
@@ -33,8 +35,9 @@ start/end, safe numeric formatting and mixed-direction isolation. Do not blindly
 mirror logos, media, IDs or time values, or translate user-authored content.
 
 Reference people, online indicators, ratings, percentages and chart values are
-illustrative, not seed truth. Messaging, SMS authentication and interactive 3D
-anatomy are not automatically approved features. Preserve licensed reference
+illustrative, not seed truth. Messaging and interactive 3D anatomy are not
+automatically approved features. Phone/SMS authentication is now explicitly selected
+by SW-005C, not inferred from the images. Preserve licensed reference
 assets during the designated task; do not commit unlicensed imagery or large media.
 
 ## Required review matrix

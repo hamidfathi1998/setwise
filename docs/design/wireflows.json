@@ -4,7 +4,8 @@
   "entry": "landing",
   "screens": [
     {"id": "landing", "scope": "R1", "inputs": ["language", "appearance"], "exits": ["auth", "settings"], "empty": "No approved demo: omit demo action.", "failure": "Media/font failure leaves truthful text and auth links."},
-    {"id": "auth", "scope": "R1", "inputs": ["mode", "pendingInvitation"], "exits": ["role_gate", "landing"], "empty": "Blank fields show actionable validation.", "failure": "Bad credentials or timeout never grants a role; block duplicate submit."},
+    {"id": "auth", "scope": "R1", "inputs": ["phoneNumber", "countryContext", "pendingInvitation"], "exits": ["auth_code", "landing"], "empty": "Mobile number only; no email/password or separate registration form.", "failure": "Invalid number, send limit or SMS failure creates no account/session; block duplicate send."},
+    {"id": "auth_code", "scope": "R1", "inputs": ["challengeId", "challengeRevision", "phoneNumber", "resendDeadline", "pendingInvitation"], "exits": ["role_gate", "auth", "landing"], "empty": "Enter a string code with leading zeros retained; resend/change-number actions are explicit.", "failure": "Wrong/expired/consumed code, resend race or unknown outcome cannot bypass verification; reject old-number callbacks."},
     {"id": "role_gate", "scope": "R1", "inputs": ["verifiedRoles", "pendingInvitation"], "exits": ["coach_home", "athlete_home", "join", "auth", "landing"], "empty": "No eligible role: explanation and safe sign-out.", "failure": "Unknown/private route or failed bootstrap reveals no private data."},
     {"id": "coach_home", "scope": "R1", "inputs": ["coachId"], "exits": ["builder", "roster", "reports", "library", "settings", "auth"], "empty": "No programs/athletes: authorized create/invite actions.", "failure": "Failed load is not zero activity or online presence."},
     {"id": "roster", "scope": "R1", "inputs": ["coachId", "cursor"], "exits": ["assignment", "coach_home"], "empty": "No linked athletes/invitations.", "failure": "Clipboard, paging, invite/revoke failure: reconcile and retry safely."},
@@ -19,10 +20,12 @@
     {"id": "timer", "scope": "R1", "inputs": ["sessionId", "deadline", "timerState"], "exits": ["session"], "empty": "Inactive is distinct from paused/elapsed.", "failure": "Clock/lifecycle policy prevents drift/negative time; no dependence on HTTP."},
     {"id": "summary", "scope": "R1", "inputs": ["confirmedCompletedSession"], "exits": ["athlete_home"], "empty": "Missing metrics are not invented.", "failure": "Timeout stays in unconfirmed Session, not final summary."},
     {"id": "reports", "scope": "R1", "inputs": ["linkedAthleteId", "dateRange", "cursor"], "exits": ["coach_home"], "empty": "No results/no-set/incomplete states distinct.", "failure": "Foreign/inactive link denied; stale filter response cannot replace current athlete."},
-    {"id": "settings", "scope": "R1", "inputs": ["origin", "language", "appearance"], "exits": ["landing", "auth", "coach_home", "athlete_home", "builder", "session", "day", "reports", "library", "roster", "exercise", "assignment", "join", "summary"], "empty": "First launch resolves supported defaults.", "failure": "Preference persistence error is explicit; origin form/workout is retained."},
+    {"id": "settings", "scope": "R1", "inputs": ["origin", "language", "appearance"], "exits": ["landing", "auth", "auth_code", "coach_home", "athlete_home", "builder", "session", "day", "reports", "library", "roster", "exercise", "assignment", "join", "summary"], "empty": "First launch resolves supported defaults.", "failure": "Preference persistence error is explicit; origin form/workout and auth challenge are retained without SMS resend."},
     {"id": "progress", "scope": "R2", "inputs": ["athleteId", "dateRange"], "exits": ["athlete_home"], "empty": "Future R2 no recorded trend; never fake chart data.", "failure": "Future R2 filter/network failure preserves selection."}
   ],
   "guards": {
+    "auth.auth_code": ["serverAcceptedBoundedChallenge"],
+    "auth_code.role_gate": ["phoneChallengeVerifiedAndConsumed", "serverSessionEstablished"],
     "role_gate.coach_home": ["verifiedServerCoachRole"],
     "role_gate.athlete_home": ["verifiedServerAthleteRole"],
     "builder.assignment": ["ownedDraft", "validPrescriptions", "publicationConfirmed"],

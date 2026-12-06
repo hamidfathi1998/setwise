@@ -5,7 +5,7 @@
 1. Read `docs/project-brief.md`, `docs/session-guide.md`, `docs/baseline.md` and the
    selected Daymark SetWise card. For visual work also read `SW-005A` in full.
 2. Check its actual predecessor, Git status and existing user changes. Suffix cards
-   follow their parent: `SW-005`, `SW-005A`, `SW-005B`, then `SW-006`.
+   follow their parent: `SW-005`, `SW-005A`, `SW-005B`, `SW-005C`, then `SW-006`.
 3. Implement only one bounded card. Split oversized work before coding. Preserve
    existing files, assets, history and unrelated or uncommitted user work.
 
@@ -20,6 +20,9 @@
   Improve usability and polish without inventing data, capabilities or a new brand.
 - Credentials and authorization are server-owned. Secrets, signing material,
   sensitive workout payloads and tokens stay out of Git and logs.
+- Authentication is one mobile-number/SMS-code sign-in-or-create-account flow;
+  follow `docs/authentication.md`, not superseded email/password mockups/contracts.
+  Provider, supported-country and real-SMS/cost approval remain separate gates.
 - Follow the existing scaffold and proposed modular architecture. No incidental
   dependency upgrades, microservices or unrelated redesigns.
 

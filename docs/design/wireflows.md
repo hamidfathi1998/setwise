@@ -16,8 +16,10 @@ recovery rules below. UI route guards never replace backend authorization.
 
 ```mermaid
 flowchart TD
-    landing[Landing] --> auth[Email/password sign-in or register]
-    auth --> gate{Verified server roles and pending invitation}
+    landing[Landing] --> auth[Mobile number only: sign in or create account]
+    auth --> code[Separate SMS-code verification step]
+    code --> verified[Verified phone: existing account or atomic new account]
+    verified --> gate{Verified server roles and pending invitation}
     gate --> coach[Coach dashboard]
     gate --> athlete[Athlete dashboard]
     gate --> join[Review and accept invitation]
@@ -65,7 +67,7 @@ Every screen uses these distinct states:
 | Screen/pane | Hierarchy and primary action | Special state/exit contract |
 | --- | --- | --- |
 | Landing | Existing mark, concise truthful hero, sign-in/register; approved demo only | Font/media failure preserves usable CTA; no trial/payment/count promises |
-| Authentication | Centered readable card, email/password, labeled validation and submit | No SMS branch; preserve non-secret form data on failure; do not normalize passwords |
+| Authentication | One mobile-number field and send action; separate code/verify/resend/change-number step | Unified sign-in/sign-up per SW-005C; no email/password; preserve phone/pending invitation, string code leading zeros and server cooldown; no false delivery/session claim |
 | Role gate/join | Explain role/recipient; review invitation before explicit accept | Expired/replayed/revoked/foreign link is not successful membership; role-less account gets safe exit |
 | Coach dashboard | Own program/athlete/report entry points; meaningful next action | Empty roster/programs differs from load failure; no fake online/usage tiles |
 | Roster/assignment | Linked athlete identity, invitation controls, exact delivered version | Clipboard/paging errors recover; publish/assign timeout reconciles before resubmission |

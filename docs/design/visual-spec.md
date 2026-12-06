@@ -10,18 +10,21 @@ structure may guide this authorized design work, not license production imagery.
 
 The [project brief](../project-brief.md) and live SW-005A contract are authoritative.
 Keep the provided PNG mark/light/dark assets and lime accent byte-for-byte; reference
-wordmarks do not replace them. No new logo, SMS authentication, messaging, presence,
+wordmarks do not replace them. No new logo, messaging, presence,
 ratings, interactive 3D engine or payment/trial scope is authorized by an image.
+The user's SW-005C amendment now selects a mobile-number-first auth card and separate
+SMS-code step; see the [authentication contract](../authentication.md). No email or
+password form remains. The provider, countries and real delivery/cost need approval.
 
 ## Board-to-screen comparison
 
 | Source | Visible anatomy | Preserve/refine; do not ship literally |
 | --- | --- | --- |
 | Web 01 Landing | Dark frame, teal illumination, header/hero, two CTAs, layered device preview, three feature tiles | Emerald primary action and readable hero; replace "Start Free" with truthful auth action; demo CTA only for approved working demo |
-| Web 02 Login & sign up | Centered translucent account card over teal/charcoal, phone input, illustration | Keep focused card; use approved email/password, not phone/SMS; license illustration or omit |
+| Web 02 Login & sign up | Centered translucent account card over teal/charcoal, phone input, illustration | Keep focused card and user-approved mobile-number-only first step; verify code on a separate step; license illustration or omit |
 | Web 03 Trainer dashboard | Start-side rail, greeting, two exercise cards, client list, avatars/online dots | Responsive coach workspace/roster; no copied names/online presence; licensed posters, not assumed 3D implementation |
 | Web 04 User dashboard | Rail, delivered-workout card, stars/percentage, checklist, large ring with 00:45 and controls | Prioritize real assigned version, actual set state and precise timer; remove fake ratings/progress/messages; correct "Pouse" typo |
-| Mobile 01 Splash & login | Mark, account card, phone input, Continue, decorative illustration | Keep brand/vertical focus with actual supplied PNG; email/password and complete states; no fake phone scope |
+| Mobile 01 Splash & login | Mark, account card, phone input, Continue, decorative illustration | Keep actual supplied PNG and mobile-number-first sign-in/sign-up; separate code, resend and recovery states; no claim that SMS is already implemented |
 | Mobile 02 User home | Greeting, assigned-workout card, ring, checklist, compact bottom bar | Keep reachable workout/timer; collapse secondary content, no invented percentages/stars |
 | Mobile 03 Exercise details | Poster/figure hero, exercise instruction/card, secondary example card, timer strip | Licensed media/instructions and contextual timer; do not commit to a new anatomy renderer |
 | Mobile 04 Workouts library | Search, category chips, two-column thumbnail grid, bottom navigation | Responsive grid with readable long titles, reviewed bilingual categories, honest empty/error/paging |
@@ -77,7 +80,7 @@ Latin fallback in the production font task; no external font/CDN dependency is i
 ## Four-way layout review worksheet
 
 The [static review sheet](review-sheet.html) exercises English/Persian x light/dark
-with a focused auth card and timer/prescription, using no external assets/scripts.
+with separate phone/code auth cards and timer/prescription, using no external assets/scripts.
 It is an original token/layout worksheet with synthetic examples, not working auth,
 a running timer, native UI or a production screenshot baseline. Browser host font
 fallback is visible; it does not prove a licensed bundled font or all-target shaping.
@@ -89,7 +92,7 @@ tokens rather than browser-default low-opacity colors.
 | --- | --- |
 | en/light | LTR labels/focus, dark-green action/white label, logical start alignment, precise LTR time |
 | en/dark | LTR structure, dark foreground on bright emerald, readable opaque field/card/focus |
-| fa/light | Real shaped RTL text, wrapping labels, isolated email and numeric time, unchanged canonical 12.5 kg/12 reps |
+| fa/light | Real shaped RTL text, wrapping labels, isolated phone/code and numeric time, unchanged canonical 12.5 kg/12 reps |
 | fa/dark | Same RTL/value invariants; no mirrored media/mark/timer or loss of contrast on charcoal/teal |
 
 Long translations wrap; email/URL/ID/time are direction-isolated. Exercise order

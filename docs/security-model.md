@@ -60,9 +60,14 @@ theme, translated path names and alternate ID encodings cannot change a decision
 Invitation acceptance/link creation, publication, assignment and set mutations
 check authorization in the transaction to close check/use races.
 
-## Session, invitation and media security
+## Phone authentication, session, invitation and media security
 
-- Hash passwords with a reviewed salted password-hashing service and bounded input.
+- Follow the [user-approved mobile-number/OTP contract](authentication.md): no
+  email/password authentication. Use bounded expiring single-use challenges and
+  keyed code verifiers; rate-limit phone/IP/global sends, resends and verification
+  with an approved provider spend cap. A request/delivery callback creates no user
+  session. Atomically consume verification and find/create one unique verified-phone
+  account; reject replay, wrong number, expired/superseded codes and duplicate effects.
   Refresh tokens are hashed, expiring and rotating; replay/revocation/logout races
   cannot restore a logged-out session. Use fake clocks for expiry tests.
 - Browser refresh/session credentials use approved Secure/HttpOnly/SameSite cookies,
@@ -91,7 +96,7 @@ approved R3 work. A display name/avatar in a mockup does not make profile data p
 | Class | Examples | Disclosure boundary |
 | --- | --- | --- |
 | Public | Approved landing/help copy, provided brand assets, licensed public demo | Reviewed en/fa content; no real user examples or private screenshots |
-| Account-private | Email, session/device metadata, settings, consent/withdrawal record | Own account and minimal authorized support processing; never public profile/API list fields |
+| Account-private | Verified mobile number, session/device metadata, settings, consent/withdrawal record | Own account and minimal authorized support processing; never public profile/API list fields |
 | Relationship-private | Linked roster and necessary display name, delivered program, workout results/report | Exact active coach-athlete authorization; self-history exception AC-12; no broad user search |
 | Secret/operator-only | Hashes, tokens, cookies, storage keys, backup keys, unpublished ingestion metadata | Server/approved operator processes only; no client DTO, logs or public profile fields |
 
@@ -103,8 +108,8 @@ workout payloads never become public merely because a program/media URL is share
 
 Allowlist operational fields: request ID, route **template**, stable error code,
 status, coarse service timing and approved non-identifying security event category.
-Do not log bodies/query strings, raw path/account/session IDs, passwords, cookies,
-Authorization headers, invitation/refresh tokens, signed URLs, email or sensitive
+Do not log bodies/query strings, raw path/account/session IDs, phone numbers, OTPs, cookies,
+Authorization headers, challenge bindings, invitation/refresh tokens, signed URLs or sensitive
 prescription/performed-set payloads. Error traces, nested exceptions, client crash
 reports, proxy access logs and uploaded reports follow the same rule. Rate-limit
 inputs and audit records need a separate restricted purpose/retention policy; they
@@ -152,6 +157,7 @@ No production export/deletion UI or legal approval is claimed by this task.
 | TH-06 Private media | Valid authorized playback works; foreign key/traversal/expired URL/upload type or size denied; bounded revocation window documented | SW-053, SW-054, SW-057 |
 | TH-07 Retention/consent | Unapproved/incomplete policy or unchecked consent blocks real pilot; withdrawal and restored-backup deletion ledger honored | SW-004, SW-033, SW-121 |
 | TH-08 Presentation bypass | Same authorization/consent state in en/fa x light/dark, System switches and mixed-direction IDs; unknown routes denied | SW-026B, SW-027A, SW-028, SW-039, SW-082 |
+| TH-09 OTP/SMS abuse | Wrong/expired/consumed codes, resend/number-edit races, enumeration and SMS pumping cannot grant access or exceed approved send/attempt/spend policy | SW-034, SW-035, SW-036, SW-037, SW-040, SW-044 |
 
 Check allowed and denied operations with independent accounts and real DB
 transactions. Verify before/after records, response fields, logs and media, not only

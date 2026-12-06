@@ -11,6 +11,10 @@ resource bundle, independent human translation approval, legal advice or evidenc
 that localization is implemented. Production resource inventory/adapters/formatters
 belong to SW-026A/B/C; their actual screens and catalog need further contextual review.
 Purchase terminology does not add purchases to R1, approve prices or authorize charges.
+The user's SW-005C [authentication amendment](../authentication.md) selects one
+mobile-number/SMS-code sign-in-or-create-account flow. The first step has no email
+or password. Auth phone/code parsing is an explicit exception to workout-only numeric
+normalization, with a separate parser and string-preserving code rules below.
 
 ## Locale and independent preference resolution
 
@@ -58,7 +62,7 @@ dirty numeric field only on an explicit successful parse/commit, not on locale c
 - Use named, typed arguments and complete phrases rather than sentence fragments.
   Interpolate as escaped text, not markup. Format/isolate quantities before insertion;
   placeholder names and auth/domain machine codes remain canonical. Never put a
-  password/token or raw backend response into a translated message.
+  code/token or raw backend response into a translated message.
 - Use pinned CLDR cardinal rules, not `count == 1` globally. English `one` applies
   when integer part is 1 with no visible fractional digits; otherwise `other`.
   Persian `one` applies when integer part is 0 or numeric value is 1; otherwise
@@ -106,10 +110,17 @@ one or more digits. Both decimal separators are accepted in either UI language.
   absent prescribed load stays null, not zero. Precision, scale and finite maxima
   must be approved in the owning schema/formatter tasks; reject overflow/unsupported
   precision rather than rounding. These lexical examples do not set those limits.
-- Never run numeric, Unicode, whitespace, case or digit normalization over passwords,
-  invitation/refresh tokens or opaque IDs. Emails/URLs and user-authored names/notes
+- Never run numeric, Unicode, whitespace, case or digit normalization over challenge
+  IDs, invitation/refresh tokens or opaque IDs. URLs and user-authored names/notes
   do not pass through workout-number parsing. Preserve their original strings under
   their own explicit validation contracts. Example `id-۰۰۱۲` is not `id-12`.
+
+Phone/code fields use dedicated phone/code parsers, not the numeric-workout parser.
+Accept the same three digit alphabets there; verify explicit country context and
+E.164 identity with approved metadata on the server. Never derive a country from
+Persian/English. Verification codes stay strings: `۰۰۱۲۳۴` maps to `001234`, not
+`1234`. Preserve leading zeros, reject disallowed characters/length, and never store
+codes in language/theme preferences. Opaque challenge/token identities are unchanged.
 
 ## Display is not storage
 
@@ -136,7 +147,8 @@ Use logical start/end and semantic navigation direction. Mirror back/forward whe
 appropriate, not logos, photos/video/anatomy, numeric time, IDs/email/URLs, stored
 exercise sequence or chart chronology. Isolate dynamic user-authored runs with
 auto direction, and machine runs with LTR isolation. Do not insert display isolation
-controls into canonical data or blindly reverse strings. Password bytes remain exact.
+controls into canonical data or blindly reverse strings. Phone/code controls are
+isolated LTR; auth labels and safe errors are translated, not secret values.
 
 Labels, errors and touch targets may wrap/grow. Test long translations, keyboard
 order, screen-reader language/labels, text scaling, safe/keyboard insets, reduced
@@ -179,7 +191,7 @@ translation quality, secure preferences or 100% product coverage.
 Execute the same future cases on Android, Desktop and Web in en/light, en/dark,
 fa/light and fa/dark; test System resolution/restart/denied storage independently.
 Include unknown locales/codes, missing UI/seed keys, marked runtime catalog fallback,
-malformed numeric input and unchanged password/token/ID strings. Switch preferences
+malformed numeric input, string-preserving code parsing and unchanged challenge/token/ID strings. Switch preferences
 during a dirty form and active workout: routes, values, user text, authorization,
 timer and operation count must remain unchanged. Real first-party line AND branch
 coverage includes every handwritten resolver/formatter/adapter/UI branch; missing

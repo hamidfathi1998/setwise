@@ -24,6 +24,13 @@ workout `Session` records. Locale and appearance preferences grant no role/acces
 credentials never belong in workout records, preferences or logs. Role enrollment
 and sensitive profile/access policy are owned by SW-004/SW-034, not inferred from UI.
 
+SW-005C selects one private verified E.164 mobile handle per account for unified
+sign-in/sign-up, with a uniqueness constraint. Requesting an SMS code creates no
+account; only successful server verification can create a minimal account or sign
+in to the existing one. Phone possession never grants a role. `userId` remains stable;
+number change/recovery cannot silently transfer identity. No email/password identity
+is required. See the [authentication contract](authentication.md).
+
 ### CoachAthleteLink
 
 A relationship identified by `linkId`, connecting `coachId` and `athleteId`, both
@@ -170,8 +177,9 @@ This contract fixes units and lower bounds, not invented physiological maxima.
 Convert display input to canonical numbers **only in numeric workout fields**.
 Latin `12`, Persian `۱۲` and Arabic-Indic `١٢` denote the same repetition count;
 Persian decimal separator `٫` in `۱۲٫۵` denotes `12.5` kg. The formatter/parser task
-must define separator/ambiguous-input rules and reject invalid input. Passwords,
-invitation tokens, URLs and opaque IDs must never pass through that normalization.
+must define separator/ambiguous-input rules and reject invalid input. Phone/code
+entry uses dedicated parsers, preserving code leading zeros. Invitation tokens,
+challenge IDs, URLs and opaque IDs must never pass through workout normalization.
 
 No SetLog means unrecorded, not zero repetitions or completed. A report compares
 the immutable prescription with the actual log: target 12 versus performed 10 is a
