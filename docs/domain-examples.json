@@ -1,0 +1,111 @@
+{
+  "contractExampleVersion": 1,
+  "units": {"weight": "kg", "rest": "s", "elapsed": "ms", "repetitions": "count"},
+  "program": {"id": "program-a", "coachId": "coach-a", "title": "قدرت A"},
+  "link": {"id": "link-a", "coachId": "coach-a", "athleteId": "athlete-a", "state": "active"},
+  "catalog": {
+    "id": "exercise-a",
+    "categoryId": "category-a",
+    "name": {"en": "Example exercise", "fa": "حرکت نمونه"},
+    "instructions": {"en": "Synthetic instruction for contract review.", "fa": "راهنمای نمونه برای بررسی قرارداد."},
+    "categoryLabel": {"en": "Example category", "fa": "دستهٔ نمونه"}
+  },
+  "v1": {
+    "id": "version-1", "programId": "program-a", "coachId": "coach-a", "versionNumber": 1,
+    "publishedAt": "2026-01-01T11:00:00Z",
+    "day": {
+      "id": "day-a", "order": 0,
+      "occurrenceId": "occurrence-a", "exerciseId": "exercise-a", "occurrenceOrder": 0,
+      "prescriptions": [
+        {"id": "prescription-a", "order": 0, "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60}
+      ]
+    }
+  },
+  "v2": {
+    "id": "version-2", "programId": "program-a", "coachId": "coach-a", "versionNumber": 2,
+    "publishedAt": "2026-01-01T13:00:00Z",
+    "day": {
+      "id": "day-a", "order": 0,
+      "occurrenceId": "occurrence-a", "exerciseId": "exercise-a", "occurrenceOrder": 0,
+      "prescriptions": [
+        {"id": "prescription-a", "order": 0, "targetReps": 10, "targetWeightKg": "15", "restSeconds": 90}
+      ]
+    }
+  },
+  "draftAfterV2": {
+    "programId": "program-a", "coachId": "coach-a", "draftRevision": 5,
+    "day": {
+      "id": "day-a", "order": 0,
+      "occurrenceId": "occurrence-a", "exerciseId": "exercise-a", "occurrenceOrder": 0,
+      "prescriptions": [
+        {"id": "prescription-a", "order": 0, "targetReps": 8, "targetWeightKg": "20", "restSeconds": 120}
+      ]
+    }
+  },
+  "assignment": {
+    "id": "assignment-a", "coachId": "coach-a", "athleteId": "athlete-a", "linkId": "link-a",
+    "programId": "program-a", "programVersionId": "version-1", "state": "active"
+  },
+  "session": {
+    "id": "session-a", "athleteId": "athlete-a", "assignmentId": "assignment-a",
+    "programVersionId": "version-1", "state": "active", "startedAt": "2026-01-01T12:00:00Z",
+    "daySnapshot": {
+      "id": "day-a", "order": 0,
+      "occurrenceId": "occurrence-a", "exerciseId": "exercise-a", "occurrenceOrder": 0,
+      "prescriptions": [
+        {"id": "prescription-a", "order": 0, "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60}
+      ]
+    }
+  },
+  "setLog": {
+    "sessionId": "session-a", "athleteId": "athlete-a", "clientSetId": "client-set-a",
+    "prescriptionId": "prescription-a", "performedReps": 10, "performedWeightKg": "12.5",
+    "recordedAt": "2026-01-01T12:01:00Z", "revision": 1
+  },
+  "startReviewCases": [
+    {"id": "active_link", "actorId": "athlete-a", "linkState": "active", "assignmentState": "active", "expected": "allow"},
+    {"id": "inactive_link", "actorId": "athlete-a", "linkState": "inactive", "assignmentState": "active", "expected": "deny"},
+    {"id": "revoked_assignment", "actorId": "athlete-a", "linkState": "active", "assignmentState": "revoked", "expected": "deny"},
+    {"id": "foreign_athlete", "actorId": "athlete-b", "linkState": "active", "assignmentState": "active", "expected": "deny"}
+  ],
+  "numericReviewCases": [
+    {"id": "zero_sets", "field": "prescriptions", "value": [], "valid": false},
+    {"id": "zero_target_reps", "field": "targetReps", "value": 0, "valid": false},
+    {"id": "negative_target_reps", "field": "targetReps", "value": -1, "valid": false},
+    {"id": "fractional_target_reps", "field": "targetReps", "value": 1.5, "valid": false},
+    {"id": "one_target_rep", "field": "targetReps", "value": 1, "valid": true},
+    {"id": "negative_rest", "field": "restSeconds", "value": -1, "valid": false},
+    {"id": "fractional_rest", "field": "restSeconds", "value": 0.5, "valid": false},
+    {"id": "zero_rest", "field": "restSeconds", "value": 0, "valid": true},
+    {"id": "negative_weight", "field": "performedWeightKg", "value": "-0.5", "valid": false},
+    {"id": "zero_weight", "field": "performedWeightKg", "value": "0", "valid": true},
+    {"id": "missing_performed_weight", "field": "performedWeightKg", "value": null, "valid": false},
+    {"id": "no_target_weight", "field": "targetWeightKg", "value": null, "valid": true},
+    {"id": "negative_target_weight", "field": "targetWeightKg", "value": "-0.5", "valid": false},
+    {"id": "zero_target_weight", "field": "targetWeightKg", "value": "0", "valid": true},
+    {"id": "zero_performed_reps", "field": "performedReps", "value": 0, "valid": true},
+    {"id": "negative_performed_reps", "field": "performedReps", "value": -1, "valid": false}
+  ],
+  "presentationExamples": [
+    {
+      "language": "en", "direction": "ltr", "resolvedTheme": "light",
+      "repsInput": "12", "weightInput": "12.5", "restInput": "60",
+      "canonicalAfterSwitch": {"sessionId": "session-a", "programVersionId": "version-1", "clientSetId": "client-set-a", "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60, "order": 0, "programTitle": "قدرت A"}
+    },
+    {
+      "language": "en", "direction": "ltr", "resolvedTheme": "dark",
+      "repsInput": "12", "weightInput": "12.5", "restInput": "60",
+      "canonicalAfterSwitch": {"sessionId": "session-a", "programVersionId": "version-1", "clientSetId": "client-set-a", "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60, "order": 0, "programTitle": "قدرت A"}
+    },
+    {
+      "language": "fa", "direction": "rtl", "resolvedTheme": "light",
+      "repsInput": "۱۲", "weightInput": "۱۲٫۵", "restInput": "۶۰",
+      "canonicalAfterSwitch": {"sessionId": "session-a", "programVersionId": "version-1", "clientSetId": "client-set-a", "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60, "order": 0, "programTitle": "قدرت A"}
+    },
+    {
+      "language": "fa", "direction": "rtl", "resolvedTheme": "dark",
+      "repsInput": "١٢", "weightInput": "١٢٫٥", "restInput": "٦٠",
+      "canonicalAfterSwitch": {"sessionId": "session-a", "programVersionId": "version-1", "clientSetId": "client-set-a", "targetReps": 12, "targetWeightKg": "12.5", "restSeconds": 60, "order": 0, "programTitle": "قدرت A"}
+    }
+  ]
+}

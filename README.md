@@ -56,6 +56,7 @@ and Gradle exist today; backend and deployment choices are still proposed.
 I'll test the trade-offs—especially Web rendering, iOS integration, video, storage
 and coverage—rather than assume this stack wins everywhere.
 [Versions](gradle/libs.versions.toml) · [Technical brief](docs/project-brief.md)
+· [Domain contract](docs/domain-model.md)
 
 ## A sketch of the architecture
 
