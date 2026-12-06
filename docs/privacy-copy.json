@@ -1,0 +1,22 @@
+{
+  "status": "draft-for-approved-pilot-review-not-live-policy",
+  "noticeVersion": "pilot-draft-1",
+  "languages": {
+    "en": {
+      "voluntary": "Pilot participation is optional. You may decline or withdraw by contacting {contact}.",
+      "purpose": "With your consent, this pilot uses your account details, coach-athlete link and workout records to evaluate the training workflow.",
+      "visibility": "Your workout records are not public. Only you and your currently linked, authorized coach can view the relevant records.",
+      "retention": "Pilot data is retained until {retentionEnd}. Restricted encrypted backups expire by {backupExpiry} under the approved policy.",
+      "withdrawal": "Withdrawal stops new pilot processing and coach access. Deletion follows the disclosed procedure; withdrawal does not instantly erase every backup.",
+      "consent": "I have read this pilot notice and choose to participate."
+    },
+    "fa": {
+      "voluntary": "شرکت در پایلوت اختیاری است. می‌توانید نپذیرید یا با تماس با {contact} انصراف دهید.",
+      "purpose": "با رضایت شما، این پایلوت از اطلاعات حساب، ارتباط مربی و ورزشکار و سوابق تمرین شما برای ارزیابی روند تمرین استفاده می‌کند.",
+      "visibility": "سوابق تمرین شما عمومی نیست. فقط خودتان و مربی‌ای که در حال حاضر با او ارتباط فعال دارید و دسترسی‌اش مجاز است می‌توانید سوابق مرتبط را ببینید.",
+      "retention": "داده‌های پایلوت تا {retentionEnd} نگه‌داری می‌شوند. طبق سیاست تأییدشده، مهلت نگه‌داری نسخه‌های پشتیبان رمزگذاری‌شده با دسترسی محدود حداکثر {backupExpiry} است.",
+      "withdrawal": "انصراف، پردازش جدید پایلوت و دسترسی مربی را متوقف می‌کند. حذف طبق روند اعلام‌شده انجام می‌شود؛ انصراف همهٔ نسخه‌های پشتیبان را فوراً پاک نمی‌کند.",
+      "consent": "این اطلاعیهٔ پایلوت را خوانده‌ام و با انتخاب خودم در آن شرکت می‌کنم."
+    }
+  }
+}
