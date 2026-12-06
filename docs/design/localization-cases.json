@@ -1,0 +1,73 @@
+{
+  "status": "documentation-review-examples-not-production-parser-or-catalog",
+  "localeResolution": [
+    {"override": null, "system": "fa", "language": "fa", "direction": "rtl"},
+    {"override": null, "system": "fa-IR", "language": "fa", "direction": "rtl"},
+    {"override": null, "system": "fa-AF", "language": "fa", "direction": "rtl"},
+    {"override": null, "system": "FA_ir", "language": "fa", "direction": "rtl"},
+    {"override": null, "system": "en-GB", "language": "en", "direction": "ltr"},
+    {"override": null, "system": "ar-IR", "language": "en", "direction": "ltr"},
+    {"override": null, "system": "de-DE", "language": "en", "direction": "ltr"},
+    {"override": null, "system": null, "language": "en", "direction": "ltr"},
+    {"override": null, "system": "not_fa_locale!", "language": "en", "direction": "ltr"},
+    {"override": null, "system": "fa-!", "language": "en", "direction": "ltr"},
+    {"override": "en", "system": "fa-IR", "language": "en", "direction": "ltr"},
+    {"override": "fa", "system": "fr-FR", "language": "fa", "direction": "rtl"},
+    {"override": "fa-IR", "system": "en-US", "language": "en", "direction": "ltr", "warning": "invalid-override"},
+    {"override": "ar", "system": "fa-IR", "language": "fa", "direction": "rtl", "warning": "invalid-override"}
+  ],
+  "numericAccepted": [
+    {"input": "12", "kind": "count", "canonical": "12"},
+    {"input": "۱۲", "kind": "count", "canonical": "12"},
+    {"input": "١٢", "kind": "count", "canonical": "12"},
+    {"input": "۱۲3", "kind": "count", "canonical": "123"},
+    {"input": " ۰۰۱۲\t", "kind": "count", "canonical": "12"},
+    {"input": "۰", "kind": "count", "canonical": "0"},
+    {"input": "۱۲٫۵", "kind": "weight", "canonical": "12.5"},
+    {"input": "١٢.٥", "kind": "weight", "canonical": "12.5"},
+    {"input": "0012.500", "kind": "weight", "canonical": "12.5"},
+    {"input": "۰٫۰۰", "kind": "weight", "canonical": "0"}
+  ],
+  "numericRejected": [
+    {"input": "", "kind": "count"}, {"input": "-0", "kind": "count"},
+    {"input": "+12", "kind": "count"}, {"input": "12.5", "kind": "count"},
+    {"input": "1e3", "kind": "weight"}, {"input": "NaN", "kind": "weight"},
+    {"input": "Infinity", "kind": "weight"}, {"input": "1,234", "kind": "weight"},
+    {"input": "۱٬۲۳۴", "kind": "weight"}, {"input": "12,5", "kind": "weight"},
+    {"input": "۱۲٫۵.۰", "kind": "weight"}, {"input": "12.", "kind": "weight"},
+    {"input": ".5", "kind": "weight"}, {"input": "۱۲ kg", "kind": "weight"},
+    {"input": "1 2", "kind": "count"}, {"input": "１２", "kind": "count"},
+    {"input": "\u202e12", "kind": "count"}, {"input": "12\n", "kind": "count"}
+  ],
+  "neverNormalize": [
+    {"kind": "password", "original": "synthetic-۱۲-pw", "preserved": "synthetic-۱۲-pw"},
+    {"kind": "token", "original": "example-only-٠١-token", "preserved": "example-only-٠١-token"},
+    {"kind": "id", "original": "id-۰۰۱۲", "preserved": "id-۰۰۱۲"},
+    {"kind": "user-text", "original": "برنامه A — ۱۲", "preserved": "برنامه A — ۱۲"}
+  ],
+  "pluralCounts": [
+    {"count": 0, "en": "other", "fa": "one"},
+    {"count": 1, "en": "one", "fa": "one"},
+    {"count": 2, "en": "other", "fa": "other"}
+  ],
+  "formatExamples": {
+    "weight": {"canonicalKg": "12.5", "en": "12.5 kg", "fa": "۱۲٫۵ کیلوگرم"},
+    "timer": {"remainingSeconds": 45, "en": "00:45", "fa": "00:45"},
+    "date": {"utc": "2026-01-02T00:00:00Z", "exampleZone": "UTC", "calendar": "gregory", "en": "2026-01-02 (Gregorian, UTC)", "fa": "۲۰۲۶-۰۱-۰۲ (میلادی، UTC)"},
+    "money": {"minorUnits": 1234, "currency": "USD", "scale": 2, "en": "12.34 USD", "fa": "۱۲٫۳۴ USD"}
+  },
+  "catalogFallback": [
+    {"requested": "fa", "available": ["en", "fa"], "outcome": "fa", "marked": false},
+    {"requested": "fa", "available": ["en"], "outcome": "en", "marked": true},
+    {"requested": "fa", "available": [], "outcome": "unavailable", "marked": false},
+    {"requested": "en", "available": ["fa"], "outcome": "unavailable", "marked": false},
+    {"requested": "en", "available": ["en", "fa"], "outcome": "en", "marked": false}
+  ],
+  "matrix": {
+    "targets": ["Android", "Desktop", "Web"],
+    "languages": ["en", "fa"],
+    "resolvedThemes": ["light", "dark"],
+    "additionalModes": ["system"],
+    "runtimeStatus": "pending-implementation-and-real-target-evidence"
+  }
+}
