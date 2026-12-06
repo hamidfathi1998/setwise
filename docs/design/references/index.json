@@ -1,0 +1,8 @@
+{
+  "rights": "User-provided local reference inspection authorized; redistribution and embedded imagery licenses not established.",
+  "binaryCopies": "not-committed-pending-redistribution-permission",
+  "references": [
+    {"id": "web", "originalPath": "/Users/hamidfathi/Downloads/Web_application_UI_UX_prototype_17edcb07_2K.jpg", "sha256": "aac71303f911081cebe758a86a4317b0df1c4e222e154f150836b96b371eb6e9", "width": 2752, "height": 1536, "bytes": 1823537, "panels": 4},
+    {"id": "mobile", "originalPath": "/Users/hamidfathi/Downloads/Mobile_app_prototype_screens_sho…_bf634255_2K.jpg", "sha256": "82a2304e331826cfa09b3ec7d47a4a018b826a9e4deb2d33dd70fddba8dd37fb", "width": 3168, "height": 1344, "bytes": 2180047, "panels": 7}
+  ]
+}

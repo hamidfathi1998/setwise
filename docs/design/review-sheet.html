@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SetWise — candidate layout review, not production UI</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; font: 16px/1.6 system-ui, sans-serif; background: #e5ebe8; color: #172C2A; }
+h1 { font-size: 24px; margin-block: 0 8px; }
+h2 { font-size: 21px; margin-block: 0 16px; }
+h3 { font-size: 18px; margin-block: 16px 8px; }
+p { margin-block: 8px 16px; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 24px; align-items: start; }
+section { border-radius: 24px; padding: 20px; background: var(--bg); color: var(--fg); min-width: 0; }
+.dark { --bg: #202A35; --surface: #34424C; --fg: #F4F7FA; --secondary: #CAD5DD; --action: #00C887; --on-action: #102820; --boundary: #8AA0A9; --focus: #00C887; }
+.light { --bg: #F3F7F5; --surface: #FFFFFF; --fg: #172C2A; --secondary: #38534D; --action: #007956; --on-action: #FFFFFF; --boundary: #6B817B; --focus: #007956; }
+.card { padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--boundary); }
+label { display: block; margin-block: 12px 4px; overflow-wrap: anywhere; }
+input, button { font: inherit; width: 100%; min-height: 48px; border-radius: 12px; padding: 8px 12px; }
+input { background: var(--surface); border: 1px solid var(--boundary); color: var(--fg); min-width: 0; }
+input::placeholder { color: var(--secondary); opacity: 1; }
+button { margin-block-start: 16px; border: 0; background: var(--action); color: var(--on-action); font-weight: 650; cursor: default; white-space: normal; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.note { color: var(--secondary); font-size: 14px; }
+.timer { display: grid; place-content: center; margin: 16px auto; inline-size: min(100%, 4.5em); aspect-ratio: 1; border: 7px solid var(--action); border-radius: 50%; font-size: 32px; font-variant-numeric: tabular-nums; }
+bdi { unicode-bidi: isolate; }
+@media (max-width: 480px) { body { padding: 12px; } section { padding: 16px; } }
+</style>
+<header><h1>SetWise: candidate layout worksheet</h1><p>Synthetic design review only — no sign-in, real workout or running timer. Four independent static combinations; not accepted production baselines.</p></header>
+<main>
+<section class="light" lang="en" dir="ltr" data-case="en-light">
+<h2>English · Light</h2><div class="card"><h3>Sign in</h3><label for="el-email">Email address</label><input id="el-email" type="email" value="athlete@example.invalid" dir="ltr" readonly><label for="el-password">Password</label><input id="el-password" type="password" placeholder="Not submitted"><button type="button">Sign in — design sample only</button><p class="note">Network error: keep your input and retry safely.</p></div>
+<h3>Rest timer</h3><div class="card"><div class="timer"><bdi dir="ltr">00:45</bdi></div><p>Prescribed: <bdi dir="ltr">12 × 12.5 kg</bdi></p><p class="note">Illustrative time, not running.</p></div></section>
+<section class="dark" lang="en" dir="ltr" data-case="en-dark">
+<h2>English · Dark</h2><div class="card"><h3>Sign in</h3><label for="ed-email">Email address</label><input id="ed-email" type="email" value="athlete@example.invalid" dir="ltr" readonly><label for="ed-password">Password</label><input id="ed-password" type="password" placeholder="Not submitted"><button type="button">Sign in — design sample only</button><p class="note">Network error: keep your input and retry safely.</p></div>
+<h3>Rest timer</h3><div class="card"><div class="timer"><bdi dir="ltr">00:45</bdi></div><p>Prescribed: <bdi dir="ltr">12 × 12.5 kg</bdi></p><p class="note">Illustrative time, not running.</p></div></section>
+<section class="light" lang="fa" dir="rtl" data-case="fa-light">
+<h2>فارسی · روشن</h2><div class="card"><h3>ورود</h3><label for="fl-email">نشانی ایمیل</label><input id="fl-email" type="email" value="athlete@example.invalid" dir="ltr" readonly><label for="fl-password">رمز عبور</label><input id="fl-password" type="password" placeholder="ارسال نمی‌شود"><button type="button">ورود — فقط نمونهٔ طراحی</button><p class="note">خطای شبکه: اطلاعات واردشده حفظ می‌شود؛ با احتیاط دوباره تلاش کنید.</p></div>
+<h3>زمان‌سنج استراحت</h3><div class="card"><div class="timer"><bdi dir="ltr">00:45</bdi></div><p>تجویز: <bdi dir="ltr">۱۲ × ۱۲٫۵ kg</bdi></p><p class="note">زمان نمایشی است و اجرا نمی‌شود.</p></div></section>
+<section class="dark" lang="fa" dir="rtl" data-case="fa-dark">
+<h2>فارسی · تیره</h2><div class="card"><h3>ورود</h3><label for="fd-email">نشانی ایمیل</label><input id="fd-email" type="email" value="athlete@example.invalid" dir="ltr" readonly><label for="fd-password">رمز عبور</label><input id="fd-password" type="password" placeholder="ارسال نمی‌شود"><button type="button">ورود — فقط نمونهٔ طراحی</button><p class="note">خطای شبکه: اطلاعات واردشده حفظ می‌شود؛ با احتیاط دوباره تلاش کنید.</p></div>
+<h3>زمان‌سنج استراحت</h3><div class="card"><div class="timer"><bdi dir="ltr">00:45</bdi></div><p>تجویز: <bdi dir="ltr">۱۲ × ۱۲٫۵ kg</bdi></p><p class="note">زمان نمایشی است و اجرا نمی‌شود.</p></div></section>
+</main>
+</html>
