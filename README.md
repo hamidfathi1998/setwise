@@ -1,97 +1,126 @@
-# SetWise
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024-dark.png">
+    <img src="iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png" width="64" height="64" alt="SetWise logo">
+  </picture>
+  SetWise
+</h1>
 
-A coach-to-athlete training application built with Kotlin and Compose Multiplatform.
-The release clients are Android, Desktop and Web. Existing iOS scaffolding is
-preserved; a public iOS release is not part of the current delivery scope.
+<p align="center">
+  <img src="docs/assets/readme/setwise-hero.jpg" width="1000" alt="SetWise notebook-style banner: a personal engineering project for Android, iOS, Desktop and Web, illustrated with workout notes and device sketches.">
+</p>
 
-**Baseline status:** the repository contains the sample Compose application and
-the supplied light/dark PNG icons. Product features, bilingual resources, theme
-preferences, backend services and coverage gates are planned, not implemented.
+<p align="center">
+  <strong>Better training. Thoughtful engineering. One feature at a time.</strong>
+</p>
 
-## Start here
+<p align="center">
+  A personal software-engineering study, built around a real coach-to-athlete workflow.
+</p>
 
-- [Project brief](docs/project-brief.md): product, architecture, languages, appearance,
-  design direction, security and release requirements.
-- [Session guide](docs/session-guide.md): start, validate and complete one task.
-- [Baseline record](docs/baseline.md): existing source, assets and actual validation.
-- [Design/localization references](docs/design/README.md): authoritative cards and
-  the distinction between approved direction and future implementation.
-- [Agent instructions](AGENTS.md): concise repository rules for automated sessions.
+## Hi, I'm building SetWise 👋
 
-The Daymark workspace is [SetWise](http://127.0.0.1:4317/projects/bfa84ff6-4e6a-4f15-942a-e4f6ad2fa801).
-That address is a local planning tool, not the product server. Follow scheduled
-card order, including suffix cards such as `SW-005A`, and read the current card.
+<!-- Editorial voice: one independent developer. Use I/my, not a fictional team.
+     Keep this page short and update it feature by feature. -->
 
-## Repository layout
+I'm developing this project independently to explore **shared UI, API design,
+offline synchronization and reliable data** through a practical training app.
+The goal: a coach builds a program, an athlete follows it, and both can review
+what actually happened.
 
-| Directory | Responsibility |
+The codebase has **Android, iOS, Desktop and Web** scaffolding. Android, Desktop
+and Web baseline builds have been checked; Apple-specific validation is still
+pending. The planned experience includes **English/Persian, RTL/LTR and
+Light/Dark/System** appearance.
+
+> **On the workbench:** the scaffold and original icons exist. Workout features,
+> backend services and deployment are still planned—not shipped capabilities.
+
+## Why this stack?
+
+A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
+and Gradle exist today; backend and deployment choices are still proposed.
+
+| Technology | Why I'm choosing it (alternatives) |
 | --- | --- |
-| `shared/` | Shared Compose UI, common code and platform adapters/tests |
-| `androidApp/` | Android entry point and launcher resources |
-| `desktopApp/` | Desktop JVM entry point and packaging |
-| `webApp/` | JavaScript/Wasm entry points and Web resources |
-| `iosApp/` | Preserved SwiftUI/Xcode integration scaffold |
-| `docs/` | Product requirements, session workflow and verification records |
+| **Kotlin + Compose Multiplatform** | Shared typed logic and declarative UI, with platform adapters when needed (**Flutter, React Native**). |
+| **Ktor Client** | Coroutine-based HTTP across Kotlin targets, not just JVM/Android (**Retrofit, OkHttp**). |
+| **Ktor / JVM** | Small, explicit Kotlin server modules instead of a broad application framework (**Spring Boot, Micronaut**). |
+| **PostgreSQL** | Transactions and relational constraints for linked users, versioned programs and workout records (**MySQL, MongoDB**). |
+| **S3-compatible storage** | Private media outside the app server, using a widely supported API (**server-local files, Firebase Storage**). |
+| **Docker Compose** | Simple single-VPS deployment without managing a cluster (**Kubernetes, Docker Swarm**). |
+| **Caddy** | Automatic HTTPS with concise reverse-proxy and static-file configuration (**Nginx, Apache**). |
+| **GitHub Actions** | Repository-integrated CI without running my own CI server (**Jenkins, GitLab CI**). |
+| **Gradle Kotlin DSL + Kotlin Test** | Kotlin-based builds and shared test assertions across targets (**Maven, platform-specific test suites**). |
 
-The Ktor backend, PostgreSQL deployment and media infrastructure do not exist yet.
+I'll test the trade-offs—especially Web rendering, iOS integration, video, storage
+and coverage—rather than assume this stack wins everywhere.
+[Versions](gradle/libs.versions.toml) · [Technical brief](docs/project-brief.md)
 
-## Prerequisites
+## A sketch of the architecture
 
-- A JDK capable of launching the checked-in Gradle wrapper. Daemon criteria request
-  Java 21 with the configured Azul toolchain.
-- Android SDK Platform 37 with minor API level 1 and the required build tools.
-  Set `ANDROID_HOME` or configure an ignored local `local.properties`.
-- Chrome/Chromium for browser tests; set `CHROME_BIN` to its executable if needed.
-- Network access for uncached dependencies. Gradle provisions Kotlin/JS Node and
-  Yarn; do not commit their installations or `node_modules`.
-- Xcode and the appropriate SDKs only for intentional work on Apple targets.
+<p align="center">
+  <img src="docs/assets/readme/setwise-architecture.jpg" width="1000" alt="SetWise planned architecture illustration: Android, iOS, Desktop and Web share Compose Multiplatform and Ktor Client; Caddy proxies API requests to Ktor/JVM, backed by private PostgreSQL and separate S3-compatible media. iOS validation is pending. Planned workflow: test, build, check staging, release.">
+</p>
 
-Inspect the toolchain with `./gradlew --version`. Dependency versions are in
-`gradle/libs.versions.toml`; do not upgrade them as incidental cleanup.
+The sketch simplifies the entry point: requests follow **HTTPS → Caddy → Ktor/JVM**.
+The server owns access checks and database operations; media uses authorized,
+short-lived URLs. **Planned architecture, not a live deployment.**
+[Artwork notes](docs/assets/README.md)
 
-## Run the scaffold
+## What I want to build
+
+<!-- Update feature groups as verified implementation lands; planning is not completion. -->
+
+- [ ] **The core loop:** accounts, coach-athlete invitations, exercise videos,
+  program building/assignment, session logging, rest timer and coach reports.
+- [ ] **A dependable beta:** offline training, interrupted-session recovery,
+  duplicate-safe sync, progress charts and sandbox purchases.
+- [ ] **A careful public release:** verified payments, coach discovery, privacy,
+  account deletion, tested backups and installable releases.
+- [ ] **A comfortable interface:** English/Persian, proper RTL/LTR, responsive
+  layouts and saved Light/Dark/System preferences.
+
+My testing goal is **100% first-party line and branch coverage**, backed by real
+reports. Measurement is still to be proven; passing scaffold tests aren't product
+coverage. [Current verification](docs/baseline.md)
+
+## How I keep the work manageable
+
+I use **Daymark**, a local, Trello-like task manager on my personal computer.
+Each small card holds its scope, acceptance checks, estimate and commit message.
+It's a development tool, not part of the app's infrastructure.
+
+**My rhythm:** one feature → meaningful tests → a focused commit → a README update.
+I'll keep this page and its architecture updated as features actually land.
+
+<details>
+<summary><strong>Want to try the current scaffold?</strong></summary>
+
+Use the Gradle wrapper with its configured Azul Java 21 toolchain. Android needs
+SDK 37.1. For iOS, open `iosApp/` in Xcode.
 
 ```sh
 ./gradlew :androidApp:assembleDebug
 ./gradlew :desktopApp:run
-./gradlew :webApp:jsBrowserDevelopmentRun
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun
 ```
 
-Desktop hot reload: `./gradlew :desktopApp:hotRun --auto`.
-For preserved iOS integration, open `iosApp/` in Xcode.
+These launch/build the sample, not the planned workout app. See the
+[session guide](docs/session-guide.md) for the development workflow.
 
-## Validate
+</details>
 
-```sh
-./gradlew :shared:testAndroidHostTest :shared:jvmTest :shared:jsTest :shared:wasmJsTest
-./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
-  :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
-git diff --check
-git ls-files -ci --exclude-standard
-```
+---
 
-The final command should print nothing. Use `--offline` only when dependencies are
-cached. Browser tests must launch a browser, not be silently skipped. A desktop
-JAR is not an installed native package; an APK build is not a device smoke test.
+<p align="center">
+  <img src="docs/assets/readme/readme-stickers.jpg" width="860" alt="SetWise logo and handwritten stickers: real training; one feature at a time; build, test, repeat.">
+</p>
 
-Keep both `kotlin-js-store/yarn.lock` and `kotlin-js-store/wasm/yarn.lock` versioned.
-They are reviewed dependency-resolution inputs, not generated application output.
-Review intentional dependency/lock changes; do not disable lock validation merely
-to turn a failed build green.
+## Contributions are welcome 💚
 
-The existing arithmetic example tests do not establish product behavior or
-coverage. The requirement is real **100% first-party line and branch coverage**;
-measurement and enforcement must be proven in their dedicated tasks. See the
-baseline record for observed results and remaining limitations.
+I'm building SetWise on my own, but ideas, bug reports, tests, accessibility fixes
+and thoughtful pull requests are welcome. Please discuss large changes first,
+keep contributions focused, and include relevant checks—no secrets or personal data.
 
-## Secrets and commits
-
-Keep local SDK configuration, real environment files, private keys, signing stores
-and generated output outside Git. Example configuration must contain no usable
-credentials. Ignore rules do not remove already tracked secrets: review the entire
-staged diff and tracked ignored-file list before every commit.
-
-Use the selected card's Notes as the atomic Conventional Commit message, the
-configured Git identity and real timestamps. Do not push, publish or create paid
-infrastructure without explicit approval.
+You don't have to build the whole gym. Help make the next set better.

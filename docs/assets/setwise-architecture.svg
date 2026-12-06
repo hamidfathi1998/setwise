@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img" aria-labelledby="title description">
+  <title id="title">The SetWise game plan: proposed architecture</title>
+  <desc id="description">Android, iOS, Desktop and Web share Compose Multiplatform and Ktor Client. iOS scaffolding exists, with Apple-specific validation pending. HTTPS requests pass through Caddy to one modular Ktor/JVM backend. The backend accesses private PostgreSQL and authorizes private S3-compatible media. Caddy, static Web assets, the backend and PostgreSQL are inside the proposed Docker Compose VPS boundary. Media storage is separate. The proposed workflow is test, build, check staging, release. This is a plan, not a deployed backend.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#7a9b99" opacity=".14"/>
+    </pattern>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 9 8">
+      <path d="M0 0 8 4 0 8" fill="none" stroke="#70e0b4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif}
+      .ink{fill:#1b3931}
+      .paper{fill:#fff7e8;stroke:#d2e5d9;stroke-width:2}
+      .label{fill:#c0d3ce;font-size:17px}
+      .node-title{font-size:27px;font-weight:700;fill:#1b3931}
+      .node-subtitle{font-size:18px;fill:#446158}
+      .wire{fill:none;stroke:#70e0b4;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .pen{font-family:'Bradley Hand','Segoe Print','Comic Sans MS',cursive}
+      .icon{fill:none;stroke:#176d56;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+
+  <rect width="1600" height="1240" rx="32" fill="#1b2b32"/>
+  <rect width="1600" height="1240" rx="32" fill="url(#dots)"/>
+  <path d="M64 171q497-9 1003 0" fill="none" stroke="#46625e" stroke-width="2"/>
+  <text x="70" y="58" fill="#82dcb7" font-size="13" font-weight="700" letter-spacing="3">SETWISE / ENGINEERING NOTEBOOK</text>
+  <text x="65" y="117" fill="#fff7e8" font-size="55" font-weight="700" letter-spacing="-2">The game plan.</text>
+  <text x="70" y="151" fill="#b8ccc7" font-size="20">Shared clients. One trusted backend. Room to grow.</text>
+
+  <g transform="rotate(5 1330 100)">
+    <path d="m1160 61 341-5 3 84-345 5z" fill="#101f25" opacity=".4"/>
+    <path d="m1155 55 341-5 3 84-345 5z" fill="#c9f4dd" stroke="#f2ffee" stroke-width="3"/>
+    <text x="1324" y="84" text-anchor="middle" fill="#174133" font-size="16" font-weight="700" letter-spacing="2">PLANNED ARCHITECTURE</text>
+    <text x="1324" y="116" text-anchor="middle" class="pen" fill="#174133" font-size="25">not a live deployment</text>
+    <path d="m1171 38 65 3-3 28-65-3z" fill="#78bb9e" opacity=".65"/>
+  </g>
+
+  <!-- Client connector rails describe the shared foundation, not direct DB access. -->
+  <path d="M255 332v17h1080v-17M615 332v17m360-17v17M800 349v17" class="wire" opacity=".75"/>
+  <g>
+    <rect x="101" y="226" width="320" height="112" rx="23" fill="#0f2025"/>
+    <rect x="95" y="220" width="320" height="112" rx="23" class="paper"/>
+    <g class="icon"><rect x="122" y="244" width="35" height="61" rx="7"/><path d="M134 252h11m-10 45h9"/></g>
+    <text x="180" y="264" class="node-title">Android</text>
+    <text x="180" y="295" class="node-subtitle">On your device</text>
+  </g>
+  <g>
+    <rect x="461" y="226" width="320" height="112" rx="23" fill="#0f2025"/>
+    <rect x="455" y="220" width="320" height="112" rx="23" class="paper"/>
+    <g class="icon"><rect x="482" y="244" width="35" height="61" rx="8"/><path d="M493 251h13m-13 47h13"/></g>
+    <text x="540" y="264" class="node-title">iOS*</text>
+    <text x="540" y="295" class="node-subtitle">Apple integration</text>
+  </g>
+  <g>
+    <rect x="821" y="226" width="320" height="112" rx="23" fill="#0f2025"/>
+    <rect x="815" y="220" width="320" height="112" rx="23" class="paper"/>
+    <g class="icon"><rect x="838" y="248" width="49" height="34" rx="4"/><path d="M863 282v13m-17 0h34"/></g>
+    <text x="910" y="264" class="node-title">Desktop</text>
+    <text x="910" y="295" class="node-subtitle">JVM application</text>
+  </g>
+  <g>
+    <rect x="1181" y="226" width="320" height="112" rx="23" fill="#0f2025"/>
+    <rect x="1175" y="220" width="320" height="112" rx="23" class="paper"/>
+    <g class="icon"><circle cx="1224" cy="274" r="24"/><ellipse cx="1224" cy="274" rx="10" ry="24"/><path d="M1201 274h46"/></g>
+    <text x="1275" y="264" class="node-title">Web</text>
+    <text x="1275" y="295" class="node-subtitle">In your browser</text>
+  </g>
+
+  <rect x="410" y="366" width="780" height="58" rx="18" fill="#154e43" stroke="#6cb99a" stroke-width="2"/>
+  <text x="800" y="403" text-anchor="middle" fill="#edf9ed" font-size="25" font-weight="700">Compose Multiplatform + Ktor Client</text>
+
+  <!-- Only these runtime components are inside the proposed VPS. -->
+  <rect x="290" y="465" width="830" height="587" rx="34" fill="#20383d" stroke="#769d91" stroke-width="2" stroke-dasharray="8 9"/>
+  <rect x="315" y="449" width="386" height="32" rx="12" fill="#1b2b32"/>
+  <text x="330" y="471" fill="#a5d6bd" font-size="14" font-weight="700" letter-spacing="1.4">PROPOSED VPS / DOCKER COMPOSE</text>
+  <path d="M800 424v87" class="wire" marker-end="url(#arrow)"/>
+  <text x="824" y="449" class="label">HTTPS</text>
+
+  <g>
+    <rect x="606" y="521" width="400" height="115" rx="23" fill="#12272a"/>
+    <rect x="600" y="515" width="400" height="115" rx="23" class="paper"/>
+    <g class="icon"><path d="m630 548 17-7 17 7v19c0 13-17 23-17 23s-17-10-17-23z"/><path d="m639 565 6 6 11-14"/></g>
+    <text x="692" y="562" class="node-title">Caddy</text>
+    <text x="692" y="593" class="node-subtitle">HTTPS + reverse proxy</text>
+  </g>
+  <path d="M600 570h-58" class="wire" marker-end="url(#arrow)"/>
+  <text x="553" y="551" text-anchor="middle" fill="#b8d5c8" font-size="13">files</text>
+  <rect x="329" y="522" width="210" height="100" rx="18" fill="#cee9db"/>
+  <text x="434" y="563" text-anchor="middle" class="ink" font-size="22" font-weight="700">Web assets</text>
+  <text x="434" y="590" text-anchor="middle" class="ink" font-size="17">static hosting</text>
+
+  <path d="M800 630v56" class="wire" marker-end="url(#arrow)"/>
+  <text x="823" y="667" class="label">/api</text>
+  <g>
+    <rect x="546" y="696" width="520" height="144" rx="25" fill="#112a25"/>
+    <rect x="540" y="690" width="520" height="144" rx="25" fill="#b9f0d3" stroke="#e3ffed" stroke-width="3"/>
+    <rect x="568" y="714" width="59" height="57" rx="14" fill="#17654e"/>
+    <path d="m591 732-9 10 9 10m12-20 9 10-9 10" fill="none" stroke="#d8f6de" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="652" y="738" class="ink" font-size="32" font-weight="700">Ktor / JVM</text>
+    <text x="652" y="771" class="ink" font-size="22">One modular backend</text>
+    <text x="575" y="810" fill="#2f6050" font-size="18">Auth · Programs · Workouts · Reports</text>
+  </g>
+
+  <path d="M800 834v38H700v30" class="wire" marker-end="url(#arrow)"/>
+  <text x="824" y="880" class="label">transactional data</text>
+  <g>
+    <rect x="456" y="914" width="500" height="112" rx="23" fill="#12272a"/>
+    <rect x="450" y="908" width="500" height="112" rx="23" class="paper"/>
+    <g class="icon"><ellipse cx="495" cy="943" rx="20" ry="8"/><path d="M475 943v34c0 11 40 11 40 0v-34m-40 18c0 11 40 11 40 0"/></g>
+    <text x="545" y="954" class="node-title">PostgreSQL</text>
+    <text x="545" y="985" class="node-subtitle">Private application data</text>
+  </g>
+
+  <!-- S3 is deliberately outside the VPS. Media delivery is summarized here. -->
+  <path d="M1060 761h295v132" class="wire" marker-end="url(#arrow)"/>
+  <text x="1162" y="740" class="label">authorized media</text>
+  <g>
+    <rect x="1186" y="904" width="354" height="125" rx="24" fill="#102225"/>
+    <rect x="1180" y="898" width="354" height="125" rx="24" fill="#12584d" stroke="#8bd6b2" stroke-width="2"/>
+    <path d="M1210 926h34l-4 41h-26zM1210 926q17 9 34 0" fill="none" stroke="#cbefd7" stroke-width="3" stroke-linejoin="round"/>
+    <text x="1262" y="944" fill="#f3ffef" font-size="25" font-weight="700">S3-compatible</text>
+    <text x="1262" y="976" fill="#d8f2e3" font-size="21">Private media</text>
+    <text x="1210" y="1006" fill="#b7ddca" font-size="15">Videos + images · separate storage</text>
+  </g>
+
+  <!-- Handwritten marginalia: artistic notes, not status badges. -->
+  <g transform="rotate(-7 165 734)">
+    <path d="m57 691 222-4 3 97-223 5z" fill="#0f2025"/>
+    <path d="m51 685 222-4 3 97-223 5z" fill="#fff3d8"/>
+    <path d="m128 670 72 4-2 23-73-3z" fill="#7cbaa0" opacity=".78"/>
+    <text x="164" y="724" text-anchor="middle" class="pen" fill="#254738" font-size="29">keep it</text>
+    <text x="164" y="759" text-anchor="middle" class="pen" fill="#254738" font-size="29">simple.</text>
+  </g>
+  <path d="M230 806q97 42 250-20m-16-5 17 5-10 14" fill="none" stroke="#9cc3ad" stroke-width="2.5" stroke-linecap="round"/>
+  <g transform="rotate(4 1330 573)">
+    <rect x="1176" y="530" width="313" height="94" rx="10" fill="#d9efdf"/>
+    <text x="1332" y="568" text-anchor="middle" class="pen" fill="#234c3c" font-size="27">authorize on</text>
+    <text x="1332" y="601" text-anchor="middle" class="pen" fill="#234c3c" font-size="27">the server</text>
+    <path d="M1260 612q76-3 141 0" fill="none" stroke="#00a875" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-4 163 953)">
+    <rect x="59" y="914" width="204" height="84" rx="22" fill="#213c3a" stroke="#78b79c" stroke-width="2"/>
+    <text x="161" y="946" text-anchor="middle" fill="#d3f1d9" font-size="17" font-weight="700">NO DIRECT CLIENT</text>
+    <text x="161" y="973" text-anchor="middle" fill="#d3f1d9" font-size="17" font-weight="700">DATABASE ACCESS</text>
+  </g>
+
+  <text x="105" y="1079" fill="#b8ccc7" font-size="16">* iOS scaffold exists; Apple-specific validation is pending.</text>
+  <text x="105" y="1105" fill="#9dc8b6" font-size="13" font-weight="700" letter-spacing="2">PLANNED WORKFLOW / GITHUB ACTIONS</text>
+  <rect x="93" y="1119" width="1414" height="75" rx="24" fill="#14262d" stroke="#54756b" stroke-width="1.5"/>
+  <text x="238" y="1165" text-anchor="middle" fill="#e4f3e5" font-size="23" font-weight="700">Test</text>
+  <path d="M390 1156h80" class="wire" marker-end="url(#arrow)"/>
+  <text x="589" y="1165" text-anchor="middle" fill="#e4f3e5" font-size="23" font-weight="700">Build</text>
+  <path d="M706 1156h80" class="wire" marker-end="url(#arrow)"/>
+  <text x="946" y="1165" text-anchor="middle" fill="#bdef8b" font-size="23" font-weight="700">Check staging</text>
+  <path d="M1100 1156h80" class="wire" marker-end="url(#arrow)"/>
+  <text x="1333" y="1165" text-anchor="middle" fill="#e4f3e5" font-size="23" font-weight="700">Release</text>
+</svg>
