@@ -20,3 +20,22 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# Local environment files and credentials; examples must contain no real secrets.
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+key.properties
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+id_rsa
+id_ed25519
