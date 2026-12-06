@@ -6,6 +6,8 @@
   uploaded Web/mobile reference-board locations.
 - **Daymark SW-005B**: planned reviewed localization contract and glossary.
 - [Project brief](../project-brief.md): mandatory product-wide requirements.
+- [Core wireflows](wireflows.md): SW-005 screen inputs, exits and interaction states;
+  a review contract, not implemented UI or accepted screenshot baselines.
 
 The [local SetWise workspace](http://127.0.0.1:4317/projects/bfa84ff6-4e6a-4f15-942a-e4f6ad2fa801)
 holds those cards. The versioned visual specification, glossary, licensed reference
