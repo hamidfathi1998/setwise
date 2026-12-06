@@ -54,6 +54,10 @@ are not assumed available. Purchases and public actions require approval.
 
 ## Three release boundaries
 
+The [R1 scope and acceptance contract](product-v1.md) maps the first release's
+features to observable success, denial, empty-state and network-recovery criteria.
+It defines planned outcomes, not implemented capability or release approval.
+
 ### R1: real coach-to-athlete workflow, ending at SW-083
 
 - Accounts/sign-in; server-owned coach/athlete roles.

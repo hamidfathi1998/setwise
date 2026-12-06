@@ -6,7 +6,8 @@ not proof that a product capability exists.
 ## 1. Read the current authority
 
 1. Read the [project brief](project-brief.md), [baseline record](baseline.md) and
-   [design/localization reference index](design/README.md).
+   [design/localization reference index](design/README.md). For first-release work,
+   trace the selected outcome to the [R1 acceptance contract](product-v1.md).
 2. Open the [Daymark SetWise workspace](http://127.0.0.1:4317/projects/bfa84ff6-4e6a-4f15-942a-e4f6ad2fa801)
    and read the selected card. `SW-001` is the master planning source; `SW-005A`
    contains the full visual/bilingual contract.
