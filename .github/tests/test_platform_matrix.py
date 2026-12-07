@@ -40,7 +40,9 @@ class PlatformMatrixTests(unittest.TestCase):
                 self.assertIn(row, self.text)
         self.assertRegex(self.text, r"Base commit: `[0-9a-f]{40}`")
         self.assertRegex(self.text, r"SW-006 SHA-256:\s+`[0-9a-f]{64}`")
-        self.assertIn("SW-006 patch first, then this card's patch", self.text)
+        self.assertRegex(self.text, r"Completion base commit: `[0-9a-f]{40}`")
+        self.assertIn("not counted as a new run", self.text)
+        self.assertIn("no prerequisite", self.text)
         self.assertIn("local SDK configuration", self.text)
         self.assertIn("not copied", self.text)
 
@@ -73,6 +75,24 @@ class PlatformMatrixTests(unittest.TestCase):
         self.assertIn("installed-app", self.text)
         self.assertIn("native input/accessibility permission was not granted or claimed", self.text)
         self.assertIn("failed run is retained", self.text)
+        matrix = self.text.split(
+            "| Rendering target | en/light | en/dark | fa/light | fa/dark | Executed states |\n", 1
+        )[1].split("\n\n", 1)[0]
+        rendering_rows = re.findall(
+            r"^\| ([^|]+) \| (PASS) \| (PASS) \| (PASS) \| (PASS) \| ([^|]+) \|$",
+            matrix, re.M,
+        )
+        self.assertEqual([row[0] for row in rendering_rows], [
+            "Android / Genymotion API 35", "Desktop / macOS arm64",
+            "Web JS / Chrome 158", "Web Wasm / Chrome 158",
+        ])
+        self.assertEqual([row[-1] for row in rendering_rows], [
+            "4 compact", "8 wide/compact", "8 wide/compact", "8 wide/compact",
+        ])
+        for result in ("android-rendering-result.json", "desktop-rendering-result.json",
+                       "web-js-rendering-result.json", "web-wasm-rendering-result.json"):
+            self.assertIn(result, self.text)
+        self.assertIn("The failed runs remain failed evidence", self.text)
 
     def test_scope_retains_unverified_release_and_measurement_boundaries(self):
         for phrase in (
