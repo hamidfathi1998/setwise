@@ -1,0 +1,11 @@
+{
+  "name": "setwise-coverage-tooling-proof",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Test-only Kotlin JS source-map and coverage instrumentation feasibility",
+  "devDependencies": {
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-instrument": "6.0.3",
+    "istanbul-lib-source-maps": "5.0.6"
+  }
+}

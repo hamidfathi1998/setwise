@@ -1,0 +1,7 @@
+{
+  "source": ".github/probes/coverage/fixtures/commonMain/ir/hfathi/setwise/coverageproof/CoverageFixture.kt",
+  "reportKey": "ir/hfathi/setwise/coverageproof/CoverageFixture.kt",
+  "executableLines": [4, 6, 8, 10],
+  "branchOutcomes": 10,
+  "scope": "Tooling fixture only; this contract cannot establish product coverage"
+}

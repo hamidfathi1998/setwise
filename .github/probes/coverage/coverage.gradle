@@ -1,0 +1,42 @@
+import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
+
+// Opt-in tooling proof only; the ordinary release build never compiles these fixtures.
+apply plugin: 'jacoco'
+def phase = providers.gradleProperty('setwise.coveragePhase').getOrElse('positive')
+if (!(phase in ['negative', 'positive'])) throw new GradleException('Use coveragePhase=negative or positive')
+extensions.configure(JacocoPluginExtension) { extension -> extension.toolVersion = project.property('setwiseJacocoVersion') }
+
+tasks.withType(Test).configureEach { testTask ->
+    def proofTaskName = testTask.name
+    testTask.inputs.property('coverageProofPhase', phase)
+    testTask.extensions.configure(JacocoTaskExtension) { extension ->
+        extension.destinationFile = project.layout.buildDirectory.file("jacoco/proof-${phase}-${proofTaskName}.exec").get().asFile
+        extension.includes = ['ir.hfathi.setwise.*'] // Instrument all first-party classes, not only the fixture.
+    }
+    testTask.filter { testFilter ->
+        if (phase == 'negative') testFilter.includeTestsMatching('ir.hfathi.setwise.coverageproof.CoverageFixtureTest.coversMostOutcomes')
+        else {
+            testFilter.includeTestsMatching('ir.hfathi.setwise.coverageproof.CoverageFixtureTest.*')
+            testFilter.includeTestsMatching('ir.hfathi.setwise.coverageproof.RenderFixtureTest.*')
+        }
+    }
+}
+
+['Jvm': 'jvm', 'Android': 'android'].each { suffix, target ->
+    tasks.register("coverageProof${suffix}Report", JacocoReport) { report ->
+        report.dependsOn(target == 'jvm' ? 'jvmTest' : 'connectedAndroidDeviceTest')
+        if (target == 'jvm') report.executionData(layout.buildDirectory.file("jacoco/proof-${phase}-jvmTest.exec"))
+        else report.executionData(fileTree(layout.buildDirectory.dir('outputs/code_coverage')) { include '**/*.ec' })
+        // No source, adapter, UI or difficult-branch exclusions. Existing unexecuted
+        // product classes remain in these reports and cannot acquire a false 100%.
+        report.classDirectories.setFrom(fileTree(layout.buildDirectory.dir("classes/kotlin/${target}/main")))
+        report.sourceDirectories.setFrom(files('src/commonMain/kotlin', "src/${target}Main/kotlin",
+            rootProject.file('.github/probes/coverage/fixtures/commonMain')))
+        report.reports.xml.required.set(true)
+        report.reports.html.required.set(true)
+        report.reports.xml.outputLocation.set(layout.buildDirectory.file("reports/coverage-proof/${phase}/${target}/report.xml"))
+        report.reports.html.outputLocation.set(layout.buildDirectory.dir("reports/coverage-proof/${phase}/${target}/html"))
+    }
+}
