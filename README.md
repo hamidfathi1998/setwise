@@ -36,6 +36,11 @@ Light/Dark/System** appearance.
 > **On the workbench:** the scaffold and original icons exist. Workout features,
 > backend services and deployment are still planned—not shipped capabilities.
 
+The current app opens a [video contract lab](docs/video-player.md) with a deterministic
+fake for preparation, play/pause, seeking, errors and cleanup. It supports English/
+Persian and theme review; it does not fetch or decode video. Native playback and
+measured line/branch coverage remain separate gates.
+
 ## Why this stack?
 
 A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
