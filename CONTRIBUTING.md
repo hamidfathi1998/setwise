@@ -42,6 +42,11 @@ project does not yet measure that across its targets, so CI must not claim a 100
 badge. Domain, API, database, media, UI and end-to-end suites will grow with their
 features. The existing app tests are only scaffold examples.
 
+The [testing strategy](docs/testing-strategy.md) defines the exact coverage scope,
+per-target counters, allowed exclusions, positive/negative tooling proof and
+behavioral/presentation release gates. Unsupported targets or missing metrics are
+blockers, not passing coverage. Documentation checks do not establish runtime coverage.
+
 ## Run the relevant checks locally
 
 Use the Gradle wrapper, the declared Azul Java 21 toolchain and Android SDK 37.1.

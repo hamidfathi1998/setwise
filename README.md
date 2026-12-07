@@ -107,7 +107,8 @@ file alone cannot block a merge. [PR and testing guide](CONTRIBUTING.md) ·
 [CI setup and reporting](docs/ci.md)
 
 The goal remains **100% first-party line and branch coverage**; cross-target
-measurement is not implemented yet. [Current verification](docs/baseline.md)
+measurement is not implemented yet. [Testing strategy](docs/testing-strategy.md) ·
+[Current verification](docs/baseline.md)
 CD is separate: staging checks and an explicitly approved release are planned;
 pull requests do not deploy or receive production secrets.
 

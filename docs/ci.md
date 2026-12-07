@@ -95,6 +95,9 @@ Those deployment steps, credentials and environments do not exist in this workfl
 
 The current application tests remain scaffold examples. A successful hosted run will not
 establish the planned 100% first-party line/branch coverage or release readiness.
+The [testing strategy](testing-strategy.md) defines that separate measurement proof,
+the exact first-party denominator and fail-closed release gates; this workflow does
+not yet implement them.
 
 ## Local verification of this setup: 2026-12-06
 
