@@ -46,6 +46,8 @@ operating systems and measured line/branch coverage remain open gates.
 The [browser storage spike](docs/browser-storage.md) records the IndexedDB decision
 and an isolated real-browser probe for persistence, migration, accounts and storage
 failures. It does not add a production workout repository or offline capability.
+The [native storage spike](docs/native-storage.md) exercises the shared migration
+fixture against actual Android SQLite and Desktop/JVM JDBC drivers.
 
 ## Why this stack?
 

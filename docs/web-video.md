@@ -6,6 +6,12 @@ JS and Wasm use the same DOM adapter and Compose controls; the existing Android,
 Desktop and iOS entry points are preserved. This is a bounded media feasibility lab,
 not an authenticated exercise catalogue or a production media service.
 
+The user accepted this bounded implementation delivery on 2026-12-07 after the
+disclosed limitations and explicitly directed its transfer to `finish` and work on
+the successor. It is applied as `6561328f25ff95446b08af2b5ad7b12561e9ed2a`; patch and
+report were attached and verified. The unperformed release checks below remain
+unperformed. This acceptance does not invent coverage, expiry or lifecycle results.
+
 ## Browser boundary
 
 - Only structurally valid HTTPS sources pass the shared source policy. Signed path
@@ -138,7 +144,7 @@ evidence are retained outside the repository under
 `SetWise-task-artifacts/SW-011/20261207T185501Z/`. Consult the attached validation
 report for the evidence index and remaining gates.
 
-**Acceptance remains blocked.** There is no proven original-source 100% first-party
+**Release checks remain open.** There is no proven original-source 100% first-party
 line AND branch report for the affected shared UI, controller, DOM adapter or JS/Wasm
 interop. No handwritten code is excluded. SW-015's planned tooling work is not
 evidence or an exception for this card. The SW-010 user exception does not apply.
@@ -150,5 +156,6 @@ fully buffered before expiry; continuing buffered playback is not evidence of a
 fresh authorization. Never weaken TLS, install an unapproved trust exception or
 replace signed-expiry evidence with a mocked status. Browser security and TLS remain
 enabled. Other browser engines and operating systems require their own real runs.
-Keep SW-011 in `prograssign` until its remaining gates are resolved; SW-012 depends
-on its acceptance. This implementation does not authorize deployment or publication.
+The user-directed acceptance above supersedes the earlier keep-in-prograssign
+instruction for this bounded card. Its missing checks still need real evidence
+for release. This implementation does not authorize deployment or publication.

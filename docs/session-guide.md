@@ -1,7 +1,8 @@
 # Session workflow
 
-One session delivers one bounded task. An old chat, mockup or successful build is
-not proof that a product capability exists.
+Keep one bounded task active at a time. A session may deliver several tasks in
+dependency order under the user's authorization. An old chat, mockup or successful
+build is not proof that a product capability exists.
 
 ## 1. Read the current authority
 
