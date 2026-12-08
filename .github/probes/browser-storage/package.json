@@ -1,0 +1,12 @@
+{
+  "name": "setwise-browser-storage-probe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Test-only native browser storage feasibility probe; not an application dependency",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}
