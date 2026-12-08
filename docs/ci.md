@@ -14,7 +14,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
-| Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest` on a hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
+| Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
 | **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
 
@@ -44,6 +44,12 @@ lockfile with lifecycle scripts disabled and uses the runner's installed Chrome 
 the sandbox enabled. Its external profile is not uploaded; JSON and JUnit results
 are retained and the existing report reader requires the probe's executed cases.
 Its native browser assertions are separate from Kotlin JS/Wasm source coverage.
+
+The [native storage probe](native-storage.md) uses test-only JDBC on the JVM and
+framework SQLite in Android's dedicated shared test package. The JVM test suite
+forks two actual processes; the Android job separately runs the write/read process
+driver while its emulator is alive. Its two extra JUnit cases are required and
+retained. These normal restart checks do not certify power-loss/crash recovery.
 
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before
