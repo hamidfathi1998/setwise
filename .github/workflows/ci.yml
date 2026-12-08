@@ -139,12 +139,13 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew :shared:connectedAndroidDeviceTest --continue --no-build-cache --max-workers=2 --stacktrace
+          script: ./gradlew :shared:connectedAndroidDeviceTest :androidApp:connectedDebugAndroidTest --continue --no-build-cache --max-workers=2 --stacktrace
       - name: Summarize test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'Android device tests' \
-            shared/build/outputs/androidTest-results/connected
+            shared/build/outputs/androidTest-results/connected \
+            androidApp/build/outputs/androidTest-results/connected
       - name: Save test reports even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -153,6 +154,8 @@ jobs:
           path: |
             shared/build/outputs/androidTest-results/connected/
             shared/build/reports/androidTests/connected/
+            androidApp/build/outputs/androidTest-results/connected/
+            androidApp/build/reports/androidTests/connected/
           if-no-files-found: ignore
           retention-days: 14
 
