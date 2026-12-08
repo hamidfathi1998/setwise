@@ -7,6 +7,10 @@ decoder implementation. Actual adapters belong to SW-009, SW-010 and SW-011; see
 [R1-03](product-v1.md#r1-03--exercise-library-and-video) and the
 [testing strategy](testing-strategy.md).
 
+SW-009 adds a separate [Android real-playback lab](android-video.md) through an
+optional composable slot. The default shared fake and its deterministic controls
+remain available; Desktop/Web do not gain a decoder from the Android implementation.
+
 ## Ownership and state
 
 An adapter confines commands, callbacks and state publication to the UI thread.

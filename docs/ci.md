@@ -14,7 +14,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, plus both production Web distributions. |
-| Android device tests | `:shared:connectedAndroidDeviceTest` on a hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
+| Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest` on a hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
 | **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
 
@@ -33,6 +33,9 @@ Each test job reads its expected JUnit XML groups. Missing groups, zero cases,
 invalid reports, reported failures/errors and skipped tests fail the reporting
 step. The reader writes a job-summary table and failure annotations containing
 test names, not captured test payloads. Its own success/failure paths have unit tests.
+The Android job requires native-adapter reports alongside the shared reports. Its
+real MediaPlayer tests require the licensed public HTTPS sample to be reachable;
+a network/decoder failure fails the job and is not silently skipped.
 
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before

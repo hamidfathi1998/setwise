@@ -36,10 +36,14 @@ fun VideoPlayerScreen(
     labels: VideoPlayerLabels,
     colors: VideoPlayerColors,
     onBack: () -> Unit,
+    releaseOnDispose: Boolean = true,
     media: @Composable () -> Unit,
 ) {
     val state by player.state.collectAsState()
-    DisposableEffect(player) { onDispose { player.onNavigateAway() } }
+    // A platform owner retaining a player over configuration changes owns final cleanup.
+    DisposableEffect(player, releaseOnDispose) {
+        onDispose { if (releaseOnDispose) player.onNavigateAway() }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.onBackground() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(labels.title, color = colors.foreground, style = MaterialTheme.typography.headlineSmall)
