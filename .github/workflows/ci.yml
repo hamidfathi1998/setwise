@@ -102,14 +102,15 @@ jobs:
           printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
       - name: Run browser tests and build both Web targets
         run: |
-          ./gradlew :shared:jsTest :shared:wasmJsTest \
+          ./gradlew :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest \
             :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
             --continue --no-build-cache --max-workers=2 --stacktrace
       - name: Summarize test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'JavaScript and Wasm browsers' \
-            shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest
+            shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest \
+            webApp/build/test-results/jsBrowserTest webApp/build/test-results/wasmJsBrowserTest
       - name: Save test reports even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -120,6 +121,10 @@ jobs:
             shared/build/test-results/wasmJsBrowserTest/
             shared/build/reports/tests/jsBrowserTest/
             shared/build/reports/tests/wasmJsBrowserTest/
+            webApp/build/test-results/jsBrowserTest/
+            webApp/build/test-results/wasmJsBrowserTest/
+            webApp/build/reports/tests/jsBrowserTest/
+            webApp/build/reports/tests/wasmJsBrowserTest/
           if-no-files-found: ignore
           retention-days: 14
 
