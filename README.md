@@ -36,6 +36,11 @@ Light/Dark/System** appearance.
 > **On the workbench:** the scaffold and original icons exist. Workout features,
 > backend services and deployment are still planned—not shipped capabilities.
 
+The current app opens a [video contract lab](docs/video-player.md) with a deterministic
+fake for preparation, play/pause, seeking, errors and cleanup. It supports English/
+Persian and theme review; it does not fetch or decode video. Native playback and
+measured line/branch coverage remain separate gates.
+
 ## Why this stack?
 
 A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
@@ -118,7 +123,8 @@ I use **Daymark**, a local, Trello-like task manager on my personal computer.
 Each small card holds its scope, acceptance checks, estimate and commit message.
 It's a development tool, not part of the app's infrastructure.
 
-**My rhythm:** one feature → meaningful tests → a focused commit → a README update.
+**My rhythm:** one task branch → small commits with meaningful tests → a PR →
+passing CI → merge.
 I'll keep this page and its architecture updated as features actually land.
 
 <details>

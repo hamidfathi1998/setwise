@@ -15,6 +15,10 @@ not proof that a product capability exists.
    suffix cards between their parent and the next numbered card.
 4. Prefer current explicit user instructions over stale assumptions. Record genuine
    scope/estimate changes; do not infer authorization for external actions.
+5. Follow the [task branch workflow](../CONTRIBUTING.md#a-pull-request-from-start-to-finish):
+   one task branch from updated `origin/main`, or one shared branch for related suffix
+   cards. In an explicitly authorized sequence, merge the passing task PR before
+   starting the next branch from the resulting main.
 
 Current completion/planned dates live in Daymark and actual progress in Git.
 If Daymark is unavailable, use the versioned brief, report the limitation and do
@@ -81,16 +85,20 @@ with `git check-ignore -v --no-index <path>`. Example config needs review for us
 credentials; ignore rules alone are not a secret scan. Dependency lockfiles are
 reviewed build inputs, not disposable build output.
 
-Use the card's unchanged Notes as the atomic Conventional Commit message, existing
-Git identity and real timestamps. Do not reset history, forge attribution or
-invent test evidence. Commit locally when authorized; do not push without approval.
+Use small Conventional Commits with the existing Git identity and real timestamps.
+The card's unchanged Notes is the proposed task message; use descriptive messages
+for distinct implementation, integration and documentation changes. Keep tests with
+their behavior, avoid artificial commit splitting and preserve commits at merge.
+Do not reset history, forge attribution or invent test evidence. Commit locally
+when authorized; do not push without approval.
 
 ## 6. Finish truthfully
 
 Inspect the resulting commit and remaining working tree. Record its hash, evidence
 and limitations. Complete only the selected card after its actual criteria hold.
 Keep Notes as the commit message, not a work log. If blocked, leave the card
-incomplete and explain what is needed. Do not start later cards automatically.
+incomplete and explain what is needed. Do not start later cards unless the user has
+explicitly authorized that sequence; each still needs its own branch, PR and checks.
 
 Capacity is 40 hours/week: up to 32 scheduled task hours and 8 reserve for real
 review, integration and defects. Re-estimate when evidence changes scope; never

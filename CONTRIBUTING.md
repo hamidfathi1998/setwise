@@ -6,13 +6,17 @@ changes, discuss the scope before implementation.
 
 ## A pull request, from start to finish
 
-1. Update your local `main`, then create a branch such as `feature/workout-timer`,
-   `fix/session-recovery` or `docs/testing-guide`.
+1. Fetch `origin` and create one branch per task from the updated `origin/main`,
+   such as `review/sw009`. Related suffix tasks, such as SW-005A/B/C, may share
+   their parent's branch with separate commits. Keep the original local work safe
+   when bringing an existing task onto the new base.
 2. Keep the branch focused. Preserve unrelated work, supplied artwork and existing
    dependency versions unless the change specifically requires otherwise.
 3. Add meaningful tests alongside the behavior. For a bug, reproduce it with a
    failing regression test before applying the fix where practical.
-4. Run the relevant local checks, review the full diff and commit a coherent change.
+4. Run the relevant local checks and review the full diff. Make small, coherent
+   Conventional Commits for meaningful parts of the task, keeping tests with the
+   behavior they verify. Do not add empty or artificial commits to increase the count.
    Keep credentials, personal data, local SDK files and build output out of Git.
 5. Push the feature branch and open a PR with **`main` as the base**. Use the PR
    template to describe the outcome, actual commands/results and any unverified
@@ -20,8 +24,12 @@ changes, discuss the scope before implementation.
 6. Read every required check. If a test fails, use the named failure, workflow log
    and report artifact, fix the cause and push another commit to the same branch.
    Don't suppress the test or rerun a consistently failing build until it looks green.
-7. Merge only after all required checks pass and the diff has been reviewed. A
-   squash merge is a useful way to preserve one focused change in `main`.
+7. Merge only after all required checks for the current PR head pass and the diff
+   has been reviewed. Use a merge commit to preserve the task's focused commits.
+8. For an authorized sequence of tasks, finish that merge, fetch the resulting
+   `origin/main`, then create the next task branch and bring its changes onto that
+   base. Do not stack the next task on an unmerged task branch. Each task receives
+   its own PR and CI result.
 
 The local Daymark board is a Trello-like planning tool on my own computer. A task
 ID can provide context in a PR, but private local links are not useful to contributors.
