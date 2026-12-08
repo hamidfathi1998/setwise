@@ -10,6 +10,8 @@ decoder implementation. Actual adapters belong to SW-009, SW-010 and SW-011; see
 SW-009 adds a separate [Android real-playback lab](android-video.md) through an
 optional composable slot. The default shared fake and its deterministic controls
 remain available; Desktop/Web do not gain a decoder from the Android implementation.
+SW-010 adds the corresponding [Desktop real-playback lab](desktop-video.md) with
+its own OpenJFX adapter; Web still uses the shared fake.
 
 ## Ownership and state
 

@@ -62,14 +62,15 @@ jobs:
       - uses: ./.github/actions/setup-build
       - name: Run host tests and build the apps
         run: |
-          ./gradlew :shared:testAndroidHostTest :shared:jvmTest \
+          ./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
             :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
             --continue --no-build-cache --max-workers=2 --stacktrace
       - name: Summarize test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'Android host and Desktop JVM' \
-            shared/build/test-results/testAndroidHostTest shared/build/test-results/jvmTest
+            shared/build/test-results/testAndroidHostTest shared/build/test-results/jvmTest \
+            desktopApp/build/test-results/test
       - name: Save test reports even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -80,6 +81,8 @@ jobs:
             shared/build/test-results/jvmTest/
             shared/build/reports/tests/testAndroidHostTest/
             shared/build/reports/tests/jvmTest/
+            desktopApp/build/test-results/test/
+            desktopApp/build/reports/tests/test/
           if-no-files-found: ignore
           retention-days: 14
 

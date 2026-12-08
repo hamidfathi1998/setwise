@@ -1,0 +1,19 @@
+SetWise Desktop video feasibility dependency
+
+OpenJFX 21.0.13.1: javafx.base, javafx.graphics, javafx.media and javafx.swing.
+Maven coordinates: org.openjfx:javafx-{base,graphics,media,swing}:21.0.13.1
+Native classifiers are selected explicitly for the build host.
+Published license: GNU GPL version 2 with the Classpath Exception (GPLv2+CE).
+https://openjdk.org/legal/gplv2+ce.html
+
+The bundled LICENSE, ADDITIONAL_LICENSE_INFO, ASSEMBLY_EXCEPTION and per-module
+third-party legal notices come from the corresponding upstream 21.0.13.1+1 tag:
+https://github.com/openjdk/jfx21u/tree/5497f2f46abff58bea405b310fb6c9670686709e
+Complete corresponding source, including the native components, is available there.
+Only trailing line/end-of-file whitespace was removed from these text notices.
+Original and bundled SHA-256 values are recorded with the task's external evidence.
+
+The notices retain upstream copyright statements and platform-conditional sections.
+SetWise does not modify the OpenJFX library or its native binaries. Classpath native
+JARs remain separate in the app bundle, with their dependencies and license notices.
+The standalone development uber-JAR is also built from these same pinned artifacts.
