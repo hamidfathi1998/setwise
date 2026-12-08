@@ -48,7 +48,8 @@ data class VideoPlayerLabels(
                 VideoPhase.Error to "Playback error", VideoPhase.Disposed to "Player released"),
             mapOf(VideoFailure.InvalidSource to "Use a valid HTTPS video address.",
                 VideoFailure.Unavailable to "Video unavailable. Retry when ready.",
-                VideoFailure.UnsupportedMedia to "This media cannot be played."),
+                VideoFailure.UnsupportedMedia to "This media cannot be played.",
+                VideoFailure.PlaybackDenied to "Playback needs permission. Retry, then press Play."),
         )
         val Persian = VideoPlayerLabels(
             "آزمایش پخش‌کنندهٔ ویدیو", "پخش شبیه‌سازی‌شده است؛ ویدیو یا ارتباط شبکه‌ای وجود ندارد.",
@@ -61,7 +62,8 @@ data class VideoPlayerLabels(
                 VideoPhase.Error to "خطای پخش", VideoPhase.Disposed to "پخش‌کننده آزاد شد"),
             mapOf(VideoFailure.InvalidSource to "نشانی معتبر ویدیو با HTTPS وارد کنید.",
                 VideoFailure.Unavailable to "ویدیو در دسترس نیست؛ دوباره تلاش کنید.",
-                VideoFailure.UnsupportedMedia to "این رسانه قابل پخش نیست."),
+                VideoFailure.UnsupportedMedia to "این رسانه قابل پخش نیست.",
+                VideoFailure.PlaybackDenied to "پخش به اجازه نیاز دارد؛ دوباره تلاش کنید و سپس پخش را بزنید."),
         )
     }
 }

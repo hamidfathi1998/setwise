@@ -38,7 +38,7 @@ class VideoSource private constructor(val url: String) {
 enum class VideoPhase { Idle, Preparing, Playing, Paused, Ended, Error, Disposed }
 
 /** Stable codes only: native error messages and signed URLs must not reach the UI. */
-enum class VideoFailure { InvalidSource, Unavailable, UnsupportedMedia }
+enum class VideoFailure { InvalidSource, Unavailable, UnsupportedMedia, PlaybackDenied }
 
 data class VideoState(
     val phase: VideoPhase = VideoPhase.Idle,

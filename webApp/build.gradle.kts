@@ -23,6 +23,15 @@ kotlin {
             implementation(project(":shared"))
 
             implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.kotlinx.coroutinesCore)
+        }
+        webMain.dependencies {
+            implementation(libs.kotlinx.browser)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
     }
 }

@@ -63,7 +63,7 @@ download uncached dependencies. Do not run parallel Gradle mutations in one chec
 
 ```sh
 ./gradlew :shared:testAndroidHostTest :shared:jvmTest \
-  :shared:jsTest :shared:wasmJsTest --continue
+  :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest --continue
 
 ./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
   :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
