@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,9 +36,12 @@ import setwise.shared.generated.resources.vazirmatn
 
 /** Development lab only. Durable application preferences remain separate planned work. */
 @Composable
-fun VideoLabApp() {
-    var persian by remember { mutableStateOf(Locale.current.language == "fa") }
-    var appearance by remember { mutableStateOf(0) } // System, Light, Dark; lab state only.
+fun VideoLabApp(
+    platformLab: (@Composable (VideoPlayerLabels, VideoPlayerColors, () -> Unit) -> Unit)? = null,
+) {
+    var persian by rememberSaveable { mutableStateOf(Locale.current.language == "fa") }
+    var appearance by rememberSaveable { mutableStateOf(0) } // System, Light, Dark; lab state only.
+    var platformOpen by rememberSaveable { mutableStateOf(false) }
     var player by remember { mutableStateOf<FakeVideoPlayer?>(null) }
     val labels = if (persian) VideoPlayerLabels.Persian else VideoPlayerLabels.English
     val dark = when (appearance) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
@@ -74,9 +78,14 @@ fun VideoLabApp() {
                     LocalContentColor provides scheme.onBackground,
                 ) {
                     val active = player
-                    if (active == null) {
+                    if (platformOpen && platformLab != null) {
+                        platformLab(labels, colors) { platformOpen = false }
+                    } else if (active == null) {
                         Text(labels.simulation)
                         PlayerButton(labels.open, true, colors) { player = FakeVideoPlayer() }
+                        if (platformLab != null) {
+                            PlayerButton(labels.platformOpen, true, colors) { platformOpen = true }
+                        }
                     } else {
                         VideoPlayerFeasibilityScreen(active, labels, colors) { player = null }
                     }

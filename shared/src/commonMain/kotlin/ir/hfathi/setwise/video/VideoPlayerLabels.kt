@@ -22,13 +22,14 @@ data class VideoPlayerLabels(
     val system: String,
     val milliseconds: String,
     val mediaDescription: String,
+    val platformOpen: String,
     val phases: Map<VideoPhase, String>,
     val failures: Map<VideoFailure, String>,
 ) {
     init {
         require(listOf(title, simulation, open, back, prepare, ready, advance, simulateFailure,
             play, pause, retry, dispose, seek, language, appearance, light, dark, system,
-            milliseconds, mediaDescription).all { it.isNotBlank() })
+            milliseconds, mediaDescription, platformOpen).all { it.isNotBlank() })
         require(phases.keys == VideoPhase.entries.toSet())
         require(failures.keys == VideoFailure.entries.toSet())
         require(phases.values.all { it.isNotBlank() })
@@ -41,6 +42,7 @@ data class VideoPlayerLabels(
             "Open video lab", "Back", "Prepare sample", "Complete preparation", "Advance 5 seconds",
             "Simulate playback failure", "Play", "Pause", "Retry", "Release player", "Seek to start",
             "Language", "Appearance", "Light", "Dark", "System", "ms", "Media orientation: A -> B",
+            "Open real playback lab",
             mapOf(VideoPhase.Idle to "No video loaded", VideoPhase.Preparing to "Preparing video",
                 VideoPhase.Playing to "Playing", VideoPhase.Paused to "Paused", VideoPhase.Ended to "Ended",
                 VideoPhase.Error to "Playback error", VideoPhase.Disposed to "Player released"),
@@ -53,6 +55,7 @@ data class VideoPlayerLabels(
             "باز کردن آزمایش ویدیو", "بازگشت", "آماده‌سازی نمونه", "تکمیل آماده‌سازی", "پنج ثانیه جلو برو",
             "شبیه‌سازی خطای پخش", "پخش", "مکث", "تلاش دوباره", "آزادسازی پخش‌کننده", "رفتن به ابتدا",
             "زبان", "ظاهر", "روشن", "تیره", "سیستم", "میلی‌ثانیه", "جهت تصویر: A -> B",
+            "باز کردن آزمایش پخش واقعی",
             mapOf(VideoPhase.Idle to "ویدیویی بارگذاری نشده", VideoPhase.Preparing to "در حال آماده‌سازی ویدیو",
                 VideoPhase.Playing to "در حال پخش", VideoPhase.Paused to "متوقف‌شده", VideoPhase.Ended to "پایان‌یافته",
                 VideoPhase.Error to "خطای پخش", VideoPhase.Disposed to "پخش‌کننده آزاد شد"),
