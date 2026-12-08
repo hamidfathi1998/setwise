@@ -11,7 +11,8 @@ SW-009 adds a separate [Android real-playback lab](android-video.md) through an
 optional composable slot. The default shared fake and its deterministic controls
 remain available; Desktop/Web do not gain a decoder from the Android implementation.
 SW-010 adds the corresponding [Desktop real-playback lab](desktop-video.md) with
-its own OpenJFX adapter; Web still uses the shared fake.
+its own OpenJFX adapter. SW-011 adds a separate [Web HTML video lab](web-video.md)
+for JS and Wasm; the deterministic shared fake remains available on every target.
 
 ## Ownership and state
 
@@ -54,7 +55,7 @@ This structural check is not authorization, an SSRF filter, a network probe or c
 validation. Real adapters receive only backend-authorized, short-lived media sources
 under the [security contract](security-model.md). Never put an opaque URL in an error,
 state label, trace or analytics payload. `VideoSource.toString()` is redacted; failures
-are stable `InvalidSource`, `Unavailable` or `UnsupportedMedia` codes. Server/native
+are stable `InvalidSource`, `Unavailable`, `UnsupportedMedia` or `PlaybackDenied` codes. Server/native
 error prose and credentials are not shown to the user. Refresh of an expired URL
 belongs to the authorized repository, not an unbounded player retry loop.
 
