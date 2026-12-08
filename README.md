@@ -37,10 +37,11 @@ Light/Dark/System** appearance.
 > backend services and deployment are still planned—not shipped capabilities.
 
 The current app opens a [video contract lab](docs/video-player.md) with a deterministic
-fake for preparation, play/pause, seeking, errors and cleanup. Android also offers
-a separate [real playback lab](docs/android-video.md) for a licensed HTTPS sample,
-with English/Persian controls and theme review. Desktop/Web native playback and
-measured line/branch coverage remain separate gates.
+fake for preparation, play/pause, seeking, errors and cleanup. Android and Desktop
+also offer [Android](docs/android-video.md) and [Desktop](docs/desktop-video.md)
+real playback labs for a licensed HTTPS sample, with English/Persian controls and
+theme review. Web native playback, other Desktop operating systems and measured
+line/branch coverage remain separate gates.
 
 ## Why this stack?
 
