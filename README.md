@@ -123,7 +123,8 @@ I use **Daymark**, a local, Trello-like task manager on my personal computer.
 Each small card holds its scope, acceptance checks, estimate and commit message.
 It's a development tool, not part of the app's infrastructure.
 
-**My rhythm:** one feature → meaningful tests → a focused commit → a README update.
+**My rhythm:** one task branch → small commits with meaningful tests → a PR →
+passing CI → merge.
 I'll keep this page and its architecture updated as features actually land.
 
 <details>

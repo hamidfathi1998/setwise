@@ -6,8 +6,11 @@
    selected Daymark SetWise card. For visual work also read `SW-005A` in full.
 2. Check its actual predecessor, Git status and existing user changes. Suffix cards
    follow their parent: `SW-005`, `SW-005A`, `SW-005B`, `SW-005C`, then `SW-006`.
-3. Implement only one bounded card. Split oversized work before coding. Preserve
-   existing files, assets, history and unrelated or uncommitted user work.
+3. Implement only one bounded card on its own task branch from updated `origin/main`.
+   Related suffix cards may share their parent's branch with separate focused commits.
+   Merge a task only after its PR checks pass; base the next task on the merged main.
+   Split oversized work before coding. Preserve existing files, assets, history and
+   unrelated or uncommitted user work.
 
 ## Product invariants
 
@@ -37,8 +40,12 @@
 - Use the README commands and the selected card's additional success/failure tests.
   Do not run concurrent Gradle mutations in the same checkout.
 - Review explicit staged files, ignore behavior and the complete diff before commit.
-- Use the card's Notes as one atomic commit message, the configured Git identity
-  and real timestamps. Never fabricate attribution, test outcomes or past progress.
+- Use small, coherent Conventional Commits with the configured Git identity and real
+  timestamps. Notes supplies the proposed task message; related implementation,
+  integration and documentation changes may use distinct descriptive messages.
+  Keep meaningful tests with their behavior; do not pad history with empty commits.
+  Preserve these commits when merging the task PR. Never fabricate attribution,
+  test outcomes or past progress.
 - Do not push, publish, invite real users, incur costs or perform financial or
   destructive operations without appropriate explicit approval.
 - Complete only the selected card after its acceptance criteria hold. Do not

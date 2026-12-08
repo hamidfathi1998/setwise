@@ -276,9 +276,13 @@ security boundaries. Escalate real commercial/legal/provider decisions.
 
 Run applicable tests, coverage, regression and staging/packaged smoke when available;
 record commands, actual results and blockers. Notes contains only the proposed
-English Conventional Commit message for one atomic code/test/doc change. Use the
-configured identity and real dates. Do not push, publish or incur costs without
-approval. Complete only a card whose criteria hold. Planning is not implementation.
+English Conventional Commit message. Use small, coherent commits with meaningful
+tests alongside behavior and the configured identity and real dates. Each task has
+its own branch and PR; related suffix cards may share their parent's branch. Preserve
+the focused commits at merge. For an authorized sequence, start the next task from
+main only after the preceding PR passes CI and merges. Do not push, publish or incur
+costs without approval. Complete only a card whose criteria hold. Planning is not
+implementation.
 
 After safe beta and informed consent, invite 2 coaches and 5-10 athletes only with
 approval. Prefer real feedback on the builder, execution, recovery and lost/duplicate
