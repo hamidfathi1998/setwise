@@ -48,6 +48,8 @@ and an isolated real-browser probe for persistence, migration, accounts and stor
 failures. It does not add a production workout repository or offline capability.
 The [native storage spike](docs/native-storage.md) exercises the shared migration
 fixture against actual Android SQLite and Desktop/JVM JDBC drivers.
+The [HTTP connectivity spike](docs/http-client.md) evaluates Ktor on Android,
+Desktop/JVM and both browser targets with configured public HTTPS fixtures.
 
 ## Why this stack?
 

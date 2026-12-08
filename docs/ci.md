@@ -51,6 +51,15 @@ forks two actual processes; the Android job separately runs the write/read proce
 driver while its emulator is alive. Its two extra JUnit cases are required and
 retained. These normal restart checks do not certify power-loss/crash recovery.
 
+The [Ktor probe](http-client.md) adds test-only common failure/cancellation contracts
+and real Android/JVM/JS/Wasm HTTPS cases to those existing suites. Public fixture
+URLs come from `SETWISE_HTTP_PROBE_BASE` and `SETWISE_HTTP_PROBE_CORS_DENIED`; CI
+repository variables may override the public echo/negative-CORS defaults. Missing
+configuration or failed real requests fail explicitly. The browser cases retain
+CORS/TLS/cookie protections and use only a synthetic fixture cookie; they do not
+certify production authentication or CSRF. No hosted execution is implied by this
+workflow definition.
+
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before
 reports existed, the job still fails and its Actions log explains the error; an

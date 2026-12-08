@@ -49,6 +49,7 @@ kotlin {
             sourceSetTreeName = "test"
         }.configure {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            instrumentationRunnerArguments["sw014BaseUrl"] = providers.environmentVariable("SETWISE_HTTP_PROBE_BASE").orElse("").get()
         }
     }
     sourceSets {
@@ -69,9 +70,17 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutinesTest)
         }
         jvmTest.dependencies {
             implementation(libs.sqlite.jdbc)
+            implementation(libs.ktor.client.cio)
+        }
+        webTest.dependencies {
+            implementation(libs.ktor.client.js)
         }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)
@@ -79,6 +88,7 @@ kotlin {
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
             implementation(libs.junit)
+            implementation(libs.ktor.client.android)
         }
     }
 }

@@ -60,8 +60,14 @@ blockers, not passing coverage. Documentation checks do not establish runtime co
 Use the Gradle wrapper, the declared Azul Java 21 toolchain and Android SDK 37.1.
 Set `CHROME_BIN` if Chrome/Chromium is not discovered automatically. Gradle may
 download uncached dependencies. Do not run parallel Gradle mutations in one checkout.
+The real [HTTP feasibility tests](docs/http-client.md) need public fixture
+configuration. Missing configuration fails explicitly; never supply credentials or
+workout data to the public echo service.
 
 ```sh
+export SETWISE_HTTP_PROBE_BASE="https://httpbingo.org/"
+export SETWISE_HTTP_PROBE_CORS_DENIED="https://example.com/"
+
 ./gradlew :shared:testAndroidHostTest :shared:jvmTest \
   :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest --continue
 

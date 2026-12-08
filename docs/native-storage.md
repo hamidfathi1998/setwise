@@ -40,11 +40,15 @@ belong to the probe. Both accounts can use the same record IDs without collision
 ## Commands and process evidence
 
 Configure the existing host tools externally and target the intended device:
+The full shared test suites also run the [HTTP probes](http-client.md); configure
+their public fixture URLs when reproducing the complete command below.
 
 ```sh
 export ANDROID_HOME="/path/to/android/sdk"
 export ANDROID_SERIAL="selected-emulator-serial"
 export CHROME_BIN="/path/to/installed/google-chrome"
+export SETWISE_HTTP_PROBE_BASE="https://httpbingo.org/"
+export SETWISE_HTTP_PROBE_CORS_DENIED="https://example.com/"
 
 ./gradlew :shared:testAndroidHostTest :shared:jvmTest \
   :shared:jsTest :shared:wasmJsTest :shared:connectedAndroidDeviceTest \

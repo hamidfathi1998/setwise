@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  SETWISE_HTTP_PROBE_BASE: ${{ vars.SETWISE_HTTP_PROBE_BASE || 'https://httpbingo.org/' }}
+  SETWISE_HTTP_PROBE_CORS_DENIED: ${{ vars.SETWISE_HTTP_PROBE_CORS_DENIED || 'https://example.com/' }}
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
