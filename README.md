@@ -43,6 +43,10 @@ fake for preparation, play/pause, seeking, errors and cleanup. The
 English/Persian controls and theme review. Web signed-URL expiry, other Desktop
 operating systems and measured line/branch coverage remain open gates.
 
+The [browser storage spike](docs/browser-storage.md) records the IndexedDB decision
+and an isolated real-browser probe for persistence, migration, accounts and storage
+failures. It does not add a production workout repository or offline capability.
+
 ## Why this stack?
 
 A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
