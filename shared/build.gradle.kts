@@ -70,15 +70,24 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        jvmTest.dependencies {
+            implementation(libs.sqlite.jdbc)
+        }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
+            implementation(libs.junit)
         }
     }
 }
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+}
+
+tasks.named<Test>("jvmTest") {
+    // Separate real JVM processes must receive the test fixture's actual runtime classpath.
+    doFirst { systemProperty("setwise.storageProbe.classpath", classpath.asPath) }
 }
