@@ -77,3 +77,7 @@ JVM/Android fixture instrumentation is proven, JS source mapping is partial,
 and Wasm original-source line/branch measurement is unsupported by the tested
 browser profiler path. Missing target metrics remain release blockers. No
 product coverage percentage or cross-target 100% claim is made.
+
+[SW-016's evidence checkpoint](../../../docs/feasibility-checkpoint.md) records the
+development/release decision, complete source-inventory gaps and planned follow-up
+budgets. Ordinary green CI does not run this opt-in proof or waive those gaps.
