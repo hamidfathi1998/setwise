@@ -51,6 +51,11 @@ fixture against actual Android SQLite and Desktop/JVM JDBC drivers.
 The [HTTP connectivity spike](docs/http-client.md) evaluates Ktor on Android,
 Desktop/JVM and both browser targets with configured public HTTPS fixtures.
 
+The [feasibility checkpoint](docs/feasibility-checkpoint.md) records the tested
+boundaries and remaining release blockers. Its
+[backlog forecast](docs/planning/sw016-reestimate.md) replaces the uniform two-hour
+assumption with explicit ranges; development can continue while release stays blocked.
+
 ## Why this stack?
 
 A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
@@ -121,9 +126,10 @@ deserve their own issues.
 file alone cannot block a merge. [PR and testing guide](CONTRIBUTING.md) ·
 [CI setup and reporting](docs/ci.md)
 
-The goal remains **100% first-party line and branch coverage**; cross-target
-measurement is not implemented yet. [Testing strategy](docs/testing-strategy.md) ·
-[Current verification](docs/baseline.md)
+The goal remains **100% first-party line and branch coverage**. JVM/Android tooling
+fixtures are measured; complete product inventories, JS mapping and Wasm metrics
+remain blocked. [Testing strategy](docs/testing-strategy.md) ·
+[Current evidence](docs/feasibility-checkpoint.md)
 CD is separate: staging checks and an explicitly approved release are planned;
 pull requests do not deploy or receive production secrets.
 

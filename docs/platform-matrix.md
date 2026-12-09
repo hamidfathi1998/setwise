@@ -6,6 +6,11 @@ deployment or release approval. See the [original baseline](baseline.md),
 and [R1 acceptance catalogue](product-v1.md). Preserve the iOS scaffold; public iOS
 release is not part of this spike.
 
+This document preserves the historical SW-007 runs. The later
+[SW-016 checkpoint](feasibility-checkpoint.md) reconciles hosted CI, source-mapping
+proof and outstanding release gates; it does not turn these fixture observations
+into product or additional-platform certification.
+
 ## Inputs and host
 
 - Base commit: `2a270840939264563df90a93f633c7cdea069894` for the original baseline run.

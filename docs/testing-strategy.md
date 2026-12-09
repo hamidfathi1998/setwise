@@ -6,6 +6,11 @@ passing example tests does not establish product coverage. SW-015 must prove too
 and source mapping, and SW-016 must record the feasibility Go/No-Go. No coverage
 percentage, hosted CI success or deployed environment is claimed by this document.
 
+The [SW-016 checkpoint](feasibility-checkpoint.md) records the subsequent evidence
+review. JaCoCo now measures bounded JVM/Android fixtures, while the complete product
+inventories and JS/Wasm original-source metrics remain blocked. The policy below
+continues to apply to all required release sources.
+
 Follow the [R1 acceptance catalogue](product-v1.md), [domain model](domain-model.md),
 [security boundaries](security-model.md), [phone authentication contract](authentication.md),
 [visual specification](design/visual-spec.md) and [localization contract](design/localization.md).
@@ -67,16 +72,19 @@ is a tooling blocker, not permission to drop UI from the denominator.
 
 ## Required target measurement proof
 
-This is a work plan for **SW-015**, not a statement that a coverage task/plugin is
-installed. Resolve compatible versions without incidental dependency upgrades.
-Use an isolated checkout and synthetic fixtures, no production services or secrets.
+SW-015 added an [opt-in coverage proof](../.github/probes/coverage/README.md).
+Its fixture results and unresolved product metrics are recorded at the
+[SW-016 checkpoint](feasibility-checkpoint.md). The procedure below remains the
+required proof for complete product instrumentation. Resolve compatible versions
+without incidental dependency upgrades. Use an isolated checkout and synthetic
+fixtures, no production services or secrets.
 
 | Required target | Candidate to investigate, not approved proof | Current measurement status |
 | --- | --- | --- |
-| Android host + device | JaCoCo/Kover-compatible JVM instrumentation plus real Android device/UI execution; prove coverage of both app and shared artifacts | BLOCKED: no verified line/branch instrumentation |
-| Desktop JVM | Compatible JaCoCo/Kover instrumentation including Compose and platform adapters; execute on each approved OS | BLOCKED: no verified line/branch instrumentation |
-| Web JS browser | Kotlin source maps plus browser instrumentation, such as Istanbul; V8 ranges alone do not prove source branches | BLOCKED: no verified line/branch instrumentation |
-| Web Wasm browser | A tool that maps executed Wasm decisions and lines to original Kotlin; JS glue or DWARF availability alone is insufficient | BLOCKED: no verified line/branch instrumentation |
+| Android host + device | JaCoCo 0.8.14 with real device execution; fixture controls pass/fail correctly | BLOCKED: product entry points and adapters are absent from the report; fixture measurement is not product coverage |
+| Desktop JVM | JaCoCo 0.8.14; native and Compose emitted-value fixtures measured | BLOCKED: Desktop entry point and adapters are absent from the report; each approved OS still needs evidence |
+| Web JS browser | Istanbul 6.0.3 and Kotlin source maps | BLOCKED: remapped fixture has no line entries and only 8 outcomes against the 10-outcome Kotlin contract |
+| Web Wasm browser | Real module loading and V8 profiling investigated | BLOCKED: tested path supplies no validated original Kotlin line/branch denominator |
 | Backend JVM | Compatible JVM instrumentation with isolated PostgreSQL/storage integration when the module exists | PENDING: module not introduced; required before backend acceptance |
 
 Preserve the iOS scaffold and existing simulator checks. Public iOS release is not
@@ -99,8 +107,8 @@ Web targets remain in the measurement proof; do not silently drop the harder one
 | PROOF-07 | Negative report controls: remove a target/report or a line/branch field; corrupt a report/map; supply a different build hash; simulate runner failure, cancellation and skipped tests. Every case must fail closed with a named blocker, not a successful empty report. |
 | PROOF-08 | Reproduce the positive and negative runs from a fresh checkout of the declared inputs. Retain commands, raw counters, source/report hashes and results per target. Review compatibility, unsupported metrics and exclusion ledger at SW-016 before declaring a tool usable. |
 
-SW-015 must supply the resulting **runnable** tool-specific commands and report
-paths. Do not invent a `coverage` Gradle task now. If line/branch instrumentation,
+The opt-in proof supplies **runnable** tool-specific commands and report paths;
+ordinary CI does not invoke those coverage tasks. If line/branch instrumentation,
 original-source mapping or a required runner cannot be proven, record the exact
 unsupported target/metric and stop its code-acceptance/release gate. Resolution
 requires tooling/runners or an explicit user decision changing scope/policy; a

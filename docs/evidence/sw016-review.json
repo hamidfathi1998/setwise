@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "task": "SW-016",
+  "reviewed_on": "2026-12-09",
+  "base_commit": "363acc44f133cca1c95353af3c49ae4ab1823f18",
+  "method": "Cross-check retained artifacts, original JUnit XML, source fingerprints and hosted checks; no local Gradle or runtime smoke rerun",
+  "external_artifact_root": "SetWise-task-artifacts",
+  "raw_evidence_policy": "Relative paths identify private local retained reports. Hashes were checked during this review; raw reports are not included in Git and may be unavailable on another host.",
+  "planning_source": {
+    "path": "SW-016/20261209-checkpoint/daymark-source.json",
+    "sha256": "1527b6858a624d02cbcccce27c3ef11ffcb5e76bf3d985d8c17fbdcf027a2d90",
+    "captured_at": "2026-12-09T08:21:35.171375+00:00",
+    "total_cards": 175,
+    "remaining_after_sw016": 156,
+    "release_counts": {"R1": 77, "R2": 40, "R3": 39},
+    "remaining_original_hours": 312,
+    "reconciliation": "Exact stable-ID set, release and original estimate match against docs/planning/sw016-estimates.csv; no omitted, duplicate or added cards"
+  },
+  "hosted_ci": {
+    "pr": "https://github.com/hamidfathi1998/setwise/pull/8",
+    "head_sha": "0a1dad2c4265d99818907681b8394b289cc354df",
+    "run_url": "https://github.com/hamidfathi1998/setwise/actions/runs/48174585114",
+    "conclusions": {
+      "Workflow and reporting checks": "success",
+      "Android host and Desktop JVM": "success",
+      "JavaScript and Wasm browsers": "success",
+      "Android device tests": "success",
+      "iOS simulator tests": "success",
+      "Required checks": "success"
+    },
+    "boundary": "Functional/build checks on the PR head; opt-in coverage proof is not enabled and these checks do not certify release quality"
+  },
+  "artifacts": [
+    {
+      "path": "SW-007/completion-20261207T114035Z/android-rendering-result.json",
+      "sha256": "3ec76f3252226d4038de5987a569d328ce2e45d5f1d6e20af6bb70ad5b12245c",
+      "expected": {"passed": true},
+      "meaning": "Temporary Android rendering fixture; not production preference restoration"
+    },
+    {
+      "path": "SW-007/completion-20261207T114035Z/desktop-rendering-result.json",
+      "sha256": "ff1ae858399ad952d14e2be045e39e905190553fdc2a82d63acdf3f9c30f28c1",
+      "expected": {"passed": true},
+      "meaning": "Temporary macOS rendering fixture with public Compose semantics"
+    },
+    {
+      "path": "SW-007/completion-20261207T114035Z/web-js-rendering-result.json",
+      "sha256": "c52248495c9851fb0d25cdb95a06ecf4a9cadef2b5ac303402ab6d435d7aaa7c",
+      "expected": {"passed": true},
+      "meaning": "Chrome JS rendering fixture; not all browsers"
+    },
+    {
+      "path": "SW-007/completion-20261207T114035Z/web-wasm-rendering-result.json",
+      "sha256": "6e391e7912c5ef83a2527a2ed60586f404b4b7d6ff717562b1655ef182e80f1c",
+      "expected": {"passed": true},
+      "meaning": "Chrome Wasm rendering fixture; not source coverage"
+    },
+    {
+      "path": "SW-009/resume-20261207T160746Z/android-smoke-result.json",
+      "sha256": "c2105a87b344a56c4dded5f74e6ee0bf327dd4f1bf534fc1c40155dbf050d0f7",
+      "expected": {"passed": true},
+      "meaning": "Recorded emulator playback and rotation; not current cross-device certification"
+    },
+    {
+      "path": "SW-010/resume-20261207T172040Z/packaged-attempt-4/packaged-smoke-result.json",
+      "sha256": "f085203708eb679e4d169ec17a86ca548e901a45efaeb3e084309f075d8c661c",
+      "expected": {"passed": true, "checks": 22},
+      "meaning": "December 7 macOS app-image success"
+    },
+    {
+      "path": "SW-010/integration-20261208/packaged-20261208T164056Z/packaged-smoke-result.json",
+      "sha256": "801926a8e2f1c216a3515e69dbe4d579eb99559a3d0135c6e7d5145e6e4171b5",
+      "expected": {"passed": false, "checks": 5},
+      "meaning": "Later failed packaged HTTPS preparation; retained as failed evidence"
+    },
+    {
+      "path": "SW-011/20261207T185501Z/focused-runtime-2/js/result.json",
+      "sha256": "f1dc2d9196d903847387d4bdde952db681e2d8cd280701160774614731f7a38a",
+      "expected": {"passed": true},
+      "meaning": "Seven focused JS recovery and cleanup checks; induced network failures are expected within the cases"
+    },
+    {
+      "path": "SW-011/20261207T185501Z/focused-runtime-2/wasm/result.json",
+      "sha256": "cfe28f15e1e04ceb68f699f3c011e5b18143b6ad2bc2042348ed6bf12a3173d3",
+      "expected": {"passed": true},
+      "meaning": "Seven focused Wasm recovery and cleanup checks"
+    },
+    {
+      "path": "SW-011/20261207T180931Z/keyboard-lifecycle-3/wasm/result.json",
+      "sha256": "69eac5c433f87bc123a4549732a3dabec74b285724553b0d8dfd3fed2b4a4cfa",
+      "expected": {"passed": false},
+      "meaning": "Four keyboard cases followed by failed hidden-document assertion; not lifecycle success"
+    },
+    {
+      "path": "SW-012/20261207T191425Z/probe-3/result.json",
+      "sha256": "0df52e424525a662fb72052a81ae6b785578afa3cd2e22f49a319c94e4d06837",
+      "expected": {"passed": true},
+      "meaning": "17 IndexedDB probe cases; best-effort storage and normal restart only"
+    },
+    {
+      "path": "SW-013/resume-20261207T202135Z/android-process/result.json",
+      "sha256": "e5a43874ce87382429ce6779d9247e552633feb83db8b72027ac8f95248ddb1d",
+      "expected": {"passed": true},
+      "meaning": "Independent synthetic writer/reader instrumentation processes; not power-loss proof"
+    },
+    {
+      "path": "SW-013/resume-20261207T202135Z/test-summary.json",
+      "sha256": "c40c3a6a5e2a53370b575d7b55d51b69dee913753092a8108d905db3c0f0def4",
+      "expected_test_counts": {"jvm": 23, "android-device": 22, "android-host": 14, "js": 14, "wasm": 14},
+      "meaning": "Counts and zero failure/error/skip fields reconciled against retained reports/**/*.xml"
+    },
+    {
+      "path": "SW-014/resume-20261207T215210Z/test-summary.json",
+      "sha256": "f9bb2d3dacd7cac7a729872ca9f9cdbaeded869d7ac68dc7f9892024f57445eb",
+      "expected_test_counts": {"android-host": 22, "jvm": 33, "android-device": 32, "js": 26, "wasm": 26},
+      "meaning": "Counts and zero failure/error/skip fields reconciled against retained reports/**/*.xml"
+    },
+    {
+      "path": "SW-015/20261207T221046Z/negative/jvm/fixture-gate.json",
+      "sha256": "b703a0bcb73079dc06567e1a92a196d84c797a241c955c1fab550d1f22ec3dd3",
+      "expected": {"status": "FAIL"},
+      "meaning": "Intentional negative JVM fixture: 4/4 lines and 9/10 outcomes"
+    },
+    {
+      "path": "SW-015/20261207T221046Z/negative/android/fixture-gate.json",
+      "sha256": "068807fe6b354a4efaf666e5e84854be1c7d7566b86519774c12cbca795a61eb",
+      "expected": {"status": "FAIL"},
+      "meaning": "Intentional negative Android fixture: 4/4 lines and 9/10 outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/jvm/fixture-gate.json",
+      "sha256": "7fb52fefbb34d03ab9b31f0eba0bfa077d42f1db0d80d98b2df6d0a8b4152c73",
+      "expected": {"status": "PASS"},
+      "meaning": "Positive JVM fixture: 4/4 lines and 10/10 outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/android/fixture-gate.json",
+      "sha256": "e412497ccfbedbc986ae8dce3067d6903f3b3aebd019090db30b1d80ff13aeea",
+      "expected": {"status": "PASS"},
+      "meaning": "Positive Android fixture: 4/4 lines and 10/10 outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/jvm/render-gate.json",
+      "sha256": "e7283721370889c329b81fdbfecf68d820bd15c6890bd2e3c3e3a06b2ab24ca3",
+      "expected": {"status": "PASS"},
+      "meaning": "JVM emitted-value Compose fixture: 5/5 lines and 4/4 outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/android/render-gate.json",
+      "sha256": "3fb627af7dbb3263a62ccc6466cf17b7312c718dd7b7ea925b0be0dddd2d5e44",
+      "expected": {"status": "PASS"},
+      "meaning": "Android emitted-value Compose fixture: 5/5 lines and 4/4 outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/jvm/product-gate.json",
+      "sha256": "d41d533ae0b94763fb6267e532f923545dd37c2de400667974e94ad68825b6f6",
+      "expected": {"status": "BLOCKED"},
+      "meaning": "Desktop entry point and adapters absent from product report"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/positive/android/product-gate.json",
+      "sha256": "f139bcc3f926d3ef9674d35894d35c34f04dcd6cc1210f1dca2a615982f722ea",
+      "expected": {"status": "BLOCKED"},
+      "meaning": "Android entry point and adapters absent from product report"
+    },
+    {
+      "path": "SW-015/20261208T-js-positive-remap-3/original-source-analysis.json",
+      "sha256": "3af66c3156d190807314b61b89838939a8ec57398e57a6ecf775a4cd5aa2c7ab",
+      "expected": {"status": "BLOCKED"},
+      "meaning": "No original line entries and 8 mapped outcomes against 10 independent Kotlin outcomes"
+    },
+    {
+      "path": "SW-015/20261208T-wasm-capability-3/result.json",
+      "sha256": "cdd1765f54641ee8639e7aa7c9ad415fbcadec4f3849eb07d7cf7fb81b1ea4e9",
+      "expected": {"measurementStatus": "BLOCKED", "originalKotlinLineMetric": null, "originalKotlinBranchMetric": null},
+      "meaning": "Real Wasm module capability observation; not Kotlin line/branch measurement"
+    },
+    {
+      "path": "SW-015/20261208T-finalization/SW-015-validation-report.md",
+      "sha256": "1ae425ea01057b01d6308de13d2d74b9cc02fa2861c5f21944fd0e563fefa29f",
+      "meaning": "Historical tooling report; original local commit and incomplete product acceptance are preserved"
+    }
+  ],
+  "source_comparison": {
+    "manifest": "SW-015/20261208T-finalization/summary.json",
+    "section": "nativePositiveRun.inputSha256",
+    "selection": ".github/probes/coverage/ inputs excluding README.md",
+    "matched": 13,
+    "total": 13,
+    "boundary": "Tooling inputs match; historical fixture reports do not become fresh product coverage"
+  },
+  "release_quality_verdict": "NO-GO",
+  "development_verdict": "GO for bounded development with existing gates",
+  "policy_changed": false
+}

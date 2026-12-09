@@ -14,6 +14,9 @@ build is not proof that a product capability exists.
    contains the full visual/bilingual contract.
 3. Check the actual predecessor and current status. Preserve stable IDs and execute
    suffix cards between their parent and the next numbered card.
+   Consult the [feasibility checkpoint](feasibility-checkpoint.md) and
+   [SW-016 forecast](planning/sw016-reestimate.md) for unresolved release gates,
+   evidence limits and revised effort before splitting the selected card.
 4. Prefer current explicit user instructions over stale assumptions. Record genuine
    scope/estimate changes; do not infer authorization for external actions.
 5. Follow the [task branch workflow](../CONTRIBUTING.md#a-pull-request-from-start-to-finish):
