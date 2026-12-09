@@ -169,6 +169,12 @@ responsive layouts, theme resolution and preference storage in the same matrix.
 `SW-016` is a Go/No-Go and re-estimation checkpoint. One OS/browser success is not
 cross-platform proof.
 
+The [SW-016 checkpoint](feasibility-checkpoint.md) records GO for bounded development
+and NO-GO for release under the current gates. Its
+[remaining-backlog forecast](planning/sw016-reestimate.md) supersedes the original
+uniform effort assumption for planning, with explicit follow-up investigation
+budgets. Existing planned dates are not recalculated by that review.
+
 Check module/API proposals against the actual repository. Prefer the smallest
 compatible implementation. Missing runners, infrastructure, certificates,
 provider decisions or metric support are explicit blockers, never false green gates.
@@ -264,8 +270,10 @@ promises. Preserve stable IDs and run suffix cards after their parent, e.g.
 `SW-005 -> SW-005A -> SW-005B -> SW-005C -> SW-006`.
 
 Initial estimates: SW-001 one hour, SW-002 three hours, other cards about two hours
-including tests/review. Re-estimate from real evidence; split oversized work before
-coding. Never mark incomplete work done for appearance.
+including tests/review. Those historical totals and capacity conversions above are
+not the current forecast. Use the [SW-016 worksheet](planning/sw016-reestimate.md)
+for the revised remaining-work ranges. Re-estimate from real evidence; split
+oversized work before coding. Never mark incomplete work done for appearance.
 
 ## Session and pilot discipline
 
