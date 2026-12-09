@@ -54,7 +54,7 @@ fixtures and tooling are reported separately, never added to the product numerat
 | Desktop | Shared JVM code, `desktopApp/src/` release entry points and platform adapters; approved OS-specific bridges require their real host runners |
 | Web JS | Shared JS code, `webApp/src/` release entry points, browser persistence/network/player adapters and handwritten bootstrap/rendering code |
 | Web Wasm | Shared Wasm and Web release code; wrapper JavaScript coverage alone is not Kotlin/Wasm source coverage |
-| Backend | All first-party routes, services, authorization, persistence, migrations with executable logic and provider/storage adapters when introduced; no backend module exists yet |
+| Backend | All first-party code in `backend/src/main/`, plus domain/contract release sources as introduced; routes, services, authorization, persistence, executable migrations and provider/storage adapters remain in scope |
 | Engineering support | Handwritten CI/reporting/validation scripts need meaningful unit success/failure tests; static documents, YAML, resources and assets need appropriate integrity/lint/review, not invented executable coverage |
 
 Handwritten UI, adapters and difficult branches cannot be excluded. Do not exclude
@@ -85,7 +85,7 @@ fixtures, no production services or secrets.
 | Desktop JVM | JaCoCo 0.8.14; native and Compose emitted-value fixtures measured | BLOCKED: Desktop entry point and adapters are absent from the report; each approved OS still needs evidence |
 | Web JS browser | Istanbul 6.0.3 and Kotlin source maps | BLOCKED: remapped fixture has no line entries and only 8 outcomes against the 10-outcome Kotlin contract |
 | Web Wasm browser | Real module loading and V8 profiling investigated | BLOCKED: tested path supplies no validated original Kotlin line/branch denominator |
-| Backend JVM | Compatible JVM instrumentation with isolated PostgreSQL/storage integration when the module exists | PENDING: module not introduced; required before backend acceptance |
+| Backend JVM | JaCoCo 0.8.14 reports the SW-017 Ktor module without exclusions; see [backend evidence](backend.md) | PENDING: complete source inventory/gate controls in SW-024 and real PostgreSQL/storage integration as introduced; skeleton reporting does not establish future feature coverage |
 
 Preserve the iOS scaffold and existing simulator checks. Public iOS release is not
 authorized; Kotlin/Native coverage must be independently proven if it later enters

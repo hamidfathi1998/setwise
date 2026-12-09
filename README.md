@@ -34,7 +34,7 @@ pending. The planned experience includes **English/Persian, RTL/LTR and
 Light/Dark/System** appearance.
 
 > **On the workbench:** the scaffold and original icons exist. Workout features,
-> backend services and deployment are still planned—not shipped capabilities.
+> business backend services and deployment are still planned—not shipped capabilities.
 
 The current app opens a [video contract lab](docs/video-player.md) with a deterministic
 fake for preparation, play/pause, seeking, errors and cleanup. The
@@ -56,10 +56,15 @@ boundaries and remaining release blockers. Its
 [backlog forecast](docs/planning/sw016-reestimate.md) replaces the uniform two-hour
 assumption with explicit ranges; development can continue while release stays blocked.
 
+The [Ktor/JVM backend skeleton](docs/backend.md) now has an independent entry point,
+external host/port configuration and isolated domain/contract Gradle boundaries.
+It has no API endpoints, database or authentication yet.
+
 ## Why this stack?
 
 A Kotlin-first stack I can study end to end and maintain myself. Kotlin, Compose
-and Gradle exist today; backend and deployment choices are still proposed.
+and Gradle exist today; the Ktor backend skeleton exists, while deployment remains
+planned.
 
 | Technology | Why I'm choosing it (alternatives) |
 | --- | --- |
@@ -115,8 +120,8 @@ data deterministic and never hide failures behind broad exclusions or empty asse
 *Workflow overview, not a completed test run. Android device tests use an emulator;
 iOS tests use Apple's Simulator, not physical phones.*
 
-The [CI workflow](.github/workflows/ci.yml) defines Android host/device, Desktop JVM,
-JS/Wasm browser and iOS simulator checks. Failures appear in **PR Checks / Actions**,
+The [CI workflow](.github/workflows/ci.yml) defines Backend JVM, Android host/device,
+Desktop JVM, JS/Wasm browser and iOS simulator checks. Failures appear in **PR Checks / Actions**,
 with failing test names, summaries and downloadable reports retained for 14 days.
 Missing reports or silently skipped tests do not count as a pass. I don't open an
 Issue automatically for every red build; reproducible bugs and recurring CI problems

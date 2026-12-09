@@ -12,6 +12,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Job | Actual scope |
 | --- | --- |
 | Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
+| Backend JVM | Real CIO startup/shutdown and missing-configuration tests, `:backend:jacocoTestReport` and `:backend:installDist` on Ubuntu; no database or deployment. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
 | Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
@@ -59,6 +60,12 @@ configuration or failed real requests fail explicitly. The browser cases retain
 CORS/TLS/cookie protections and use only a synthetic fixture cookie; they do not
 certify production authentication or CSRF. No hosted execution is implied by this
 workflow definition.
+
+The [backend skeleton](backend.md) has a separate required job. It runs the real
+lifecycle/configuration failure suite, requires `backend/build/test-results/test`
+through the same report reader, builds the standalone JVM distribution and uploads
+JUnit/HTML plus JaCoCo reports. Its report covers the current first-party Ktor module
+without exclusions; a backend-wide coverage gate remains SW-024 work.
 
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before
@@ -108,9 +115,9 @@ does not enforce the merge policy.
 - Standard runners can consume billable minutes for private repositories. Review
   the account's budget before running them; this change does not dispatch a run.
 - Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
-  server/database integration and real coverage gates are separate work. Add them
+  database integration and complete product coverage gates are separate work. Add them
   to this gate as their implementation and runners become available; do not claim
-  nonexistent backend or UI tests already run.
+  unimplemented UI or database tests already run.
 
 ## CI is not CD
 
