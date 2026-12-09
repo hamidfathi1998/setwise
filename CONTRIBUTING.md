@@ -74,6 +74,8 @@ export SETWISE_HTTP_PROBE_CORS_DENIED="https://example.com/"
 ./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
   :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
 
+./gradlew :backend:test :backend:jacocoTestReport :backend:installDist
+
 python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v
 git diff --check
 ```
@@ -92,6 +94,8 @@ With full Xcode, an available iOS Simulator and an Apple Silicon Mac:
 
 Lacking a runner is a limitation to report, not a passed test. Never label a built
 APK/JAR, a compiled iOS library or a Web bundle as an installed-app smoke test.
+The [backend guide](docs/backend.md) explains its required external configuration,
+standalone distribution and bounded lifecycle/failure tests.
 
 ## Where failures belong
 
