@@ -1,0 +1,157 @@
+task_id,release,phase,original_hours,low_hours,high_hours,basis
+SW-017,R1,foundation,2,4,8,Independent backend modules and startup shutdown regression
+SW-018,R1,foundation,2,4,8,Validated configuration and dependency-aware health failure paths
+SW-019,R1,foundation,2,4,8,Isolated PostgreSQL setup and forward failed migration checks
+SW-020,R1,foundation,2,6,12,Real database fixtures and parallel test isolation
+SW-021,R1,foundation,2,4,8,Stable errors and bounded cursor validation contracts
+SW-022,R1,foundation,2,4,8,Versioned OpenAPI DTO and canonical serialization contracts
+SW-023,R1,foundation,2,4,8,Phone OTP cookie and exception-path log redaction
+SW-024,R1,foundation,2,6,12,Complete backend coverage inventory and negative gate controls
+SW-025,R1,foundation,2,3,6,Shared state error clock and ID boundaries with failure tests
+SW-026,R1,foundation,2,6,12,Production platform HTTP ownership cancellation and safe retries
+SW-026A,R1,foundation,2,6,12,Resource parity and licensed font integration on every client
+SW-026B,R1,foundation,2,6,12,Language restoration denied storage and mid-flow preservation
+SW-026C,R1,foundation,2,6,12,Canonical numbers dates and bidi with dedicated phone code parsing
+SW-027,R1,foundation,2,8,16,Semantic design tokens and reusable accessible primitives
+SW-027A,R1,foundation,2,6,12,System theme resolution restart and independent persistence
+SW-027B,R1,foundation,2,6,12,Four-mode component review contrast and solid motion fallbacks
+SW-028,R1,foundation,2,6,12,Role navigation state and authenticated history cleanup
+SW-028A,R1,foundation,2,4,8,Settings integration and active form route preservation
+SW-028B,R1,foundation,2,8,16,Responsive shell resize focus and RTL across clients
+SW-029,R1,foundation,2,4,8,Extend existing hosted CI with backend contracts and real gates
+SW-030,R1,foundation,2,4,8,Reproducible images and private staging dependency configuration
+SW-031,R1,foundation,2,3,6,HTTPS origin and header configuration with denied-origin checks
+SW-032,R1,foundation,2,6,12,Approved artifact deployment health smoke and image rollback
+SW-033,R1,foundation,2,6,12,Encrypted offsite backup and independent restore evidence
+SW-034,R1,identity,2,6,12,Unique verified phone and challenge session migrations
+SW-035,R1,identity,2,8,16,Keyed OTP expiry attempts consume and resend concurrency
+SW-036,R1,identity,2,6,12,Challenge delivery abstraction and bounded resend races
+SW-037,R1,identity,2,8,16,Atomic verify account creation and rotating secure sessions
+SW-038,R1,identity,2,4,8,Revocation and late verify refresh logout races
+SW-039,R1,identity,2,6,12,Deny-by-default role ownership and cross-account policy tests
+SW-040,R1,identity,2,8,16,Phone IP global rate limits and provider spend circuit breaker
+SW-041,R1,identity,2,6,12,Real cookie CSRF CORS origin and refresh denial integration
+SW-042,R1,identity,2,8,16,Approved native secure stores and explicit unavailable behavior
+SW-043,R1,identity,2,8,16,Challenge revisions session restore and single-flight refresh races
+SW-044,R1,identity,2,8,16,Two-step phone UI and keyboard RTL failure recovery matrix
+SW-045,R1,identity,2,4,8,Current account bootstrap and server-owned role routing
+SW-045A,R1,identity,2,6,12,Responsive bilingual landing hero and real auth destinations
+SW-045B,R1,identity,2,4,8,Honest content metadata and preserved language theme controls
+SW-046,R1,identity,2,4,8,Hashed invitation expiry revocation and relationship rules
+SW-047,R1,identity,2,6,12,Invitation roster APIs and owner-scoped pagination
+SW-048,R1,identity,2,4,8,Atomic repeat and concurrent invitation acceptance
+SW-049,R1,identity,2,6,12,Coach roster invitation UI and async error states
+SW-050,R1,identity,2,6,12,Safe invitation links and pending-auth recovery across clients
+SW-051,R1,media,2,4,8,Licensed exercise metadata and idempotent seed migrations
+SW-051A,R1,media,2,4,8,Reviewed bilingual catalog fields and bounded fallback
+SW-052,R1,media,2,4,8,Bounded search filters pagination and translation policy
+SW-053,R1,media,2,6,12,Authorized S3 signing and cross-account expiry denial tests
+SW-054,R1,media,2,6,12,Restricted ingestion validation and partial upload cleanup
+SW-055,R1,media,2,6,12,Responsive library search paging and keyboard semantics
+SW-056,R1,media,2,8,16,Real player integration and authorized expiry renewal state
+SW-057,R1,media,2,6,12,Staging range CORS expiry and ownership media workflow
+SW-058,R1,builder,2,4,8,Draft ordering schema and immutable version boundaries
+SW-059,R1,builder,2,4,8,Pure quantity unit and nested field validation boundaries
+SW-060,R1,builder,2,6,12,Owner-scoped draft CRUD and optimistic locking conflicts
+SW-061,R1,builder,2,4,8,Transactional ordered day edits and published-version denial
+SW-062,R1,builder,2,6,12,Nested exercise set edits and stable revision ordering
+SW-063,R1,builder,2,6,12,Draft list forms and safe destructive-action confirmation
+SW-064,R1,builder,2,8,16,Day editor reorder dirty state focus and conflict recovery
+SW-065,R1,builder,2,6,12,Localized numeric set entry with canonical safe save
+SW-066,R1,builder,2,6,12,Atomic immutable publication and concurrent version tests
+SW-067,R1,builder,2,6,12,Assignment revocation and active relationship authorization
+SW-068,R1,builder,2,6,12,Coach assignment and exact athlete version delivery UI
+SW-069,R1,execution,2,4,8,Workout reducer and invalid transition completion rules
+SW-070,R1,execution,2,4,8,Session log ownership snapshot and stable-ID constraints
+SW-071,R1,execution,2,6,12,Online session repeat-start and active recovery semantics
+SW-072,R1,execution,2,6,12,Stable set writes with duplicate and ownership checks
+SW-073,R1,execution,2,6,12,Revision-safe log correction undo and minimal auditing
+SW-074,R1,execution,2,4,8,Atomic completion and authoritative summary calculations
+SW-075,R1,execution,2,6,12,Assigned day previews and controlled accessible start
+SW-076,R1,execution,2,6,12,Testable workout orchestration and cancellation failure states
+SW-077,R1,execution,2,6,12,Deadline timer clock lifecycle and pause resume boundaries
+SW-078,R1,execution,2,8,16,Workout input timer media and preservation UI matrix
+SW-079,R1,execution,2,4,8,Pending failed completed summary and safe navigation
+SW-080,R1,execution,2,4,8,Linked-athlete report ranges paging and privacy denial
+SW-081,R1,execution,2,6,12,Coach report UI and prescribed performed comparison
+SW-082,R1,execution,2,12,24,Real multi-client critical-flow and failure E2E automation
+SW-083,R1,execution,2,8,16,Staging release review recovery and complete acceptance evidence
+SW-084,R2,sync,2,8,16,Production local schemas and platform migration ownership
+SW-085,R2,sync,2,6,12,Atomic complete assigned-version caching and interrupted fetch
+SW-086,R2,sync,2,8,16,Commit-before-confirm local mutations and failed-write preservation
+SW-087,R2,sync,2,6,12,Process restart session timer and explicit continuation
+SW-088,R2,sync,2,6,12,Atomic outbox payload versions and stable operation IDs
+SW-089,R2,sync,2,8,16,Transactional server idempotency races and mismatched replay
+SW-090,R2,sync,2,8,16,Single worker bounded backoff cancellation and status policy
+SW-091,R2,sync,2,8,16,Revision conflicts tombstones and explicit user resolution
+SW-092,R2,sync,2,6,12,Offline revocation and immutable started-session version rules
+SW-093,R2,sync,2,6,12,Honest pending conflict storage and authorization UI states
+SW-094,R2,sync,2,12,24,Disconnect kill reopen reconnect no-loss no-duplicate E2E
+SW-095,R2,offline-media,2,4,8,Cache quotas content validation and stable media identity contract
+SW-096,R2,offline-media,2,8,16,Native partial downloads verified resume and atomic finalize
+SW-097,R2,offline-media,2,8,16,Browser cache quota eviction and explicit unsupported behavior
+SW-098,R2,offline-media,2,6,12,Download cancellation UI and verified source preference
+SW-099,R2,progress,2,6,12,Defined progress aggregation ranges and authoritative values
+SW-100,R2,progress,2,4,8,Ordered chart series gaps units and no-data transformations
+SW-101,R2,progress,2,8,16,Accessible chart renderer and bilingual theme review
+SW-102,R2,progress,2,4,8,Deterministic capped scoring and safe undo rules
+SW-103,R2,progress,2,6,12,Transactional ledger uniqueness and replay invariants
+SW-104,R2,progress,2,4,8,Confirmed score history and explicit pending estimates
+SW-105,R2,sandbox,2,4,8,Sandbox contract and unresolved market provider decisions
+SW-106,R2,sandbox,2,4,8,Minor-unit pricing snapshots and active offer schema
+SW-107,R2,sandbox,2,6,12,Idempotent sandbox checkout and return allowlist
+SW-108,R2,sandbox,2,8,16,Authenticated callback verification and order transition races
+SW-109,R2,sandbox,2,6,12,Verified sandbox entitlement grant revoke and ownership
+SW-110,R2,sandbox,2,6,12,Bilingual sandbox offer detail and honest access states
+SW-111,R2,sandbox,2,8,16,Cross-client return recovery and bounded authoritative polling
+SW-112,R2,sandbox,2,8,16,Checkout verification entitlement and failure E2E
+SW-113,R2,beta,2,6,12,Bounded redacted telemetry and actionable sample alerts
+SW-114,R2,beta,2,8,16,Endpoint policy reconciliation and adversarial authorization tests
+SW-115,R2,beta,2,8,16,Measured reconnect API load and separate media bandwidth
+SW-116,R2,beta,2,6,12,Independent beta restore and post-incident identity checks
+SW-117,R2,beta,2,8,16,Real client keyboard RTL lifecycle and resize regression
+SW-117A,R2,beta,2,12,24,Critical-flow E2E matrix in both languages and themes
+SW-117B,R2,beta,2,8,16,Reviewed visual baselines and lower-powered rendering measures
+SW-118,R2,beta,2,8,16,Actual coverage contract E2E and artifact release pipeline
+SW-119,R2,beta,2,4,8,Consent onboarding and safe approved pilot instructions
+SW-120,R2,beta,2,4,8,Analyze real pilot outcomes and reproducible defect triage
+SW-121,R2,beta,2,6,12,Beta evidence review user checkpoint and R3 re-estimate
+SW-122,R3,payments,2,4,8,Current provider market currency and distribution decisions
+SW-123,R3,payments,2,8,16,Approved production adapter and isolated environment failures
+SW-124,R3,payments,2,8,16,Raw webhook signature freshness and replay verification
+SW-125,R3,payments,2,8,16,Server receipt amount currency owner and identity validation
+SW-126,R3,payments,2,8,16,Bounded reconciliation and callback concurrency coordination
+SW-127,R3,payments,2,8,16,Refund chargeback entitlement and retention transitions
+SW-128,R3,payments,2,6,12,Approved deep links and server-owned return status
+SW-129,R3,payments,2,6,12,Private order history and redacted bilingual receipts
+SW-130,R3,payments,2,12,24,Payment tampering replay and reconciliation fault matrix
+SW-131,R3,payments,2,8,16,Unified entitlement enforcement and trusted-time offline TTL
+SW-132,R3,discovery,2,4,8,Opt-in profile schema and private identity separation
+SW-133,R3,discovery,2,6,12,Sanitized profile publication and owner revision enforcement
+SW-134,R3,discovery,2,6,12,Responsive profile editing preview and deliberate publication
+SW-135,R3,discovery,2,4,8,Bounded PostgreSQL search over published profiles
+SW-136,R3,discovery,2,6,12,Discovery paging filters and real profile destinations
+SW-137,R3,privacy,2,4,8,Bounded abuse reports validation and duplicate protection
+SW-138,R3,privacy,2,8,16,Restricted admin provisioning MFA and privileged audit
+SW-139,R3,privacy,2,6,12,Authorized queue paging and reporter privacy UI
+SW-140,R3,privacy,2,6,12,Revisioned moderation decisions and approved reversal audit
+SW-141,R3,privacy,2,6,12,Actual data inventory and equivalent bilingual policy draft
+SW-142,R3,privacy,2,8,16,Owner-authorized bounded export and expiring private delivery
+SW-143,R3,privacy,2,8,16,Resumable account deletion revocation and retention boundaries
+SW-144,R3,privacy,2,6,12,Reauthentication privacy UI and real job status
+SW-145,R3,privacy,2,4,8,Bilingual support and informed redacted diagnostic sharing
+SW-146,R3,distribution,2,6,12,Isolated production dependencies secrets and private networking
+SW-147,R3,distribution,2,6,12,Encrypted production backup and measured independent restore
+SW-148,R3,distribution,2,8,16,Expand contract and old-client rollback compatibility
+SW-149,R3,distribution,2,6,12,Pinned SBOM license dependency container and secret checks
+SW-150,R3,distribution,2,6,12,Reproducible Android signing and release configuration
+SW-151,R3,distribution,2,8,16,macOS runtime player signing and installer verification
+SW-152,R3,distribution,2,8,16,Real Windows installer and native runtime verification
+SW-153,R3,distribution,2,8,16,Supported Linux distribution Deb and native prerequisites
+SW-154,R3,distribution,2,6,12,Versioned Web cache routes API and locale theme startup
+SW-155,R3,distribution,2,6,12,Accurate bilingual release material and approved market rules
+SW-156,R3,distribution,2,4,8,Approved low-risk production smoke and recorded outcomes
+SW-157,R3,distribution,2,12,24,Exact release coverage contracts UI E2E and artifact audit
+SW-158,R3,distribution,2,8,16,Production-like limits security load and rendering comparison
+SW-159,R3,distribution,2,6,12,Approved staged rollout monitoring and rehearsed rollback
+SW-160,R3,distribution,2,4,8,Incident rotation backup support and maintenance runbooks
