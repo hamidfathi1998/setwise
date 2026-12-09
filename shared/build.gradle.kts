@@ -8,6 +8,9 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+val coverageProof = providers.gradleProperty("setwise.coverageProof").map(String::toBoolean).getOrElse(false)
+val coveragePhase = providers.gradleProperty("setwise.coveragePhase").orElse("positive")
+
 kotlin {
     listOf(
         iosArm64(),
@@ -36,6 +39,10 @@ kotlin {
             }
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
+        if (coverageProof) {
+            testNamespace = "ir.hfathi.setwise.coverageproof"
+            testCoverage.jacocoVersion = libs.versions.jacoco.get()
+        }
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
@@ -50,9 +57,19 @@ kotlin {
         }.configure {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             instrumentationRunnerArguments["sw014BaseUrl"] = providers.environmentVariable("SETWISE_HTTP_PROBE_BASE").orElse("").get()
+            if (coverageProof) {
+                enableCoverage = true
+                instrumentationRunnerArguments["class"] = if (coveragePhase.get() == "negative")
+                    "ir.hfathi.setwise.coverageproof.CoverageFixtureTest#coversMostOutcomes"
+                else "ir.hfathi.setwise.coverageproof.CoverageFixtureTest,ir.hfathi.setwise.coverageproof.RenderFixtureTest"
+            }
         }
     }
     sourceSets {
+        if (coverageProof) {
+            commonMain { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonMain")) }
+            commonTest { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonTest")) }
+        }
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
@@ -95,9 +112,19 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+    if (coverageProof) {
+        // The KMP test target APK also contains instrumented AndroidX startup classes.
+        // Its offline runtime must be available before the test APK's classloader starts.
+        androidRuntimeClasspath("org.jacoco:org.jacoco.agent:${libs.versions.jacoco.get()}:runtime")
+    }
 }
 
 tasks.named<Test>("jvmTest") {
     // Separate real JVM processes must receive the test fixture's actual runtime classpath.
     doFirst { systemProperty("setwise.storageProbe.classpath", classpath.asPath) }
+}
+
+if (coverageProof) {
+    extra["setwiseJacocoVersion"] = libs.versions.jacoco.get()
+    apply(from = rootProject.file(".github/probes/coverage/coverage.gradle"))
 }

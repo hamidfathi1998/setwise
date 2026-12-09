@@ -1,0 +1,9 @@
+{
+  "source": ".github/probes/coverage/fixtures/commonMain/ir/hfathi/setwise/coverageproof/RenderFixture.kt",
+  "reportKey": "ir/hfathi/setwise/coverageproof/RenderFixture.kt",
+  "executableLines": [7, 8, 9, 10, 11],
+  "branchOutcomes": 4,
+  "handwrittenDecisionLines": [8, 9],
+  "compilerEntryAndReturnLines": [7, 11],
+  "scope": "Compose body emission proof only; no product UI or pixel-coverage claim"
+}
