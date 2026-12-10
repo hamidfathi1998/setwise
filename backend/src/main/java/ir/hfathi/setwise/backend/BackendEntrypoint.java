@@ -11,6 +11,6 @@ public final class BackendEntrypoint {
         MainKt.createServer(
                 ServerConfiguration.Companion.fromEnvironment(System.getenv()),
                 Collections.emptyList()
-        ).start(false);
+        ).start(true);
     }
 }

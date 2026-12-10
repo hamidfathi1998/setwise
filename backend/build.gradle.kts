@@ -28,19 +28,22 @@ jacoco {
     toolVersion = libs.versions.jacoco.get()
 }
 
-tasks.test {
-    // Forked entrypoint failure tests need the actual test runtime classpath.
-    doFirst { systemProperty("setwise.backend.testClasspath", classpath.asPath) }
-    doFirst {
-        val childOutput = layout.buildDirectory.file("jacoco/backend-child.exec").get().asFile
-        delete(childOutput)
-        systemProperty("setwise.backend.childJacocoOutput", childOutput.absolutePath)
-    }
+val backendChildCoverage = layout.buildDirectory.file("jacoco/backend-child.exec")
+val cleanBackendChildCoverage = tasks.register<Delete>("cleanBackendChildCoverage") {
+    delete(backendChildCoverage)
+}
+
+tasks.named<Test>("test") {
+    dependsOn(cleanBackendChildCoverage)
+    outputs.file(backendChildCoverage)
+    // Forked entrypoint tests need the actual test runtime classpath and isolated coverage output.
+    systemProperty("setwise.backend.testClasspath", classpath.asPath)
+    systemProperty("setwise.backend.childJacocoOutput", backendChildCoverage.get().asFile.absolutePath)
 }
 
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
-    executionData(layout.buildDirectory.file("jacoco/backend-child.exec").get().asFile)
+    executionData(backendChildCoverage)
     reports {
         xml.required.set(true)
         html.required.set(true)
