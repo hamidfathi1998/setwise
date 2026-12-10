@@ -2,6 +2,7 @@ package ir.hfathi.setwise.backend
 
 import io.ktor.server.application.ApplicationStarted
 import io.ktor.server.application.ApplicationStopped
+import java.io.IOException
 import java.lang.management.ManagementFactory
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -16,13 +17,15 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class BackendLifecycleTest {
-    @Test(timeout = 30_000)
+    @Test(timeout = 60_000)
     fun standaloneEntrypointStartsFromExternalEnvironment() = runBlocking {
         val port = ServerSocket(0).use { it.localPort }
         val output = Files.createTempFile("setwise-backend-entrypoint-", ".log")
@@ -38,22 +41,28 @@ class BackendLifecycleTest {
         }.start()
         try {
             val client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(250)).build()
-            withTimeout(10_000) {
-                while (true) {
+            val response = withTimeoutOrNull(SERVER_START_TIMEOUT_MILLIS) {
+                while (process.isAlive) {
                     try {
-                        val response = client.send(
+                        return@withTimeoutOrNull client.send(
                             HttpRequest.newBuilder(URI("http://127.0.0.1:$port/health/live"))
                                 .timeout(Duration.ofMillis(250)).build(),
                             HttpResponse.BodyHandlers.ofString(),
                         )
-                        assertEquals(200, response.statusCode())
-                        assertEquals("{\"status\":\"live\"}", response.body())
-                        break
-                    } catch (_: Exception) {
-                        delay(25)
+                    } catch (_: IOException) {
+                        delay(50)
                     }
                 }
+                null
             }
+            assertNotNull(
+                response,
+                "Standalone backend did not become healthy within ${SERVER_START_TIMEOUT_MILLIS}ms " +
+                    "(alive=${process.isAlive}, exit=${if (process.isAlive) "running" else process.exitValue()}). " +
+                    "Child output: ${Files.readString(output)}",
+            )
+            assertEquals(200, response.statusCode())
+            assertEquals("{\"status\":\"live\"}", response.body())
         } finally {
             process.destroy()
             if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
@@ -137,6 +146,7 @@ class BackendLifecycleTest {
 
     companion object {
         private const val SENTINEL = "synthetic-credential-must-not-be-logged"
+        private const val SERVER_START_TIMEOUT_MILLIS = 30_000L
 
         internal fun validEnvironment() = mapOf("SETWISE_BACKEND_HOST" to "127.0.0.1", "SETWISE_BACKEND_PORT" to "0")
 

@@ -71,7 +71,8 @@ health responses, then prove shutdown released the socket by rebinding it. Separ
 child JVMs invoke the real main class with missing or malformed configuration and
 must exit unsuccessfully, identify the invalid key and keep an unrelated synthetic
 environment value out of output. Readiness tests cover unavailable, throwing,
-slow, cancelled and shutdown races.
+slow, cancelled and shutdown races. The forked successful-start probe allows 30 seconds
+for a cold JVM and includes child output if startup fails.
 
 JaCoCo **0.8.14**, already pinned in the catalog, reports every handwritten backend
 production class without source exclusions. XML and HTML are under
