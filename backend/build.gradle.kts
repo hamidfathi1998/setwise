@@ -9,7 +9,7 @@ kotlin {
 }
 
 application {
-    mainClass.set("io.ktor.server.cio.EngineMain")
+    mainClass.set("ir.hfathi.setwise.backend.BackendEntrypoint")
 }
 
 dependencies {
@@ -21,6 +21,7 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutinesCore)
+    testImplementation(libs.kotlinx.coroutinesTest)
 }
 
 jacoco {
@@ -30,10 +31,16 @@ jacoco {
 tasks.test {
     // Forked entrypoint failure tests need the actual test runtime classpath.
     doFirst { systemProperty("setwise.backend.testClasspath", classpath.asPath) }
+    doFirst {
+        val childOutput = layout.buildDirectory.file("jacoco/backend-child.exec").get().asFile
+        delete(childOutput)
+        systemProperty("setwise.backend.childJacocoOutput", childOutput.absolutePath)
+    }
 }
 
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
+    executionData(layout.buildDirectory.file("jacoco/backend-child.exec").get().asFile)
     reports {
         xml.required.set(true)
         html.required.set(true)

@@ -1,4 +1,4 @@
-# Modular Ktor/JVM skeleton (SW-017)
+# Modular Ktor/JVM backend (SW-017/SW-018)
 
 The backend is a standalone JVM application using the existing Ktor **3.6.2**,
 Kotlin **2.4.21** and Java **21** toolchain. It is one process with explicit Gradle
@@ -6,7 +6,7 @@ boundaries, without a UI dependency or microservices.
 
 | Gradle project | Responsibility | Dependencies and boundary |
 | --- | --- | --- |
-| `:backend` | Composition, Ktor module, configuration resource and executable distribution | Depends on domain, contract and Ktor; maps future transport values to domain explicitly |
+| `:backend` | Composition, Ktor module, environment configuration, health routes and executable distribution | Depends on domain, contract and Ktor; maps future transport values to domain explicitly |
 | `:backend:domain` | Future canonical business values and rules | Kotlin/JVM only; no transport, persistence, contract, UI, locale or theme dependency |
 | `:backend:contract` | Future wire values and API contracts | Kotlin/JVM only; independent of domain implementation and UI; no DTOs introduced yet |
 
@@ -18,21 +18,32 @@ contract decision, not a new dependency on the current UI module.
 
 ## Run independently
 
-The application plugin uses Ktor's official `io.ktor.server.cio.EngineMain` entry
-point. The [production configuration](../backend/src/main/resources/application.conf)
-loads `ir.hfathi.setwise.backend.ApplicationKt.module`. It installs an empty routing
-tree: every request, including `/health`, returns Ktor's default **404**.
+The application plugin uses the standalone `ir.hfathi.setwise.backend.BackendEntrypoint` entry
+point. Configuration is externalized through environment variables; no configuration
+resource containing a secret or credential is committed.
 
 ```sh
 SETWISE_BACKEND_HOST=127.0.0.1 SETWISE_BACKEND_PORT=8080 ./gradlew :backend:run
 ```
 
-Both variables are mandatory; there is no implicit host/port fallback in the
-configuration resource. Use a valid bind address and TCP port; `0` requests an
-ephemeral port for tests. Missing variables fail configuration resolution before
-the server starts. No database, storage, SMS or authentication credentials are
-required by this skeleton. Keep future secrets and real environment files outside
-Git; the command above contains only non-secret loopback development settings.
+`SETWISE_BACKEND_HOST` and `SETWISE_BACKEND_PORT` are mandatory; there is no implicit
+host/port fallback. `SETWISE_BACKEND_READINESS_TIMEOUT_MS` is optional and defaults
+to 1000 ms, bounded to 1–5000 ms. Use a valid bind address and TCP port; `0` requests
+an ephemeral port for tests. Invalid or missing values fail before the listener
+starts, and validation errors identify only the variable name and expected shape.
+No database, storage, SMS or authentication credentials are required by this
+skeleton. Keep future secrets and real environment files outside Git; the command
+above contains only non-secret loopback development settings.
+
+The machine-stable health routes are deliberately not localized:
+
+| Route | Healthy | Failure |
+| --- | --- | --- |
+| `GET /health/live` | `200 {"status":"live"}` | N/A while the process is serving |
+| `GET /health/ready` | `200 {"status":"ready"}` | `503 {"status":"not_ready"}` when startup has not completed, a dependency check fails/times out, or shutdown begins |
+
+Both responses use `Cache-Control: no-store`. Dependency failures are fail-closed;
+exception details and credential values never enter the response.
 
 For a distribution that runs without Gradle or any client process:
 
@@ -43,11 +54,9 @@ SETWISE_BACKEND_HOST=127.0.0.1 SETWISE_BACKEND_PORT=8080 \
 ```
 
 The distribution needs a Java 21 runtime (`JAVA_HOME` may select it). Ctrl+C/SIGTERM
-uses Ktor's shutdown hook; the configured grace period is 1 second and shutdown
-timeout is 5 seconds. Ktor's optional `-config=/absolute/path/server.conf` argument
-can replace the resource with a complete external configuration. Use environment
-variables for secrets rather than command-line values. Environment profiles and
-health/readiness behavior remain SW-018 work.
+uses Ktor's shutdown hook. Use environment variables for secrets rather than
+command-line values. PostgreSQL, migrations, authentication, logging and staging
+configuration remain outside SW-018.
 
 ## Behavior checks
 
@@ -56,12 +65,13 @@ health/readiness behavior remain SW-018 work.
   --no-build-cache --no-configuration-cache --max-workers=2 --console=plain --stacktrace
 ```
 
-The tests resolve the actual configuration resource against synthetic external
-values, use `EngineMain.createServer` to start the real CIO listener on an ephemeral
-loopback port, assert lifecycle events and default 404 responses, then prove shutdown
-released the socket by rebinding it. Separate child JVMs invoke the real main class
-with each required variable missing and must exit unsuccessfully, identify the
-missing key and keep an unrelated synthetic environment value out of output.
+The tests construct typed configuration from synthetic external values, start the
+real CIO listener on an ephemeral loopback port, assert lifecycle events and exact
+health responses, then prove shutdown released the socket by rebinding it. Separate
+child JVMs invoke the real main class with missing or malformed configuration and
+must exit unsuccessfully, identify the invalid key and keep an unrelated synthetic
+environment value out of output. Readiness tests cover unavailable, throwing,
+slow, cancelled and shutdown races.
 
 JaCoCo **0.8.14**, already pinned in the catalog, reports every handwritten backend
 production class without source exclusions. XML and HTML are under
@@ -77,39 +87,30 @@ test/coverage artifacts alongside the existing client jobs. See the
 [CI guide](ci.md) and [testing policy](testing-strategy.md). A build or local listener
 is not deployment, installed-client smoke or release readiness.
 
-## Local verification: 2026-12-09
+## Local verification: 2026-12-09 (SW-018)
 
 Validated on macOS arm64 with Azul Java **21.0.11**, Gradle **9.9.3** and Chrome
-**158.0.8127.108**, starting from SW-016 merge `0799802`. Reports describe this
+**158.0.8127.108**, starting from the SW-017 merge `f8b508f`. Reports describe this
 task's source inputs; they are not reruns of the historical feasibility evidence.
 
-- The backend command above passed **4 tests**, zero failures/errors/skips, and
-  built the standalone distribution; **10 tasks executed** with output caching
-  disabled. The final lifecycle test also asserts that the configured routing
-  module loaded, rather than treating an arbitrary listening server as sufficient.
-- JaCoCo reports **2/2 executable lines**, zero missed lines, across the only
-  production source, `backend/src/main/kotlin/ir/hfathi/setwise/backend/Application.kt`.
-  There are no conditional decisions: source review and `javap -c -p` show no
-  conditional jumps. JaCoCo consequently emits no `BRANCH` counter; this is a
-  branch-free module, not a claimed percentage or a missing browser metric.
-- The installed distribution started from a directory outside the checkout with
-  Java 21 and the two non-secret environment variables, without Gradle or a UI.
-  A bounded HTTP probe observed **404**; SIGTERM exited **143**, then the probe
-  successfully rebound the released port. The JVM lifecycle suite separately
-  observes Ktor's started/stopped events.
-- A fresh **229-file source export**, without Git metadata, local SDK/environment
-  files, caches or build output, passed the final **4-test** backend suite and
-  distribution build with **10 tasks executed**. Only the host SDK/toolchains and
-  normal dependency caches were configured externally. The command was
-  `ANDROID_HOME=/path/to/android-sdk ./gradlew :backend:test :backend:jacocoTestReport :backend:installDist --continue --no-build-cache --max-workers=2 --console=plain --stacktrace`.
-  All exported inputs stayed unchanged during the build; final code/build/test/config
-  inputs still matched the export when reviewed. This verification prose was
-  finalized afterward.
+- The backend test and report command passed **17 tests**, zero failures/errors/skips.
+  The standalone distribution command is run separately below because Gradle
+  mutations are not run concurrently.
+- JaCoCo reports **0 missed lines/instructions/branches** for the exercised
+  first-party backend classes: 63/63 lines and 46/46 branches. Child JVM execution
+  data for the standalone entrypoint is merged into the report; no source exclusion
+  is used. The complete backend-wide coverage gate remains SW-024 work.
+- The health suite verifies exact `live`/`ready` status bodies and codes across
+  English/Persian and theme headers, dependency failure/recovery, exception
+  redaction and shutdown. The lifecycle suite verifies startup, stopped events and
+  port release. No real database is used; PostgreSQL integration belongs to SW-019.
+- The installed distribution was launched outside Gradle with Java 21 and only the
+  non-secret host/port environment values. An HTTP probe received `200` for both
+  `/health/live` and `/health/ready`; SIGTERM stopped the process with exit `143`.
 - `python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v` passed
   **101 tests**. New guide links/text hygiene, `git diff --check`, ignore rules and
-  a review for common credential signatures also passed. Actionlint **1.7.12**
-  passed with `-shellcheck=''`; ShellCheck is unavailable locally, while hosted
-  actionlint retains its normal configuration.
+  a review for common credential signatures also passed. Actionlint is unavailable
+  locally; hosted CI retains the pinned actionlint validation.
 
 The full client regression command was:
 
@@ -151,7 +152,6 @@ client UI, packaged playback, deployment or staging smoke is claimed here.
 
 ## Scope boundary
 
-No health/readiness endpoint, environment profiles, PostgreSQL, migration,
-authentication, API DTOs, error/pagination policy, structured logging, container or
-staging configuration is implemented here. These stay with SW-018 and later cards.
-No existing dependency version is upgraded.
+No PostgreSQL, migration, authentication, API DTOs, error/pagination policy,
+structured logging, container or staging configuration is implemented here. These
+stay with SW-019 and later cards. No existing dependency version is upgraded.
