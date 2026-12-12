@@ -27,7 +27,9 @@ I'm developing this project independently to explore **shared UI, API design,
 offline synchronization and reliable data** through a practical training app.
 The goal: a coach builds a program, an athlete follows it, and both can review
 what actually happened.
-
+<p align="left">
+ <a><img src="docs/SetWise_multiplatform_workout_sh…_8a24d003.jpg"></a>
+</p>
 The codebase has **Android, iOS, Desktop and Web** scaffolding. Android, Desktop
 and Web baseline builds have been checked; Apple-specific validation is still
 pending. The planned experience includes **English/Persian, RTL/LTR and
