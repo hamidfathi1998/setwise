@@ -45,6 +45,7 @@ class PostgresFixtureTest {
             }
             fixture.schemaConnection().use { connection ->
                 assertEquals("setwise_migrator", scalar(connection, "SELECT current_user"))
+                assertEquals("UTC", scalar(connection, "SHOW timezone"))
                 assertEquals("1", scalar(connection, "SELECT version FROM setwise_migrations.flyway_schema_history WHERE success"))
             }
             val details = DockerClientFactory.instance().client().inspectContainerCmd(fixture.containerId).exec()

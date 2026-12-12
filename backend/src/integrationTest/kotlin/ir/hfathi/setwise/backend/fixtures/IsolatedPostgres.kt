@@ -23,9 +23,26 @@ internal class IsolatedPostgres private constructor(
 ) : AutoCloseable {
     val containerId: String get() = container.containerId
 
-    fun connection(): Connection = DriverManager.getConnection(container.jdbcUrl, "setwise_runtime", runtimePassword)
+    fun connection(): Connection = connect("setwise_runtime", runtimePassword)
 
-    fun schemaConnection(): Connection = DriverManager.getConnection(container.jdbcUrl, "setwise_migrator", migratorPassword)
+    fun schemaConnection(): Connection = connect("setwise_migrator", migratorPassword)
+
+    private fun connect(role: String, password: String): Connection {
+        val connection = DriverManager.getConnection(container.jdbcUrl, role, password)
+        try {
+            // PostgreSQL JDBC sends the JVM TimeZone during startup, overriding
+            // the server default and startup options. Initialize every session.
+            connection.createStatement().use { it.execute("SET TIME ZONE 'UTC'") }
+            return connection
+        } catch (failure: Throwable) {
+            try {
+                connection.close()
+            } catch (cleanup: Throwable) {
+                failure.addSuppressed(cleanup)
+            }
+            throw failure
+        }
+    }
 
     /** Always roll back, including when an assertion or SQL statement throws. */
     fun <T> rollback(block: (Connection) -> T): T = connection().use { connection ->
@@ -53,6 +70,7 @@ internal class IsolatedPostgres private constructor(
     private fun initialize() {
         Flyway.configure()
             .dataSource(container.jdbcUrl, "setwise_migrator", migratorPassword)
+            .initSql("SET TIME ZONE 'UTC'")
             .defaultSchema("setwise_migrations")
             .schemas("setwise_migrations", "setwise")
             .createSchemas(false)
@@ -125,8 +143,6 @@ internal class IsolatedPostgres private constructor(
                 .withEnv("PGTZ", "UTC")
                 .withUrlParam("connectTimeout", "5")
                 .withUrlParam("socketTimeout", "15")
-                // JDBC otherwise sends the JVM timezone in its startup packet.
-                .withUrlParam("options", "-c%20timezone%3DUTC")
                 .withTmpFs(mapOf("/var/lib/postgresql/data" to "rw", "/run/setwise-passwords" to "rw"))
                 .withCommand("postgres", "-c", "password_encryption=scram-sha-256", "-c", "log_statement=none",
                     "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse")

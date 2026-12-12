@@ -82,8 +82,10 @@ without changing global system time or shared mutable state. Tests use JDBC UUID
 The entire integration task runs under `fa_IR` and `Asia/Tehran`, while the database
 uses UTF-8/`C.UTF-8`/UTC. Mixed Persian/English text is round-tripped byte-for-byte as
 authored; no automatic translation or workout-number normalization occurs.
-The JDBC startup option explicitly selects UTC rather than inheriting the JVM
-timezone, while timestamp values retain their exact instant.
+Every runtime/schema connection executes `SET TIME ZONE 'UTC'` after connecting;
+Flyway uses the same initialization SQL. PostgreSQL JDBC sends the JVM timezone
+during startup, so server defaults and startup options alone do not establish UTC.
+Timestamp values retain their exact instant without changing global JVM settings.
 
 ## Behavioral evidence
 
@@ -133,3 +135,9 @@ instead of the fixture pin. The corrected factory uses a distinct constant and a
 the digest as a compatible PostgreSQL repository. The image regression is part of
 the filtered local suite and the full hosted task. The failed run is retained as
 failure evidence, not a passing integration result.
+
+The second hosted run passed 9/10 integration cases and isolated the remaining
+failure to session timezone: JDBC still selected `Asia/Tehran`. Session initialization
+now selects UTC explicitly, and the existing test requires UTC on both runtime and
+schema connections. Successful rollback/concurrent-isolation cases in that failed
+run do not substitute for an all-passing current-head suite.
