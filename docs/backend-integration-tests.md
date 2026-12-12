@@ -99,6 +99,8 @@ The cases verify:
   fresh repeat starting empty with the same deterministic ID.
 - Injected time/IDs/decimal/Unicode persistence under a non-English JVM locale,
   plus repeatable independent inputs and concurrent UUID uniqueness.
+- Container-factory image pinning before startup, without requiring Docker, to
+  prevent an inherited Testcontainers constant from selecting `postgres:latest`.
 
 Only synthetic records are used. Do not add container-log consumers, print passwords
 or place credentials in JDBC URLs. Existing first-party backend JaCoCo instrumentation
@@ -120,6 +122,14 @@ passed **105 cases**; actionlint and changed-document links/text checks passed.
 This Mac has no Docker runtime. Executing the actual PostgreSQL test failed with
 `Could not find a valid Docker environment` rather than skipping or using a fallback
 database. That failure is negative-path evidence only. The PR must execute all
-**9 integration cases**, including the 6 real database cases, on Docker before the
+**10 integration cases**, including the 6 real database cases, on Docker before the
 card is accepted. Native/ARM64 database execution, deployed database behavior and
 host power-loss recovery are not established by this local run.
+
+The first hosted run failed all six database cases before PostgreSQL startup:
+Kotlin resolved the anonymous container's inherited `IMAGE` constant as `postgres`
+instead of the fixture pin. The corrected factory uses a distinct constant and a
+`repository@sha256` name; Testcontainers 2.0.5 does not parse an additional tag with
+the digest as a compatible PostgreSQL repository. The image regression is part of
+the filtered local suite and the full hosted task. The failed run is retained as
+failure evidence, not a passing integration result.

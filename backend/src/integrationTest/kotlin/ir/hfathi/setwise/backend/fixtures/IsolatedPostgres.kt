@@ -11,6 +11,7 @@ import org.flywaydb.core.Flyway
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.images.builder.Transferable
 import org.testcontainers.postgresql.PostgreSQLContainer
+import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
 
 /** Owns one disposable database. Never accepts a URL, password or reusable container. */
@@ -81,13 +82,33 @@ internal class IsolatedPostgres private constructor(
 
     companion object {
         // Same multi-platform PostgreSQL image as SW-019, never an image chosen by a test URL.
-        private const val IMAGE = "postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641"
+        // DockerImageName 2.0.5 needs repository@digest without an additional tag.
+        private const val POSTGRES_IMAGE = "postgres@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641"
         private const val EXECUTABLE_MODE = 0b111101101 // 0755
         private const val SECRET_MODE = 0b100000000 // 0400
 
         fun open(inputs: TestInputs = TestInputs()): IsolatedPostgres {
             val passwords = List(3) { UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "") }
-            val container = object : PostgreSQLContainer(IMAGE) {
+            val container = createContainer(passwords)
+            val fixture = IsolatedPostgres(container, passwords[1], passwords[2], inputs)
+            try {
+                container.start()
+                fixture.initialize()
+                return fixture
+            } catch (failure: Throwable) {
+                try {
+                    fixture.close()
+                } catch (cleanup: Throwable) {
+                    failure.addSuppressed(cleanup)
+                }
+                throw failure
+            }
+        }
+
+        internal fun createContainer(passwords: List<String>): PostgreSQLContainer {
+            // An anonymous PostgreSQLContainer also inherits its own IMAGE="postgres"
+            // constant. Keep our name distinct and construct the pinned name explicitly.
+            val container = object : PostgreSQLContainer(DockerImageName.parse(POSTGRES_IMAGE)) {
                 override fun configure() {
                     super.configure()
                     envMap.remove("POSTGRES_PASSWORD")
@@ -120,19 +141,7 @@ internal class IsolatedPostgres private constructor(
             listOf("admin", "migrator", "runtime").zip(passwords).forEach { (role, password) ->
                 container.withCopyToContainer(Transferable.of("$password\n", SECRET_MODE), "/run/secrets/${role}_password")
             }
-            val fixture = IsolatedPostgres(container, passwords[1], passwords[2], inputs)
-            try {
-                container.start()
-                fixture.initialize()
-                return fixture
-            } catch (failure: Throwable) {
-                try {
-                    fixture.close()
-                } catch (cleanup: Throwable) {
-                    failure.addSuppressed(cleanup)
-                }
-                throw failure
-            }
+            return container
         }
     }
 }
