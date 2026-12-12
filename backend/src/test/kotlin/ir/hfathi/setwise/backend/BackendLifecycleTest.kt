@@ -29,16 +29,7 @@ class BackendLifecycleTest {
     fun standaloneEntrypointStartsFromExternalEnvironment() = runBlocking {
         val port = ServerSocket(0).use { it.localPort }
         val output = Files.createTempFile("setwise-backend-entrypoint-", ".log")
-        val process = ProcessBuilder(
-            "${System.getProperty("java.home")}/bin/java", javaAgentArgument(), "-cp",
-            System.getProperty("setwise.backend.testClasspath"), "ir.hfathi.setwise.backend.BackendEntrypoint",
-        ).apply {
-            environment().keys.removeAll { it.startsWith("SETWISE_BACKEND_") }
-            environment()["SETWISE_BACKEND_HOST"] = "127.0.0.1"
-            environment()["SETWISE_BACKEND_PORT"] = port.toString()
-            redirectErrorStream(true)
-            redirectOutput(output.toFile())
-        }.start()
+        val process = startEntrypoint(port, output)
         try {
             val client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(250)).build()
             val response = withTimeoutOrNull(SERVER_START_TIMEOUT_MILLIS) {
@@ -72,6 +63,27 @@ class BackendLifecycleTest {
     }
 
     @Test(timeout = 30_000)
+    fun standaloneEntrypointFailsWhenItsPortIsAlreadyInUse() {
+        val output = Files.createTempFile("setwise-backend-bind-failure-", ".log")
+        ServerSocket().use { occupiedPort ->
+            occupiedPort.bind(InetSocketAddress("127.0.0.1", 0))
+            val process = startEntrypoint(occupiedPort.localPort, output)
+            try {
+                assertTrue(
+                    process.waitFor(15, TimeUnit.SECONDS),
+                    "Backend did not report the bind failure. Child output: ${Files.readString(output)}",
+                )
+                assertTrue(process.exitValue() != 0, "Backend unexpectedly succeeded on an occupied port")
+                assertTrue(Files.readString(output).isNotBlank(), "Backend did not report the startup failure")
+            } finally {
+                process.destroyForcibly()
+                assertTrue(process.waitFor(5, TimeUnit.SECONDS), "Backend process did not terminate")
+                Files.deleteIfExists(output)
+            }
+        }
+    }
+
+    @Test(timeout = 30_000)
     fun configuredServerStartsWithoutUiAndShutdownReleasesThePort() = runBlocking {
         val configuration = ServerConfiguration.fromEnvironment(validEnvironment())
         val server = createServer(configuration)
@@ -93,6 +105,29 @@ class BackendLifecycleTest {
             }
             server.stop(0, 5_000)
             assertEquals(1, stopped.get())
+            ServerSocket().use {
+                it.reuseAddress = true
+                it.bind(InetSocketAddress("127.0.0.1", connector.port))
+                assertTrue(it.isBound)
+            }
+        } finally {
+            server.stop(0, 5_000)
+        }
+    }
+
+    @Test(timeout = 30_000)
+    fun standaloneRuntimeStartsAndShutdownReleasesTheListener() = runBlocking {
+        val server = startServer(ServerConfiguration.fromEnvironment(validEnvironment()))
+        try {
+            val connector = withTimeout(10_000) { server.engine.resolvedConnectors().single() }
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().use { client ->
+                val request = HttpRequest.newBuilder(URI("http://127.0.0.1:${connector.port}/health/ready"))
+                    .timeout(Duration.ofSeconds(5)).build()
+                val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+                assertEquals(200, response.statusCode())
+                assertEquals("{\"status\":\"ready\"}", response.body())
+            }
+            server.stop(0, 5_000)
             ServerSocket().use {
                 it.reuseAddress = true
                 it.bind(InetSocketAddress("127.0.0.1", connector.port))
@@ -144,6 +179,17 @@ class BackendLifecycleTest {
         }
     }
 
+    private fun startEntrypoint(port: Int, output: java.nio.file.Path): Process = ProcessBuilder(
+        "${System.getProperty("java.home")}/bin/java", javaAgentArgument(), "-cp",
+        System.getProperty("setwise.backend.testClasspath"), "ir.hfathi.setwise.backend.BackendEntrypoint",
+    ).apply {
+        environment().keys.removeAll { it.startsWith("SETWISE_BACKEND_") }
+        environment()["SETWISE_BACKEND_HOST"] = "127.0.0.1"
+        environment()["SETWISE_BACKEND_PORT"] = port.toString()
+        redirectErrorStream(true)
+        redirectOutput(output.toFile())
+    }.start()
+
     companion object {
         private const val SENTINEL = "synthetic-credential-must-not-be-logged"
         private const val SERVER_START_TIMEOUT_MILLIS = 30_000L
@@ -156,7 +202,9 @@ class BackendLifecycleTest {
             }
             val output = System.getProperty("setwise.backend.childJacocoOutput")
                 ?: error("JaCoCo child output was not configured")
-            return agent.replace(Regex("destfile=[^,]+"), "destfile=$output")
+            return agent
+                .replace(Regex("destfile=[^,]+"), "destfile=$output")
+                .replace("append=false", "append=true")
         }
     }
 }

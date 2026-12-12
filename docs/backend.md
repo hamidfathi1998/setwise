@@ -53,10 +53,11 @@ SETWISE_BACKEND_HOST=127.0.0.1 SETWISE_BACKEND_PORT=8080 \
   backend/build/install/backend/bin/backend
 ```
 
-The distribution needs a Java 21 runtime (`JAVA_HOME` may select it). Ctrl+C/SIGTERM
-uses Ktor's shutdown hook. Use environment variables for secrets rather than
-command-line values. PostgreSQL, migrations, authentication, logging and staging
-configuration remain outside SW-018.
+The distribution needs a Java 21 runtime (`JAVA_HOME` may select it). The standalone
+entrypoint starts Ktor on a dedicated server thread; startup failures still exit the
+process unsuccessfully. Ctrl+C/SIGTERM uses Ktor's shutdown hook to stop the listener.
+Use environment variables for secrets rather than command-line values. PostgreSQL,
+migrations, authentication, logging and staging configuration remain outside SW-018.
 
 ## Behavior checks
 
@@ -88,17 +89,17 @@ test/coverage artifacts alongside the existing client jobs. See the
 [CI guide](ci.md) and [testing policy](testing-strategy.md). A build or local listener
 is not deployment, installed-client smoke or release readiness.
 
-## Local verification: 2026-12-09 (SW-018)
+## Local verification: 2026-12-12 (SW-018)
 
 Validated on macOS arm64 with Azul Java **21.0.11**, Gradle **9.9.3** and Chrome
 **158.0.8127.108**, starting from the SW-017 merge `f8b508f`. Reports describe this
 task's source inputs; they are not reruns of the historical feasibility evidence.
 
-- The backend test and report command passed **17 tests**, zero failures/errors/skips.
+- The backend test and report command passed **19 tests**, zero failures/errors/skips.
   The standalone distribution command is run separately below because Gradle
   mutations are not run concurrently.
 - JaCoCo reports **0 missed lines/instructions/branches** for the exercised
-  first-party backend classes: 63/63 lines and 46/46 branches. Child JVM execution
+  first-party backend classes: 66/66 lines and 46/46 branches. Child JVM execution
   data for the standalone entrypoint is merged into the report; no source exclusion
   is used. The complete backend-wide coverage gate remains SW-024 work.
 - The health suite verifies exact `live`/`ready` status bodies and codes across
