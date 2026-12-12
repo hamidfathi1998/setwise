@@ -59,8 +59,10 @@ boundaries and remaining release blockers. Its
 assumption with explicit ranges; development can continue while release stays blocked.
 
 The [Ktor/JVM backend skeleton](docs/backend.md) now has an independent entry point,
-external host/port configuration and isolated domain/contract Gradle boundaries.
-It has no API endpoints, database or authentication yet.
+external host/port configuration, health endpoints and isolated domain/contract
+Gradle boundaries. The [local PostgreSQL stack](docs/postgres.md) adds private
+networking, persistent storage, restricted roles and versioned Flyway migrations.
+The backend has no database connection, business API or authentication yet.
 
 ## Why this stack?
 
@@ -122,8 +124,8 @@ data deterministic and never hide failures behind broad exclusions or empty asse
 *Workflow overview, not a completed test run. Android device tests use an emulator;
 iOS tests use Apple's Simulator, not physical phones.*
 
-The [CI workflow](.github/workflows/ci.yml) defines Backend JVM, Android host/device,
-Desktop JVM, JS/Wasm browser and iOS simulator checks. Failures appear in **PR Checks / Actions**,
+The [CI workflow](.github/workflows/ci.yml) defines PostgreSQL migrations, Backend JVM,
+Android host/device, Desktop JVM, JS/Wasm browser and iOS simulator checks. Failures appear in **PR Checks / Actions**,
 with failing test names, summaries and downloadable reports retained for 14 days.
 Missing reports or silently skipped tests do not count as a pass. I don't open an
 Issue automatically for every red build; reproducible bugs and recurring CI problems
