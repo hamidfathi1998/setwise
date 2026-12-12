@@ -96,6 +96,8 @@ Lacking a runner is a limitation to report, not a passed test. Never label a bui
 APK/JAR, a compiled iOS library or a Web bundle as an installed-app smoke test.
 The [backend guide](docs/backend.md) explains its required external configuration,
 standalone distribution and bounded lifecycle/failure tests.
+The [PostgreSQL guide](docs/postgres.md) covers Docker Compose, private credential
+files and the isolated migration/permissions smoke suite required by CI.
 
 ## Where failures belong
 

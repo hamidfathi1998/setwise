@@ -1,0 +1,93 @@
+name: setwise-dev
+
+services:
+  postgres:
+    image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    entrypoint: ["/bin/sh", "/setwise/postgres-entrypoint.sh"]
+    command:
+      - postgres
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+      - -c
+      - log_min_messages=fatal
+    environment:
+      POSTGRES_DB: setwise_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/setwise-passwords/admin
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=peer --encoding=UTF8 --locale=C.UTF-8
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./postgres-entrypoint.sh:/setwise/postgres-entrypoint.sh:ro
+      - ./init-roles.sh:/docker-entrypoint-initdb.d/10-setwise-roles.sh:ro
+    secrets:
+      - admin_password
+      - migrator_password
+      - runtime_password
+    networks: [database]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+      - /run/setwise-passwords
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "setwise_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    stop_grace_period: 30s
+
+  migrate:
+    image: flyway/flyway:13.14.0@sha256:28aa7627cfdef45afd8a49d69db01f119a70b88feed109bf0a43ce44f3cbb213
+    profiles: [tools]
+    entrypoint: ["/bin/sh", "/setwise/flyway-entrypoint.sh"]
+    command: [migrate]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/setwise_dev?connectTimeout=5&socketTimeout=15
+      FLYWAY_USER: setwise_migrator
+      FLYWAY_DEFAULT_SCHEMA: setwise_migrations
+      FLYWAY_SCHEMAS: setwise_migrations,setwise
+      FLYWAY_CREATE_SCHEMAS: "false"
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_BASELINE_ON_MIGRATE: "false"
+      FLYWAY_VALIDATE_ON_MIGRATE: "true"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_CONNECT_RETRIES: "0"
+      FLYWAY_LOGGERS: console
+    volumes:
+      - ./flyway-entrypoint.sh:/setwise/flyway-entrypoint.sh:ro
+      - ./migrations:/flyway/sql:ro
+    secrets: [migrator_password]
+    networks: [database]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  data:
+
+secrets:
+  admin_password:
+    file: ${SETWISE_POSTGRES_ADMIN_PASSWORD_FILE:?Set the path to the private admin password file}
+  migrator_password:
+    file: ${SETWISE_POSTGRES_MIGRATOR_PASSWORD_FILE:?Set the path to the private migrator password file}
+  runtime_password:
+    file: ${SETWISE_POSTGRES_RUNTIME_PASSWORD_FILE:?Set the path to the private runtime password file}

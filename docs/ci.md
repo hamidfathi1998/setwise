@@ -12,6 +12,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Job | Actual scope |
 | --- | --- |
 | Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
+| PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup/shutdown and missing-configuration tests, `:backend:jacocoTestReport` and `:backend:installDist` on Ubuntu; no database or deployment. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
@@ -67,6 +68,14 @@ through the same report reader, builds the standalone JVM distribution and uploa
 JUnit/HTML plus JaCoCo reports. Its report covers the current first-party Ktor module
 without exclusions; a backend-wide coverage gate remains SW-024 work.
 
+The [PostgreSQL stack](postgres.md) has its own required job on Ubuntu. It uses
+Docker/Compose already available on that runner, generates private ephemeral
+credentials, and tests a random disposable project without a published database
+port. Setup, test and cleanup failures remain failures; the shared reader requires
+the safe JUnit report. Only case names/status are uploaded, never raw database or
+migration logs. This is infrastructure smoke, separate from SW-020's backend
+integration fixtures and from executable product coverage.
+
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before
 reports existed, the job still fails and its Actions log explains the error; an
@@ -115,7 +124,7 @@ does not enforce the merge policy.
 - Standard runners can consume billable minutes for private repositories. Review
   the account's budget before running them; this change does not dispatch a run.
 - Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
-  database integration and complete product coverage gates are separate work. Add them
+  backend database integration and complete product coverage gates are separate work. Add them
   to this gate as their implementation and runners become available; do not claim
   unimplemented UI or database tests already run.
 
