@@ -63,6 +63,8 @@ external host/port configuration, health endpoints and isolated domain/contract
 Gradle boundaries. The [local PostgreSQL stack](docs/postgres.md) adds private
 networking, persistent storage, restricted roles and versioned Flyway migrations.
 The backend has no database connection, business API or authentication yet.
+Its [integration fixtures](docs/backend-integration-tests.md) exercise disposable
+PostgreSQL databases with deterministic time/IDs and rollback/parallel isolation.
 
 ## Why this stack?
 

@@ -161,3 +161,6 @@ stay with SW-019 and later cards. No existing dependency version is upgraded.
 SW-019 adds an independent [local PostgreSQL/Flyway stack](postgres.md) and its
 required Compose smoke job. The Ktor module still has no database connection or
 production schema; these health checks do not claim a live PostgreSQL dependency.
+SW-020 adds test-only [PostgreSQL integration fixtures](backend-integration-tests.md)
+with deterministic inputs, transaction rollback, concurrent isolation and a required
+`:backend:integrationTest` task; production runtime dependencies remain unchanged.

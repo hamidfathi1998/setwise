@@ -13,7 +13,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | --- | --- |
 | Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
-| Backend JVM | Real CIO startup/shutdown and missing-configuration tests, `:backend:jacocoTestReport` and `:backend:installDist` on Ubuntu; no database or deployment. |
+| Backend JVM | Real CIO startup/shutdown/configuration tests, JaCoCo and standalone distribution; `:backend:integrationTest` with isolated Testcontainers PostgreSQL, rollback, parallel cleanup and deterministic inputs on Ubuntu. No deployed backend/database. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
 | Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
@@ -76,6 +76,14 @@ the safe JUnit report. Only case names/status are uploaded, never raw database o
 migration logs. This is infrastructure smoke, separate from SW-020's backend
 integration fixtures and from executable product coverage.
 
+SW-020's [backend integration fixtures](backend-integration-tests.md) run in the
+existing **Backend JVM** job after its unit/build command, with fresh disposable
+Testcontainers PostgreSQL instances and no personal/production database URL. The
+integration task forces actual execution, runs under Persian JVM locale/Tehran
+timezone, and exercises independent/parallel data, transactional failure/recovery,
+cleanup and deterministic time/IDs. JUnit/HTML groups remain separate; both unit
+and integration reports are required and uploaded. Missing Docker fails explicitly.
+
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
 when present, including after test failures. If setup or compilation failed before
 reports existed, the job still fails and its Actions log explains the error; an
@@ -124,7 +132,7 @@ does not enforce the merge policy.
 - Standard runners can consume billable minutes for private repositories. Review
   the account's budget before running them; this change does not dispatch a run.
 - Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
-  backend database integration and complete product coverage gates are separate work. Add them
+  production database adapters and complete product coverage gates are separate work. Add them
   to this gate as their implementation and runners become available; do not claim
   unimplemented UI or database tests already run.
 

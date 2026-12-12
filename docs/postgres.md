@@ -7,7 +7,8 @@ internal database network, with **no published host port**. Pull images before
 starting the stack; containers on that network do not need Internet access.
 
 This is a migration bootstrap, independent of the Ktor process. The backend does
-not yet connect to PostgreSQL; backend integration fixtures belong to SW-020. No
+not yet connect to PostgreSQL; [backend integration fixtures](backend-integration-tests.md)
+belong to SW-020 and create separate disposable databases. No
 user, workout or authentication tables are invented by this task.
 
 ## Private local configuration
