@@ -12,6 +12,13 @@ application {
     mainClass.set("ir.hfathi.setwise.backend.BackendEntrypoint")
 }
 
+val integrationTestSourceSet = sourceSets.create("integrationTest") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations[integrationTestSourceSet.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[integrationTestSourceSet.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
 dependencies {
     implementation(project(":backend:domain"))
     implementation(project(":backend:contract"))
@@ -22,6 +29,35 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutinesCore)
     testImplementation(libs.kotlinx.coroutinesTest)
+
+    add(integrationTestSourceSet.implementationConfigurationName, libs.testcontainers.postgresql)
+    add(integrationTestSourceSet.implementationConfigurationName, libs.postgresql)
+    add(integrationTestSourceSet.implementationConfigurationName, libs.flyway.core)
+    add(integrationTestSourceSet.implementationConfigurationName, libs.flyway.postgresql)
+}
+
+// Reuse the actual development bootstrap/migrations, without copying local .env files.
+tasks.named<ProcessResources>(integrationTestSourceSet.processResourcesTaskName) {
+    from(rootProject.layout.projectDirectory.dir("infra/postgres")) {
+        include("*.sh", "migrations/*.sql")
+        into("postgres")
+    }
+}
+
+val integrationTest = tasks.register<Test>("integrationTest") {
+    description = "Run isolated PostgreSQL/Testcontainers integration fixtures (requires Docker)."
+    group = "verification"
+    testClassesDirs = integrationTestSourceSet.output.classesDirs
+    classpath = integrationTestSourceSet.runtimeClasspath
+    shouldRunAfter(tasks.test)
+    // Verify canonical values against an intentionally non-English JVM environment.
+    systemProperty("user.language", "fa")
+    systemProperty("user.country", "IR")
+    systemProperty("user.timezone", "Asia/Tehran")
+}
+
+tasks.check {
+    dependsOn(integrationTest)
 }
 
 jacoco {

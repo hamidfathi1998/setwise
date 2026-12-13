@@ -94,11 +94,15 @@ jobs:
         run: |
           ./gradlew :backend:test :backend:jacocoTestReport :backend:installDist \
             --continue --no-build-cache --max-workers=2 --stacktrace
+      - name: Run isolated PostgreSQL integration tests
+        run: |
+          ./gradlew :backend:integrationTest \
+            --no-build-cache --rerun-tasks --max-workers=2 --stacktrace
       - name: Summarize backend test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'Backend JVM' \
-            backend/build/test-results/test
+            backend/build/test-results/test backend/build/test-results/integrationTest
       - name: Save backend test and coverage reports even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -106,7 +110,9 @@ jobs:
           name: backend-jvm-reports
           path: |
             backend/build/test-results/test/
+            backend/build/test-results/integrationTest/
             backend/build/reports/tests/test/
+            backend/build/reports/tests/integrationTest/
             backend/build/reports/jacoco/test/
           if-no-files-found: ignore
           retention-days: 14

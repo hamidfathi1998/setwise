@@ -98,6 +98,9 @@ The [backend guide](docs/backend.md) explains its required external configuratio
 standalone distribution and bounded lifecycle/failure tests.
 The [PostgreSQL guide](docs/postgres.md) covers Docker Compose, private credential
 files and the isolated migration/permissions smoke suite required by CI.
+The [backend integration guide](docs/backend-integration-tests.md) explains
+`:backend:integrationTest`, which requires Docker and creates a fresh disposable
+database for each fixture. `:backend:check` includes those integration tests.
 
 ## Where failures belong
 
