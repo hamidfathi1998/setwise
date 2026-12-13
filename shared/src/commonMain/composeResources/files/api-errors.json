@@ -23,6 +23,10 @@
   },
   "paths": {
     "body": {"en": "Submitted data", "fa": "اطلاعات ارسالی"},
+    "body.prescriptionId": {"en": "Prescribed set", "fa": "ست تعیین‌شده"},
+    "body.performedReps": {"en": "Repetitions performed", "fa": "تعداد تکرار انجام‌شده"},
+    "body.performedWeightKg": {"en": "Weight used (kg)", "fa": "وزنهٔ استفاده‌شده (کیلوگرم)"},
+    "body.recordedAt": {"en": "Time recorded", "fa": "زمان ثبت"},
     "query.limit": {"en": "Items per page", "fa": "تعداد موارد در هر صفحه"},
     "query.cursor": {"en": "Page", "fa": "صفحه"}
   }

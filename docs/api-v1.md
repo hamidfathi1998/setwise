@@ -5,6 +5,8 @@ malformed path cannot echo a private URI in Ktor's default error text. It applie
 to `/api/v1` and its descendants. Health endpoints retain their own status bodies.
 The standalone application currently has no business routes. The tests attach
 temporary handlers to the same boundary and make real HTTP requests over loopback.
+SW-022 carries these conventions into the [OpenAPI document](openapi/v1.json)
+and defines [versioning and workout payloads](openapi/README.md).
 
 ## Responses
 
@@ -60,8 +62,8 @@ maps `errors[code]`, `fields[code]` and `paths[path]` directly to `en` and `fa`.
 Clients select the current language locally and resolve unknown errors through
 `fallback` (`INTERNAL_ERROR`, the glossary's `errors.unexpected`). Ignore unknown
 field paths and use the general message for unknown reasons. Never display raw
-keys or backend prose. The current field vocabulary covers `body`, `query.limit`
-and `query.cursor`, with `REQUIRED`, `INVALID_VALUE` and `OUT_OF_RANGE`. Extend
+keys or backend prose. Field paths cover `body`, `query.limit`, `query.cursor`
+and the four [set request fields](openapi/README.md#recording-a-set). Extend
 these allowlists and both translations together when introducing new inputs.
 See the [localization contract](design/localization.md) and [R1-13](product-v1.md#r1-13--english-and-persian).
 
@@ -115,7 +117,7 @@ both `:backend` and `:backend:contract` production sources, including child JVM
 execution for the standalone entry point. The separate [database suite](backend-integration-tests.md)
 requires a working Docker engine.
 
-### Local verification on 2026-12-13
+### SW-021 local verification on 2026-12-13
 
 On macOS arm64 with Azul Java 21, the commands above passed **28 backend tests**
 and **105 Python checks**. The JaCoCo XML source paths matched all eight production

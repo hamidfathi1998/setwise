@@ -21,6 +21,10 @@ enum class ApiErrorCode(val status: Int) {
 /** Extend this allowlist with the owning endpoint's schema. Never copy a submitted key. */
 enum class FieldPath(val wire: String) {
     BODY("body"),
+    PRESCRIPTION_ID("body.prescriptionId"),
+    PERFORMED_REPS("body.performedReps"),
+    PERFORMED_WEIGHT_KG("body.performedWeightKg"),
+    RECORDED_AT("body.recordedAt"),
     LIMIT("query.limit"),
     CURSOR("query.cursor"),
 }
@@ -30,3 +34,6 @@ enum class FieldCode { REQUIRED, INVALID_VALUE, OUT_OF_RANGE }
 data class FieldError(val path: FieldPath, val code: FieldCode)
 
 class ApiFailure(val code: ApiErrorCode, vararg val fields: FieldError) : RuntimeException(code.name)
+
+fun invalidField(path: FieldPath, code: FieldCode = FieldCode.INVALID_VALUE) =
+    ApiFailure(ApiErrorCode.VALIDATION_FAILED, FieldError(path, code))

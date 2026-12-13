@@ -11,7 +11,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 
 | Job | Actual scope |
 | --- | --- |
-| Workflow and reporting checks | Change whitespace, tracked ignored files, unit tests for the report reader, and pinned actionlint validation. |
+| Workflow and reporting checks | Change whitespace, tracked ignored files, report-reader and documentation tests, [OpenAPI compatibility](openapi/README.md#verification) and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup/shutdown/configuration tests, JaCoCo and standalone distribution; `:backend:integrationTest` with isolated Testcontainers PostgreSQL, rollback, parallel cleanup and deterministic inputs on Ubuntu. No deployed backend/database. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |

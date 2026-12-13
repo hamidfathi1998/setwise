@@ -8,11 +8,10 @@ boundaries, without a UI dependency or microservices.
 | --- | --- | --- |
 | `:backend` | Composition, Ktor module, environment configuration, health routes, v1 HTTP handling and executable distribution | Depends on domain, contract and Ktor. Maps future transport values to domain explicitly |
 | `:backend:domain` | Future canonical business values and rules | Kotlin/JVM only; no transport, persistence, contract, UI, locale or theme dependency |
-| `:backend:contract` | [API errors and pagination](api-v1.md) | Pure Kotlin/JVM, independent of domain implementation, UI and Ktor |
+| `:backend:contract` | [API errors and pagination](api-v1.md) and [workout DTOs](openapi/README.md) | Pure Kotlin/JVM, independent of domain implementation, UI and Ktor |
 
-The two libraries deliberately contain no invented business classes. Existing
-clients do not depend on them. Locale, direction, translated copy and theme belong
-to client presentation; future business values remain canonical under the
+Existing clients do not depend on either library. The client controls locale,
+direction, translation selection and theme. Business values stay canonical under the
 [domain contract](domain-model.md). A shared multiplatform wire API is a later
 contract decision, not a new dependency on the current UI module.
 
@@ -155,7 +154,7 @@ client UI, packaged playback, deployment or staging smoke is claimed here.
 ## Scope boundary
 
 The standalone server still requires only the host and port settings. Business
-DTOs, authentication, structured logging and deployment remain later work.
+routes, authentication, structured logging and deployment remain later work.
 
 SW-019 adds an independent [local PostgreSQL/Flyway stack](postgres.md) and its
 required Compose smoke job. The Ktor module still has no database connection or
@@ -166,4 +165,6 @@ with deterministic inputs, transaction rollback, concurrent isolation and a requ
 SW-021 adds the [v1 error and page contracts](api-v1.md), Ktor content negotiation
 and JSON conversion. The standalone server responds to unknown `/api/v1` paths
 with a machine-readable error. The list and validation endpoints used to exercise
-the contract run only in the test server.
+the contract run only in the test server. SW-022 adds the [OpenAPI document](openapi/v1.json)
+and JSON adapters. The backend tests use the document as a test resource and
+attach a temporary `PUT` route to exercise the set contract over HTTP.

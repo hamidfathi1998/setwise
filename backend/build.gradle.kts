@@ -40,6 +40,7 @@ dependencies {
 
 tasks.processTestResources {
     from(rootProject.file("shared/src/commonMain/composeResources/files/api-errors.json"))
+    from(rootProject.file("docs/openapi/v1.json")) { into("openapi") }
 }
 
 // Reuse the actual development bootstrap/migrations, without copying local .env files.

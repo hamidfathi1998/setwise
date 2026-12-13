@@ -11,12 +11,14 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import ir.hfathi.setwise.contract.ApiErrorCode
 import ir.hfathi.setwise.contract.ApiFailure
 import ir.hfathi.setwise.contract.FieldCode
 import ir.hfathi.setwise.contract.FieldError
 import ir.hfathi.setwise.contract.FieldPath
+import ir.hfathi.setwise.contract.SetLogDto
 import java.net.Socket
 import java.net.URI
 import java.net.http.HttpClient
@@ -39,6 +41,37 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ApiV1Test {
+    @Test(timeout = 30_000)
+    fun setContractPreservesWireValuesAcrossPresentationHintsAndRejectsUnknownFields() = withApi {
+        val path = "/sessions/session-a/sets/0012"
+        val body = openApiExample("RecordSet")
+        val expected = openApiExample("SetLog")
+        for (language in listOf("en", "fa-IR", "de")) {
+            for (theme in listOf("light", "dark", "system")) {
+                val response = send(path, language, body.toString(), theme = theme, method = "PUT")
+                assertEquals(200, response.statusCode())
+                assertEquals(expected, Json.parseToJsonElement(response.body()))
+            }
+        }
+        val encoded = send("/sessions/A%2BB/sets/%DB%B0%DB%B1%2520", "fa", body.toString(), method = "PUT")
+        assertEquals(200, encoded.statusCode())
+        val log = Json.parseToJsonElement(encoded.body()).jsonObject
+        assertEquals(JsonPrimitive("A+B"), log["sessionId"])
+        assertEquals(JsonPrimitive("۰۱%20"), log["clientSetId"])
+        val extra = JsonObject(body + (PRIVATE to JsonPrimitive(true)))
+        errorResponse(send(path, body = extra.toString(), method = "PUT"), 422, "VALIDATION_FAILED",
+            """[{"path":"body","code":"INVALID_VALUE"}]""")
+        val missing = JsonObject(body - "performedReps")
+        errorResponse(send(path, "fa", missing.toString(), method = "PUT"), 422, "VALIDATION_FAILED",
+            """[{"path":"body.performedReps","code":"REQUIRED"}]""")
+        for ((key, value) in listOf("performedWeightKg" to "12.0001", "recordedAt" to "2026-01-01T12:01:00+03:30")) {
+            val invalid = JsonObject(body + (key to JsonPrimitive(value)))
+            errorResponse(send(path, body = invalid.toString(), method = "PUT"), 422, "VALIDATION_FAILED",
+                """[{"path":"body.$key","code":"INVALID_VALUE"}]""")
+        }
+        errorResponse(send(path, body = "{", method = "PUT"), 400, "MALFORMED_JSON")
+    }
+
     @Test(timeout = 30_000)
     fun errorBodiesContainOnlyStableCodesAllowedFieldsAndAnIndependentRequestId() = withApi {
         for (language in listOf("en", "fa-IR", "de-DE", "*", "invalid;q=oops")) {
@@ -142,6 +175,13 @@ class ApiV1Test {
     }
 
     private fun Route.fixtureRoutes() {
+        // Test the wire boundary without installing a workout route in the standalone app.
+        put("sessions/{id}/sets/{clientSetId}") {
+            val input = call.receive<JsonObject>().toRecordSetDto()
+            val session = requireNotNull(call.parameters["id"])
+            val set = requireNotNull(call.parameters["clientSetId"])
+            call.respond(SetLogDto(session, set, 1, input).toJson())
+        }
         get("fail") { throw IllegalStateException(PRIVATE, IllegalArgumentException(PRIVATE)) }
         get("missing") { throw NotFoundException(PRIVATE) }
         get("bad-request") { throw BadRequestException(PRIVATE) }
@@ -179,13 +219,15 @@ class ApiV1Test {
             language: String = "en",
             body: String? = null,
             media: String = "application/json",
+            theme: String = if (language == "en") "light" else "dark",
+            method: String = "POST",
         ): HttpResponse<String> {
             val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/v1$path"))
                 .timeout(Duration.ofSeconds(5))
                 .header("Accept-Language", language)
                 .header("X-Request-ID", PRIVATE)
-                .header("X-Theme", if (language == "en") "light" else "dark")
-            if (body != null) request.header("Content-Type", media).POST(HttpRequest.BodyPublishers.ofString(body))
+                .header("X-Theme", theme)
+            if (body != null) request.header("Content-Type", media).method(method, HttpRequest.BodyPublishers.ofString(body))
             val response = http.send(request.build(), HttpResponse.BodyHandlers.ofString())
             val id = response.headers().allValues("X-Request-ID").single()
             val uuid = UUID.fromString(id)
