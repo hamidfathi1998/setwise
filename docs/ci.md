@@ -25,6 +25,14 @@ the declared Java/Android toolchains. Gradle dependency caches are used, but tas
 output caching is disabled for these test/build invocations. Read-only PR caches
 cannot overwrite the main-branch cache.
 
+The [build setup](../.github/actions/setup-build/action.yml) installs Azul Java 21
+before Gradle starts. On GitHub Actions, [Gradle settings](../settings.gradle.kts)
+use that JDK without downloading the Foojay resolver plugin. Local builds still
+use the resolver. For both plugin and application dependencies, Gradle can check
+[Central's second HTTPS hostname](https://central.sonatype.org/faq/ssl/) when
+`repo.maven.apache.org` reports a missing module. The Plugin Portal redirects
+many Central requests back to the first host. Both Central hosts can still fail.
+
 Tests and report upload are separate steps. Gradle keeps its real failure exit
 status; there is no `continue-on-error`. `--continue` lets independent Gradle
 tasks finish so that one failed test doesn't hide every other report.
@@ -85,9 +93,11 @@ cleanup and deterministic time/IDs. JUnit/HTML groups remain separate; both unit
 and integration reports are required and uploaded. Missing Docker fails explicitly.
 
 JUnit XML and HTML reports are uploaded with `always()` and retained for **14 days**
-when present, including after test failures. If setup or compilation failed before
-reports existed, the job still fails and its Actions log explains the error; an
-upload step does not manufacture a report.
+when present, including after test failures. If several groups show `Missing JUnit
+reports`, open the first failed step above the summary. A dependency resolution
+or compilation failure can stop Gradle before any test tasks run. In the backend
+job this also skips the subsequent PostgreSQL test command. All expected report
+groups must pass on the next run.
 
 For a failed PR, open **Checks -> failing job -> Details**. Read the named test or
 build failure, then download that run's report artifact from Actions if needed.

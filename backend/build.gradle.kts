@@ -24,6 +24,8 @@ dependencies {
     implementation(project(":backend:contract"))
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.json)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
@@ -34,6 +36,10 @@ dependencies {
     add(integrationTestSourceSet.implementationConfigurationName, libs.postgresql)
     add(integrationTestSourceSet.implementationConfigurationName, libs.flyway.core)
     add(integrationTestSourceSet.implementationConfigurationName, libs.flyway.postgresql)
+}
+
+tasks.processTestResources {
+    from(rootProject.file("shared/src/commonMain/composeResources/files/api-errors.json"))
 }
 
 // Reuse the actual development bootstrap/migrations, without copying local .env files.
@@ -79,6 +85,7 @@ tasks.named<Test>("test") {
 
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
+    sourceSets(project(":backend:contract").extensions.getByType<SourceSetContainer>()["main"])
     executionData(backendChildCoverage)
     reports {
         xml.required.set(true)

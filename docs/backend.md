@@ -1,4 +1,4 @@
-# Modular Ktor/JVM backend (SW-017/SW-018)
+# Modular Ktor/JVM backend
 
 The backend is a standalone JVM application using the existing Ktor **3.6.2**,
 Kotlin **2.4.21** and Java **21** toolchain. It is one process with explicit Gradle
@@ -6,9 +6,9 @@ boundaries, without a UI dependency or microservices.
 
 | Gradle project | Responsibility | Dependencies and boundary |
 | --- | --- | --- |
-| `:backend` | Composition, Ktor module, environment configuration, health routes and executable distribution | Depends on domain, contract and Ktor; maps future transport values to domain explicitly |
+| `:backend` | Composition, Ktor module, environment configuration, health routes, v1 HTTP handling and executable distribution | Depends on domain, contract and Ktor. Maps future transport values to domain explicitly |
 | `:backend:domain` | Future canonical business values and rules | Kotlin/JVM only; no transport, persistence, contract, UI, locale or theme dependency |
-| `:backend:contract` | Future wire values and API contracts | Kotlin/JVM only; independent of domain implementation and UI; no DTOs introduced yet |
+| `:backend:contract` | [API errors and pagination](api-v1.md) | Pure Kotlin/JVM, independent of domain implementation, UI and Ktor |
 
 The two libraries deliberately contain no invented business classes. Existing
 clients do not depend on them. Locale, direction, translated copy and theme belong
@@ -78,8 +78,8 @@ for a cold JVM and includes child output if startup fails.
 JaCoCo **0.8.14**, already pinned in the catalog, reports every handwritten backend
 production class without source exclusions. XML and HTML are under
 `backend/build/reports/jacoco/test/`; JUnit reports are under
-`backend/build/test-results/test/`. The domain and contract libraries contain no
-executable sources and therefore have no coverage percentage. Ktor's third-party
+`backend/build/test-results/test/`. The report includes the contract library's main
+sources. The domain library has no executable sources. Ktor's third-party
 entry point is outside the first-party denominator. Backend-wide gate controls and
 future source/integration inventories remain SW-024; client coverage blockers remain
 in the [feasibility checkpoint](feasibility-checkpoint.md).
@@ -154,9 +154,8 @@ client UI, packaged playback, deployment or staging smoke is claimed here.
 
 ## Scope boundary
 
-No PostgreSQL, migration, authentication, API DTOs, error/pagination policy,
-structured logging, container or staging configuration is implemented here. These
-stay with SW-019 and later cards. No existing dependency version is upgraded.
+The standalone server still requires only the host and port settings. Business
+DTOs, authentication, structured logging and deployment remain later work.
 
 SW-019 adds an independent [local PostgreSQL/Flyway stack](postgres.md) and its
 required Compose smoke job. The Ktor module still has no database connection or
@@ -164,3 +163,7 @@ production schema; these health checks do not claim a live PostgreSQL dependency
 SW-020 adds test-only [PostgreSQL integration fixtures](backend-integration-tests.md)
 with deterministic inputs, transaction rollback, concurrent isolation and a required
 `:backend:integrationTest` task; production runtime dependencies remain unchanged.
+SW-021 adds the [v1 error and page contracts](api-v1.md), Ktor content negotiation
+and JSON conversion. The standalone server responds to unknown `/api/v1` paths
+with a machine-readable error. The list and validation endpoints used to exercise
+the contract run only in the test server.

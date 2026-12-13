@@ -1,0 +1,29 @@
+{
+  "fallback": "INTERNAL_ERROR",
+  "errors": {
+    "INVALID_REQUEST": {"en": "The request is invalid.", "fa": "درخواست نامعتبر است."},
+    "MALFORMED_JSON": {"en": "The request could not be read.", "fa": "خواندن اطلاعات درخواست ممکن نبود."},
+    "INVALID_CURSOR": {"en": "This page is unavailable. Refresh the list.", "fa": "این صفحه در دسترس نیست. فهرست را تازه‌سازی کنید."},
+    "UNAUTHENTICATED": {"en": "Sign in again to continue.", "fa": "برای ادامه دوباره وارد شوید."},
+    "FORBIDDEN": {"en": "You do not have access to this action.", "fa": "اجازهٔ انجام این کار را ندارید."},
+    "NOT_FOUND": {"en": "The requested item is unavailable.", "fa": "مورد درخواستی در دسترس نیست."},
+    "METHOD_NOT_ALLOWED": {"en": "This action is unavailable.", "fa": "این کار در دسترس نیست."},
+    "REVISION_CONFLICT": {"en": "This item changed. Review the latest version before trying again.", "fa": "این مورد تغییر کرده است. پیش از تلاش دوباره، آخرین نسخه را بررسی کنید."},
+    "PAYLOAD_TOO_LARGE": {"en": "The submitted data is too large.", "fa": "حجم اطلاعات ارسالی بیش از حد مجاز است."},
+    "UNSUPPORTED_MEDIA_TYPE": {"en": "This data format is unsupported.", "fa": "این قالب داده پشتیبانی نمی‌شود."},
+    "VALIDATION_FAILED": {"en": "Check the highlighted fields.", "fa": "قسمت‌های مشخص‌شده را بررسی کنید."},
+    "RATE_LIMITED": {"en": "Too many attempts. Try again later.", "fa": "تعداد تلاش‌ها بیش از حد مجاز است. بعداً دوباره تلاش کنید."},
+    "INTERNAL_ERROR": {"en": "Something went wrong. Your action is not confirmed.", "fa": "خطایی رخ داد. انجام کار شما تأیید نشده است."},
+    "SERVICE_UNAVAILABLE": {"en": "The service is temporarily unavailable.", "fa": "سرویس موقتاً در دسترس نیست."}
+  },
+  "fields": {
+    "REQUIRED": {"en": "This field is required.", "fa": "تکمیل این قسمت الزامی است."},
+    "INVALID_VALUE": {"en": "Enter a valid value.", "fa": "مقدار معتبری وارد کنید."},
+    "OUT_OF_RANGE": {"en": "The value is outside the allowed range.", "fa": "مقدار واردشده خارج از بازهٔ مجاز است."}
+  },
+  "paths": {
+    "body": {"en": "Submitted data", "fa": "اطلاعات ارسالی"},
+    "query.limit": {"en": "Items per page", "fa": "تعداد موارد در هر صفحه"},
+    "query.cursor": {"en": "Page", "fa": "صفحه"}
+  }
+}
