@@ -14,6 +14,7 @@ internal fun Application.module(configuration: ServerConfiguration, dependencies
     val readiness = Readiness(dependencies, configuration.readinessTimeoutMillis)
     monitor.subscribe(ApplicationStarted) { readiness.started() }
     monitor.subscribe(ApplicationStopping) { readiness.stopping() }
+    installApiV1()
     routing {
         get("/health/live") {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")

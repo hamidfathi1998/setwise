@@ -1,0 +1,211 @@
+package ir.hfathi.setwise.backend
+
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.NotFoundException
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+import ir.hfathi.setwise.contract.ApiErrorCode
+import ir.hfathi.setwise.contract.ApiFailure
+import ir.hfathi.setwise.contract.FieldCode
+import ir.hfathi.setwise.contract.FieldError
+import ir.hfathi.setwise.contract.FieldPath
+import java.net.Socket
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ApiV1Test {
+    @Test(timeout = 30_000)
+    fun errorBodiesContainOnlyStableCodesAllowedFieldsAndAnIndependentRequestId() = withApi {
+        for (language in listOf("en", "fa-IR", "de-DE", "*", "invalid;q=oops")) {
+            errorResponse(send("/fail", language), 500, "INTERNAL_ERROR")
+            errorResponse(send("/missing", language), 404, "NOT_FOUND")
+            errorResponse(send("/$PRIVATE/unknown", language), 404, "NOT_FOUND")
+            errorResponse(send("/validate", language, """{"$PRIVATE":"داده"}"""), 422, "VALIDATION_FAILED",
+                """[{"path":"body","code":"REQUIRED"}]""")
+            errorResponse(send("/validate", language, """{"input":"$PRIVATE"""), 400, "MALFORMED_JSON")
+        }
+        errorResponse(send(""), 404, "NOT_FOUND")
+        errorResponse(send("/"), 404, "NOT_FOUND")
+        errorResponse(send("/bad-request"), 400, "INVALID_REQUEST")
+        errorResponse(send("/validate"), 405, "METHOD_NOT_ALLOWED")
+        errorResponse(send("/validate", body = ""), 400, "MALFORMED_JSON")
+        errorResponse(send("/validate", body = "{unquoted:1}"), 400, "MALFORMED_JSON")
+        errorResponse(send("/validate", body = "{}", media = "text/plain"), 415, "UNSUPPORTED_MEDIA_TYPE")
+        errorResponse(send("/denied"), 403, "FORBIDDEN")
+        errorResponse(send("/failure-status"), 500, "INTERNAL_ERROR")
+        val success = send("/validate", body = """{"input":"تمرین"}""")
+        assertEquals(200, success.statusCode())
+        assertEquals("ok", success.body())
+    }
+
+    @Test(timeout = 30_000)
+    fun pagingPreservesOrderAndRestrictsContinuationToTheSameScope() = withApi {
+        val first = send("/pages?limit=2")
+        assertEquals(200, first.statusCode())
+        val token = Json.parseToJsonElement(first.body()).jsonObject.getValue("nextCursor").jsonPrimitive.content
+        assertEquals("""{"items":["یک","two"],"nextCursor":"$token"}""", first.body())
+        val after = send("/pages?limit=2&cursor=$token", "fa")
+        assertEquals(200, after.statusCode())
+        assertEquals("""{"items":["سه"],"nextCursor":null}""", after.body())
+        for (path in listOf(
+            "/other?cursor=$token", "/pages?cursor=$PRIVATE", "/pages?cursor=", "/pages?cursor",
+            "/pages?cursor=$token&cursor=$token", "/pages?cursor=v1.${UUID.randomUUID()}",
+        )) {
+            errorResponse(send(path), 400, "INVALID_CURSOR", """[{"path":"query.cursor","code":"INVALID_VALUE"}]""")
+        }
+        errorResponse(send("/pages?limit=101"), 422, "VALIDATION_FAILED",
+            """[{"path":"query.limit","code":"OUT_OF_RANGE"}]""")
+        errorResponse(send("/pages?limit=1&limit=2"), 422, "VALIDATION_FAILED",
+            """[{"path":"query.limit","code":"INVALID_VALUE"}]""")
+    }
+
+    @Test(timeout = 30_000)
+    fun completedResponsesAreNotRewrittenAndCancellationNeverDisclosesItsMessage() = withApi {
+        val completed = send("/completed")
+        assertEquals(200, completed.statusCode())
+        assertEquals("ok", completed.body())
+        errorResponse(send("/cancelled"), 500, "INTERNAL_ERROR")
+    }
+
+    @Test(timeout = 30_000)
+    fun malformedPathBeforeRoutingNeverReflectsTheRequestTarget() = withApi {
+        // java.net.URI rejects this input before it reaches Ktor.
+        fun malformed(target: String) = Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 5_000
+            val request = "GET $target?value=$PRIVATE HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+            socket.getOutputStream().write(request.toByteArray())
+            socket.getInputStream().bufferedReader().readText()
+        }
+        val response = malformed("/api/v1/%XX")
+        assertTrue(response.startsWith("HTTP/1.1 400"))
+        assertFalse(response.contains(PRIVATE))
+        val header = response.lineSequence().single { it.startsWith("X-Request-ID:", ignoreCase = true) }
+        val id = UUID.fromString(header.substringAfter(':').trim())
+        assertEquals("""{"error":{"code":"INVALID_REQUEST","requestId":"$id","fields":[]}}""",
+            response.substringAfter("\r\n\r\n"))
+        val encoded = malformed("/%61pi/v1/%XX")
+        assertTrue(encoded.startsWith("HTTP/1.1 400"))
+        assertTrue(encoded.contains("\"code\":\"INVALID_REQUEST\""))
+        assertFalse(encoded.contains(PRIVATE))
+        val outside = malformed("/api/%XX")
+        assertTrue(outside.startsWith("HTTP/1.1 400"))
+        assertFalse(outside.contains(PRIVATE))
+        assertFalse(outside.contains("X-Request-ID", ignoreCase = true))
+        val unrelated = http.send(HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/v10"))
+            .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString())
+        assertEquals(404, unrelated.statusCode())
+        assertFalse(unrelated.headers().firstValue("X-Request-ID").isPresent)
+        assertTrue(unrelated.body().isEmpty())
+        val failed = http.send(HttpRequest.newBuilder(URI("http://127.0.0.1:$port/outside"))
+            .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString())
+        assertEquals(500, failed.statusCode())
+        assertTrue(failed.body().isEmpty())
+    }
+
+    private fun withApi(test: Client.() -> Unit) = runBlocking {
+        val server = embeddedServer(CIO, host = "127.0.0.1", port = 0) {
+            installApiV1().fixtureRoutes()
+            routing { get("/outside") { throw IllegalStateException(PRIVATE) } }
+        }
+        try {
+            server.start(wait = false)
+            val port = withTimeout(10_000) { server.engine.resolvedConnectors().single().port }
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().use { Client(it, port).test() }
+        } finally {
+            server.stop(0, 5_000)
+        }
+    }
+
+    private fun Route.fixtureRoutes() {
+        get("fail") { throw IllegalStateException(PRIVATE, IllegalArgumentException(PRIVATE)) }
+        get("missing") { throw NotFoundException(PRIVATE) }
+        get("bad-request") { throw BadRequestException(PRIVATE) }
+        get("cancelled") { throw CancellationException(PRIVATE) }
+        get("completed") {
+            call.respondText("ok")
+            throw IllegalStateException(PRIVATE)
+        }
+        get("denied") { call.respondText(PRIVATE, status = HttpStatusCode.Forbidden) }
+        get("failure-status") { call.respond(HttpStatusCode.BadGateway, PRIVATE) }
+        post("validate") {
+            val body = call.receive<JsonObject>()
+            if ("input" !in body) {
+                throw ApiFailure(ApiErrorCode.VALIDATION_FAILED, FieldError(FieldPath.BODY, FieldCode.REQUIRED))
+            }
+            call.respondText("ok")
+        }
+        for (scope in listOf("pages", "other")) {
+            val positions = ConcurrentHashMap<UUID, String>()
+            val rows = listOf("یک", "two", "سه")
+            get(scope) {
+                val request = call.pageRequest(positions::get)
+                val start = request.after?.let { rows.indexOf(it) + 1 } ?: 0
+                val page = request.page(rows.drop(start).take(request.limit + 1)) { id, row -> positions[id] = row }
+                call.respond(page.toJson(::JsonPrimitive))
+            }
+        }
+    }
+
+    private class Client(val http: HttpClient, val port: Int) {
+        private val ids = mutableSetOf<UUID>()
+
+        fun send(
+            path: String,
+            language: String = "en",
+            body: String? = null,
+            media: String = "application/json",
+        ): HttpResponse<String> {
+            val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/v1$path"))
+                .timeout(Duration.ofSeconds(5))
+                .header("Accept-Language", language)
+                .header("X-Request-ID", PRIVATE)
+                .header("X-Theme", if (language == "en") "light" else "dark")
+            if (body != null) request.header("Content-Type", media).POST(HttpRequest.BodyPublishers.ofString(body))
+            val response = http.send(request.build(), HttpResponse.BodyHandlers.ofString())
+            val id = response.headers().allValues("X-Request-ID").single()
+            val uuid = UUID.fromString(id)
+            assertEquals(4, uuid.version())
+            assertTrue(ids.add(uuid))
+            assertFalse(response.headers().map().toString().contains(PRIVATE))
+            assertFalse(response.body().contains(PRIVATE))
+            return response
+        }
+
+        fun errorResponse(response: HttpResponse<String>, status: Int, code: String, fields: String = "[]") {
+            assertEquals(status, response.statusCode())
+            assertEquals("application/json", response.headers().allValues("Content-Type").single())
+            assertEquals("no-store", response.headers().allValues("Cache-Control").single())
+            val id = response.headers().allValues("X-Request-ID").single()
+            assertEquals("""{"error":{"code":"$code","requestId":"$id","fields":$fields}}""", response.body())
+        }
+    }
+
+    private companion object {
+        const val PRIVATE = "synthetic-private-value"
+    }
+}

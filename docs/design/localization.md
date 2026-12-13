@@ -157,9 +157,10 @@ not every animation frame. Font/network failures must leave controls usable.
 
 ## Errors, catalog and authored content
 
-The glossary's `errorMap` is a **proposed client mapping contract**, not implemented
-API codes. Reconcile it with the versioned API schema before implementation. Known
-server codes map to reviewed message keys; client transport failures are separate
+The glossary's `errorMap` proposes mappings for the full product. The current
+[v1 contract](../api-v1.md) has a [shared bilingual resource](../../shared/src/commonMain/composeResources/files/api-errors.json)
+for each implemented code, field reason and path. The backend suite checks this
+resource against the wire vocabulary. Client transport failures are separate
 from server denials. Unknown codes use `errors.unexpected` in the selected language,
 never raw `message`, stack trace or resource ID. Map allowlisted field paths to field
 labels. Bad credentials/invitations use non-enumerating copy; timeout is an unknown
