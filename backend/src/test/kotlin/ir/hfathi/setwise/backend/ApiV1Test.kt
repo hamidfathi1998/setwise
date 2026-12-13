@@ -1,5 +1,8 @@
 package ir.hfathi.setwise.backend
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
@@ -25,22 +28,135 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
+import org.slf4j.LoggerFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ApiV1Test {
+    @Test(timeout = 30_000)
+    fun responseLogsCorrelateWithoutRequestDataOrNestedExceptions() {
+        val responses = mutableMapOf<String, HttpResponse<String>>()
+        val payload = """{"input":{"phone":"+447700900427","otp":"۰۰۳۲۱۴","challenge":"binding-private",
+            "notes":"برنامهٔ شخصی","sets":[{"weight":"78.625","prescriptionId":"set-private"}]}}"""
+        val events = captureLogs {
+            withApi {
+                fun check(response: HttpResponse<String>, status: Int) {
+                    assertEquals(status, response.statusCode())
+                    responses[response.headers().allValues("X-Request-ID").single()] = response
+                }
+                for (language in listOf("en", "fa")) {
+                    for (theme in listOf("light", "dark", "system")) {
+                        check(send("/validate", language, payload, theme = theme), 200)
+                    }
+                }
+                check(send("/sessions/session-private/sets/set-private", body = openApiExample("RecordSet").toString(),
+                    method = "PUT"), 200)
+                check(send("/validate", body = payload.dropLast(2)), 400)
+                check(send("/validate", body = """{"$PRIVATE":$payload}"""), 422)
+                check(send("/pages?cursor=cursor-private"), 400)
+                check(send("/denied"), 403)
+                check(send("/invite-private?signature=url-private"), 404)
+                check(send("/failure-status"), 500)
+                check(send("/fail"), 500)
+                check(send("/completed"), 200)
+                check(send("/cancelled"), 500)
+            }
+        }
+        val rows = events.map { event ->
+            assertNull(event.throwableProxy)
+            assertTrue(event.mdcPropertyMap.isEmpty())
+            val row = Json.parseToJsonElement(event.formattedMessage).jsonObject
+            assertEquals(JsonPrimitive(event.level.toString()), row["level"])
+            Instant.parse(row.getValue("timestamp").jsonPrimitive.content)
+            assertTrue(row.getValue("durationMs").jsonPrimitive.content.toLong() >= 0)
+            row
+        }
+        val (sent, failures) = rows.partition { it["event"] == JsonPrimitive("http.response") }
+        assertResponseEvents(sent, responses)
+        assertExceptionalEvents(failures, sent)
+        val output = events.joinToString("\n") { it.formattedMessage }
+        for (secret in listOf(PRIVATE, "auth-private", "cookie-private", "csrf-private", "binding-private",
+            "+447700900427", "۰۰۳۲۱۴", "برنامهٔ شخصی", "78.625", "set-private", "session-private", "cursor-private",
+            "invite-private", "url-private", "nested-private", "suppressed-private", "response-private")) {
+            assertFalse(output.contains(secret))
+        }
+    }
+
+    private fun assertResponseEvents(sent: List<JsonObject>, responses: Map<String, HttpResponse<String>>) {
+        assertEquals(responses.size, sent.size)
+        assertEquals(responses.keys, sent.map { it.getValue("requestId").jsonPrimitive.content }.toSet())
+        for (row in sent) {
+            assertEquals(requestFields + setOf("status", "errorCode"), row.keys)
+            val response = responses.getValue(row.getValue("requestId").jsonPrimitive.content)
+            val status = response.statusCode()
+            assertEquals(JsonPrimitive(status), row["status"])
+            val level = when (status) {
+                200 -> "INFO"
+                500 -> "ERROR"
+                else -> "WARN"
+            }
+            assertEquals(JsonPrimitive(level), row["level"])
+            val code = if (status == 200) JsonNull else Json.parseToJsonElement(response.body())
+                .jsonObject.getValue("error").jsonObject.getValue("code")
+            assertEquals(code, row["errorCode"])
+            val route = when (val path = response.uri().path) {
+                "/api/v1/invite-private" -> "unmatched"
+                "/api/v1/sessions/session-private/sets/set-private" -> "/api/v1/sessions/{id}/sets/{clientSetId}"
+                else -> path
+            }
+            assertEquals(JsonPrimitive(route), row["route"])
+        }
+    }
+
+    private fun assertExceptionalEvents(failures: List<JsonObject>, sent: List<JsonObject>) {
+        assertEquals(2, failures.size)
+        for ((event, level, route) in listOf(
+            Triple("http.cancelled", "WARN", "/api/v1/cancelled"),
+            Triple("http.failure_after_commit", "ERROR", "/api/v1/completed"),
+        )) {
+            val row = failures.single { it["event"] == JsonPrimitive(event) }
+            assertEquals(requestFields, row.keys)
+            assertEquals(JsonPrimitive(level), row["level"])
+            assertEquals(JsonPrimitive(route), row["route"])
+            assertEquals(sent.single { it["route"] == row["route"] }["requestId"], row["requestId"])
+        }
+    }
+
+    private fun captureLogs(test: () -> Unit): List<ILoggingEvent> {
+        // A framework logger could leak a request even if the application JSON is safe.
+        val loggers = listOf(Logger.ROOT_LOGGER_NAME, "setwise.events").map { LoggerFactory.getLogger(it) as Logger }
+        val appender = object : ListAppender<ILoggingEvent>() {
+            override fun append(event: ILoggingEvent) {
+                // Logback reads MDC lazily. Capture it on the request thread.
+                event.prepareForDeferredProcessing()
+                super.append(event)
+            }
+        }.apply { start() }
+        loggers.forEach { it.addAppender(appender) }
+        try {
+            test()
+            return appender.list.toList()
+        } finally {
+            loggers.forEach { it.detachAppender(appender) }
+            appender.stop()
+        }
+    }
+
     @Test(timeout = 30_000)
     fun setContractPreservesWireValuesAcrossPresentationHintsAndRejectsUnknownFields() = withApi {
         val path = "/sessions/session-a/sets/0012"
@@ -182,11 +298,16 @@ class ApiV1Test {
             val set = requireNotNull(call.parameters["clientSetId"])
             call.respond(SetLogDto(session, set, 1, input).toJson())
         }
-        get("fail") { throw IllegalStateException(PRIVATE, IllegalArgumentException(PRIVATE)) }
+        get("fail") {
+            throw IllegalStateException(PRIVATE, IllegalArgumentException("nested-private")).apply {
+                addSuppressed(IllegalArgumentException("suppressed-private"))
+            }
+        }
         get("missing") { throw NotFoundException(PRIVATE) }
         get("bad-request") { throw BadRequestException(PRIVATE) }
         get("cancelled") { throw CancellationException(PRIVATE) }
         get("completed") {
+            call.response.headers.append("Set-Cookie", "session=response-private; HttpOnly")
             call.respondText("ok")
             throw IllegalStateException(PRIVATE)
         }
@@ -226,6 +347,9 @@ class ApiV1Test {
                 .timeout(Duration.ofSeconds(5))
                 .header("Accept-Language", language)
                 .header("X-Request-ID", PRIVATE)
+                .header("Authorization", "Bearer auth-private")
+                .header("Cookie", "session=cookie-private")
+                .header("X-CSRF-Token", "csrf-private")
                 .header("X-Theme", theme)
             if (body != null) request.header("Content-Type", media).method(method, HttpRequest.BodyPublishers.ofString(body))
             val response = http.send(request.build(), HttpResponse.BodyHandlers.ofString())
@@ -249,5 +373,6 @@ class ApiV1Test {
 
     private companion object {
         const val PRIVATE = "synthetic-private-value"
+        val requestFields = setOf("timestamp", "level", "event", "requestId", "route", "durationMs")
     }
 }
