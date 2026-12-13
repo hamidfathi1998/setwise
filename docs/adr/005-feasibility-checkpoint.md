@@ -78,4 +78,4 @@ domain, budget, signing and approval waits remain outside effort totals.
 
 No stack upgrade, operating-system/browser support approval, quality waiver,
 purchase, provider selection, deployment or public release is made by this ADR.
-The user authorized this task's branch, commits, push and PR separately.
+The separate approval for SW-016 covered its branch, commits, push and PR only.

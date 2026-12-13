@@ -11,7 +11,7 @@ resource bundle, independent human translation approval, legal advice or evidenc
 that localization is implemented. Production resource inventory/adapters/formatters
 belong to SW-026A/B/C; their actual screens and catalog need further contextual review.
 Purchase terminology does not add purchases to R1, approve prices or authorize charges.
-The user's SW-005C [authentication amendment](../authentication.md) selects one
+The SW-005C [authentication amendment](../authentication.md) specifies one
 mobile-number/SMS-code sign-in-or-create-account flow. The first step has no email
 or password. Auth phone/code parsing is an explicit exception to workout-only numeric
 normalization, with a separate parser and string-preserving code rules below.

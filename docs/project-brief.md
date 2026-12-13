@@ -1,9 +1,8 @@
-# SetWise: product and session-start brief
+# SetWise product brief
 
-Source: the English master brief in Daymark `SW-001`, with visual/localization
-authority in `SW-005A`. This is a versioned requirements reference, not evidence
-that the planned capabilities exist. Read the current card and actual Git state
-at the beginning of every session. See the [session guide](session-guide.md),
+This document records the requirements from Daymark `SW-001` and the design and
+localization decisions in `SW-005A`. Check the implementation and test results
+for current feature availability. See the [development guide](session-guide.md),
 [baseline record](baseline.md) and [design reference index](design/README.md).
 
 ## Authority and current scope
@@ -12,11 +11,10 @@ at the beginning of every session. See the [session guide](session-guide.md),
   without silently adding a public iOS release.
 - Engineering descriptions/documentation are English; existing card titles are
   Persian. The application supports exactly English and Persian.
-- User-approved SW-005C replaces email/password auth with one mobile-number/SMS-code
-  sign-in-or-create-account flow. The [authentication contract](authentication.md)
-  supersedes older auth wording; real SMS/provider/country/cost approval is separate.
-- The user allocates 40 hours/week. Dark mode is required; Light and System
-  appearance remain supported.
+- SW-005C replaces email/password sign-in with one mobile-number/SMS-code flow
+  for existing and new accounts. The [authentication contract](authentication.md)
+  requires separate approval for real SMS delivery, providers, countries and costs.
+- Dark mode is required. Light and System appearance remain supported.
 - The uploaded charcoal/emerald/teal designs establish the visual direction.
   Aesthetic, usability and accessibility improvements within that identity are
   authorized. Preserve the supplied PNG mark and its light/dark assets.
@@ -261,9 +259,10 @@ available for review, not fictional completed work. Public holidays, leave and
 external approval/provider/runner waits are not yet modeled. Use live planned
 fields for calendar milestones, not copied dates in this document.
 
-The original scheduled plan has 174 cards/348 task hours. Unscheduled SW-005C adds
-one two-hour user-approved amendment without shifting existing dates: 175 cards/350
-estimated task hours, R1 96 cards/192 hours, R2 40 cards/80 hours, R3 39 cards/78 hours.
+The original plan scheduled 174 cards for 348 task hours. The approved two-hour
+SW-005C amendment brought the total to 175 cards and 350 estimated hours without
+shifting any dates. R1 accounts for 96 cards and 192 hours, R2 for 40 cards and
+80 hours, and R3 for 39 cards and 78 hours.
 Beta totals 272 estimated task hours, about 8.5 full 32-hour task weeks
 plus the initial partial week and external blockers. Dates are estimates, not
 promises. Preserve stable IDs and run suffix cards after their parent, e.g.
@@ -275,22 +274,13 @@ not the current forecast. Use the [SW-016 worksheet](planning/sw016-reestimate.m
 for the revised remaining-work ranges. Re-estimate from real evidence; split
 oversized work before coding. Never mark incomplete work done for appearance.
 
-## Session and pilot discipline
+## Development and pilot review
 
-Read the workspace summary, this brief, `SW-005A` and the selected card. Check its
-actual predecessor and user changes. Implement one bounded outcome; confirm goals,
-contracts, acceptance and failure tests first. Preserve existing work and canonical/
-security boundaries. Escalate real commercial/legal/provider decisions.
-
-Run applicable tests, coverage, regression and staging/packaged smoke when available;
-record commands, actual results and blockers. Notes contains only the proposed
-English Conventional Commit message. Use small, coherent commits with meaningful
-tests alongside behavior and the configured identity and real dates. Each task has
-its own branch and PR; related suffix cards may share their parent's branch. Preserve
-the focused commits at merge. For an authorized sequence, start the next task from
-main only after the preceding PR passes CI and merges. Do not push, publish or incur
-costs without approval. Complete only a card whose criteria hold. Planning is not
-implementation.
+Follow the [development guide](session-guide.md) for task scope, dependency order,
+validation and review. Each PR needs evidence for its acceptance criteria,
+including failure cases, coverage and applicable staging or packaged smoke tests.
+Record the commands, results and remaining blockers. Publishing, spending and
+commercial, legal or provider decisions require separate approval.
 
 After safe beta and informed consent, invite 2 coaches and 5-10 athletes only with
 approval. Prefer real feedback on the builder, execution, recovery and lost/duplicate
