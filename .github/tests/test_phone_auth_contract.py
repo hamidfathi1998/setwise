@@ -169,7 +169,9 @@ class PhoneAuthContractTests(unittest.TestCase):
             text = (ROOT / 'docs' / name).read_text()
             for phrase in obsolete:
                 self.assertNotIn(phrase, text, name)
-        self.assertIn('SW-005C', (ROOT / 'AGENTS.md').read_text())
+        self.assertIn('SW-005C', self.text)
+        self.assertIn('one **mobile number -> SMS verification code -> existing or new account**', self.text)
+        self.assertIn('[authentication contract](authentication.md)', (ROOT / 'docs/project-brief.md').read_text())
 
     def test_new_document_links_and_text_are_clean(self):
         for name in ('authentication.md', 'authentication-cases.json'):

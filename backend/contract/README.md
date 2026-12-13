@@ -6,6 +6,9 @@ Compose, locale or theme. Transport adapters in `:backend` will map wire values 
 domain values explicitly; domain models must not become implicit API payloads.
 
 [SW-021](../../docs/api-v1.md) defines stable error codes, allowlisted field paths
-and cursor paging. Ktor handles HTTP and JSON in `:backend`. An endpoint supplies
-its authorized position lookup, ordered query and continuation storage. The initial
-business DTOs and OpenAPI schema remain SW-022 work.
+and cursor paging. An endpoint supplies its authorized position lookup, ordered
+query and continuation storage. [SW-022](../../docs/openapi/README.md) adds the
+[workout DTOs](src/main/kotlin/ir/hfathi/setwise/contract/WorkoutDtos.kt) for
+catalog items, publication summaries, performed sets and their acknowledgments.
+Ktor and the explicit [JSON adapters](../src/main/kotlin/ir/hfathi/setwise/backend/WorkoutJson.kt)
+live in `:backend`.

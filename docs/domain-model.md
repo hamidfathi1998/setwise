@@ -169,10 +169,10 @@ imperial-unit switching, body-mass estimation or exercise substitutions.
 
 Decimal transport examples use ASCII strings such as `"12.5"`, never `"۱۲٫۵"`,
 `"12,5 kg"`, NaN/infinity or binary floating-point approximations as authoritative
-weights. Database/domain arithmetic must be exact base-10. SW-022/SW-059/SW-070 must
-declare compatible precision, scale and finite upper bounds before implementing
-validators/schema; reject overflow/unsupported precision instead of silently rounding.
-This contract fixes units and lower bounds, not invented physiological maxima.
+weights. Database/domain arithmetic must be exact base-10. The [v1 transport
+contract](openapi/README.md#recording-a-set) uses up to six integer and three
+fractional digits for logged weights. SW-059/SW-070 must keep precision, scale
+and bounds compatible and reject overflow or unsupported precision without rounding.
 
 Convert display input to canonical numbers **only in numeric workout fields**.
 Latin `12`, Persian `۱۲` and Arabic-Indic `١٢` denote the same repetition count;

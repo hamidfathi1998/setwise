@@ -65,8 +65,9 @@ networking, persistent storage, restricted roles and versioned Flyway migrations
 The backend has no database connection, business API or authentication yet.
 Its [integration fixtures](docs/backend-integration-tests.md) exercise disposable
 PostgreSQL databases with deterministic time/IDs and rollback/parallel isolation.
-The [v1 API contract](docs/api-v1.md) defines error codes with English and Persian
-client resources, request IDs and bounded cursor pagination for future list routes.
+The [v1 API contract](docs/api-v1.md) defines bilingual error resources, request IDs
+and bounded cursor pagination. The [OpenAPI document](docs/openapi/v1.json) and
+[workout DTOs](docs/openapi/README.md) describe planned catalog and set logging routes.
 
 ## Why this stack?
 

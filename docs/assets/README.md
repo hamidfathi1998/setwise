@@ -5,12 +5,9 @@ proof of deployed infrastructure.
 
 ## Current README images
 
-The project author supplied clearer replacement images after the
-[prompt-writing discussion](image-prompts.md). The earlier 2K exports contained
-softened lettering in the source pixels; no repository-side compression caused
-that appearance. These replacements are smaller in pixel dimensions but have
-clearer text. They were copied into `readme/` without cropping, retouching,
-upscaling or recompression. The source files in Downloads were left untouched.
+The project author supplied these illustrations. They use smaller dimensions
+than the earlier 2K exports and have clearer lettering. The files in `readme/`
+preserve the original JPEGs without cropping, upscaling or recompression.
 
 | Used for | Repository file | Original dimensions |
 | --- | --- | --- |

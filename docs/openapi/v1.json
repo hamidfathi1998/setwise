@@ -1,0 +1,264 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SetWise workout API",
+    "version": "1.0.0",
+    "description": "Design contract for planned operations. Only the v1 error boundary is installed today. All examples use synthetic data. Health probes live outside this version."
+  },
+  "servers": [{"url": "/api/v1"}],
+  "security": [{"nativeSession": []}, {"webSession": [], "csrf": []}],
+  "paths": {
+    "/exercises": {
+      "get": {
+        "operationId": "listExercises",
+        "x-status": "planned",
+        "summary": "List the caller's eligible exercises in stable order (SW-052)",
+        "parameters": [
+          {"$ref": "#/components/parameters/Limit"},
+          {"$ref": "#/components/parameters/Cursor"}
+        ],
+        "responses": {
+          "200": {
+            "description": "An empty or final page has a null nextCursor.",
+            "headers": {"X-Request-ID": {"$ref": "#/components/headers/RequestId"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ExercisePage"}}}
+          },
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "422": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/exercises/{id}": {
+      "get": {
+        "operationId": "getExercise",
+        "x-status": "planned",
+        "summary": "Read one eligible exercise with both reviewed translations (SW-052)",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/OpaqueId"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Catalog content. Media access requires a separate authorization check.",
+            "headers": {"X-Request-ID": {"$ref": "#/components/headers/RequestId"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Exercise"}}}
+          },
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    },
+    "/sessions/{id}/sets/{clientSetId}": {
+      "put": {
+        "operationId": "recordSet",
+        "x-status": "planned",
+        "summary": "Record a performed set in the athlete's active session (SW-072)",
+        "description": "Recheck the active link, assignment, session owner, state and snapshot prescription. Reuse the same session ID, client set ID and body on retry. A conflicting write returns 409. Corrections have a separate revision contract.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "description": "Session ID", "schema": {"$ref": "#/components/schemas/OpaqueId"}},
+          {"name": "clientSetId", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/OpaqueId"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RecordSet"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "One authoritative log for the write or an identical retry.",
+            "headers": {"X-Request-ID": {"$ref": "#/components/headers/RequestId"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SetLog"}}}
+          },
+          "400": {"$ref": "#/components/responses/Error"},
+          "401": {"$ref": "#/components/responses/Error"},
+          "403": {"$ref": "#/components/responses/Error"},
+          "404": {"$ref": "#/components/responses/Error"},
+          "409": {"$ref": "#/components/responses/Error"},
+          "415": {"$ref": "#/components/responses/Error"},
+          "422": {"$ref": "#/components/responses/Error"},
+          "default": {"$ref": "#/components/responses/Error"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "nativeSession": {"type": "http", "scheme": "bearer", "description": "Proposed native access session."},
+      "webSession": {"type": "apiKey", "in": "cookie", "name": "__Host-setwise", "description": "Proposed Secure, HttpOnly, SameSite session cookie."},
+      "csrf": {"type": "apiKey", "in": "header", "name": "X-CSRF-Token", "description": "Proposed browser CSRF proof with server-side origin checks."}
+    },
+    "parameters": {
+      "Limit": {
+        "name": "limit", "in": "query", "description": "One unpadded ASCII integer. Duplicate values fail validation.",
+        "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20}
+      },
+      "Cursor": {
+        "name": "cursor", "in": "query", "description": "Omit on the first page. Send one exact, live continuation for the same caller, filters and order.",
+        "schema": {"$ref": "#/components/schemas/Cursor"}
+      }
+    },
+    "headers": {
+      "RequestId": {"required": true, "description": "Fresh server-generated UUID v4 for this response.", "schema": {"$ref": "#/components/schemas/RequestId"}}
+    },
+    "responses": {
+      "Error": {
+        "description": "Stable machine codes. The body requestId matches X-Request-ID. Use the bilingual resource for display.",
+        "headers": {
+          "X-Request-ID": {"$ref": "#/components/headers/RequestId"},
+          "Cache-Control": {"required": true, "schema": {"type": "string", "const": "no-store"}}
+        },
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}
+      }
+    },
+    "schemas": {
+      "NonBlankText": {
+        "type": "string", "pattern": "[^\\s\\u001c-\\u001f\\u0085\\ufeff]",
+        "description": "At least one non-whitespace character. A byte order mark alone does not count as content.",
+        "examples": ["قدرت A"]
+      },
+      "OpaqueId": {
+        "$ref": "#/components/schemas/NonBlankText",
+        "description": "Nonblank identifier. Preserve case, digits, Unicode and leading zeros exactly. Encode once as a path segment.",
+        "examples": ["id-۰۰۱۲", "0012"]
+      },
+      "UtcTimestamp": {
+        "type": "string", "format": "date-time",
+        "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z(?![\\s\\S])",
+        "description": "UTC calendar instant in years 0001 through 9999 with whole seconds or exactly three fractional digits.",
+        "examples": ["2026-01-01T12:01:00Z", "2026-01-01T12:01:00.025Z"]
+      },
+      "WeightKg": {
+        "type": "string", "maxLength": 10,
+        "pattern": "^(?:0|[1-9][0-9]{0,5})(?:\\.[0-9]{0,2}[1-9])?(?![\\s\\S])",
+        "description": "Exact total external load in kg, 0 through 999999.999. Use canonical ASCII decimal text without redundant zeros.",
+        "examples": ["0", "0.001", "12.5", "999999.999"]
+      },
+      "PerformedReps": {
+        "type": "integer", "minimum": 0, "maximum": 2147483647,
+        "description": "Explicit count. Use an unsigned JSON integer token in base ten. Zero represents an actual attempt.",
+        "examples": [0, 10, 2147483647]
+      },
+      "CatalogText": {
+        "type": "object", "additionalProperties": false,
+        "required": ["en", "fa"],
+        "properties": {"en": {"$ref": "#/components/schemas/NonBlankText"}, "fa": {"$ref": "#/components/schemas/NonBlankText"}},
+        "examples": [{"en": "Example exercise", "fa": "حرکت نمونه"}]
+      },
+      "Exercise": {
+        "type": "object", "additionalProperties": false,
+        "required": ["exerciseId", "categoryId", "name", "instructions", "categoryLabel"],
+        "properties": {
+          "exerciseId": {"$ref": "#/components/schemas/OpaqueId"},
+          "categoryId": {"$ref": "#/components/schemas/OpaqueId"},
+          "name": {"$ref": "#/components/schemas/CatalogText"},
+          "instructions": {"$ref": "#/components/schemas/CatalogText"},
+          "categoryLabel": {"$ref": "#/components/schemas/CatalogText"}
+        },
+        "examples": [{
+          "exerciseId": "exercise-۰۰۱۲", "categoryId": "category-A",
+          "name": {"en": "Example exercise", "fa": "حرکت نمونه"},
+          "instructions": {"en": "Example instruction.", "fa": "راهنمای نمونه."},
+          "categoryLabel": {"en": "Example category", "fa": "دستهٔ نمونه"}
+        }]
+      },
+      "Cursor": {
+        "type": "string", "minLength": 39, "maxLength": 39,
+        "pattern": "^v1\\.[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+        "examples": ["v1.12345678-1234-4000-8000-123456789abc"]
+      },
+      "ExercisePage": {
+        "type": "object", "additionalProperties": false,
+        "required": ["items", "nextCursor"],
+        "properties": {
+          "items": {"type": "array", "maxItems": 100, "items": {"$ref": "#/components/schemas/Exercise"}},
+          "nextCursor": {"anyOf": [{"$ref": "#/components/schemas/Cursor"}, {"type": "null"}]}
+        },
+        "examples": [{"items": [], "nextCursor": null}]
+      },
+      "ProgramVersionSummary": {
+        "description": "Reusable summary of an immutable publication. Title and notes are preserved as authored.",
+        "type": "object", "additionalProperties": false,
+        "required": ["programId", "programVersionId", "title", "notes", "publishedAt"],
+        "properties": {
+          "programId": {"$ref": "#/components/schemas/OpaqueId"},
+          "programVersionId": {"$ref": "#/components/schemas/OpaqueId"},
+          "title": {"$ref": "#/components/schemas/NonBlankText"},
+          "notes": {"type": ["string", "null"]},
+          "publishedAt": {"$ref": "#/components/schemas/UtcTimestamp"}
+        },
+        "examples": [{"programId": "program-a", "programVersionId": "version-1", "title": "قدرت A", "notes": "  روز ۱ / Day 1\nتمرین ۱۲  ", "publishedAt": "2026-01-01T11:00:00Z"}]
+      },
+      "RecordSet": {
+        "type": "object", "additionalProperties": false,
+        "required": ["prescriptionId", "performedReps", "performedWeightKg", "recordedAt"],
+        "properties": {
+          "prescriptionId": {"$ref": "#/components/schemas/OpaqueId"},
+          "performedReps": {"$ref": "#/components/schemas/PerformedReps"},
+          "performedWeightKg": {"$ref": "#/components/schemas/WeightKg"},
+          "recordedAt": {"$ref": "#/components/schemas/UtcTimestamp"}
+        },
+        "examples": [{"prescriptionId": "set-۰۰۱۲", "performedReps": 10, "performedWeightKg": "12.5", "recordedAt": "2026-01-01T12:01:00.025Z"}]
+      },
+      "SetLog": {
+        "type": "object", "additionalProperties": false,
+        "required": ["sessionId", "clientSetId", "revision", "prescriptionId", "performedReps", "performedWeightKg", "recordedAt"],
+        "properties": {
+          "sessionId": {"$ref": "#/components/schemas/OpaqueId"},
+          "clientSetId": {"$ref": "#/components/schemas/OpaqueId"},
+          "revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+          "prescriptionId": {"$ref": "#/components/schemas/OpaqueId"},
+          "performedReps": {"$ref": "#/components/schemas/PerformedReps"},
+          "performedWeightKg": {"$ref": "#/components/schemas/WeightKg"},
+          "recordedAt": {"$ref": "#/components/schemas/UtcTimestamp"}
+        },
+        "examples": [{"sessionId": "session-a", "clientSetId": "0012", "revision": 1, "prescriptionId": "set-۰۰۱۲", "performedReps": 10, "performedWeightKg": "12.5", "recordedAt": "2026-01-01T12:01:00.025Z"}]
+      },
+      "RequestId": {
+        "type": "string", "format": "uuid", "maxLength": 36,
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+        "examples": ["588fd3a4-a308-443a-ae72-92a6fb52e5de"]
+      },
+      "ErrorCode": {
+        "type": "string", "description": "Look up errors[code] in api-errors.json. Unknown codes use the fallback key.",
+        "enum": ["INVALID_REQUEST", "MALFORMED_JSON", "INVALID_CURSOR", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "REVISION_CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "VALIDATION_FAILED", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE"],
+        "examples": ["NOT_FOUND"]
+      },
+      "FieldCode": {
+        "type": "string", "description": "Look up fields[code]. REQUIRED means absent, INVALID_VALUE means wrong type or representation and OUT_OF_RANGE means beyond an allowed bound.",
+        "enum": ["REQUIRED", "INVALID_VALUE", "OUT_OF_RANGE"],
+        "examples": ["REQUIRED"]
+      },
+      "FieldPath": {
+        "type": "string", "description": "Look up paths[path]. Only these exact wire paths may be returned.",
+        "enum": ["body", "body.prescriptionId", "body.performedReps", "body.performedWeightKg", "body.recordedAt", "query.limit", "query.cursor"],
+        "examples": ["body.performedReps"]
+      },
+      "FieldError": {
+        "type": "object", "additionalProperties": false,
+        "required": ["path", "code"],
+        "properties": {"path": {"$ref": "#/components/schemas/FieldPath"}, "code": {"$ref": "#/components/schemas/FieldCode"}},
+        "examples": [{"path": "body.performedReps", "code": "REQUIRED"}]
+      },
+      "ErrorEnvelope": {
+        "type": "object", "additionalProperties": false, "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object", "additionalProperties": false, "required": ["code", "requestId", "fields"],
+            "properties": {
+              "code": {"$ref": "#/components/schemas/ErrorCode"},
+              "requestId": {"$ref": "#/components/schemas/RequestId"},
+              "fields": {"type": "array", "items": {"$ref": "#/components/schemas/FieldError"}}
+            }
+          }
+        },
+        "examples": [
+          {"error": {"code": "VALIDATION_FAILED", "requestId": "588fd3a4-a308-443a-ae72-92a6fb52e5de", "fields": [{"path": "body.performedReps", "code": "REQUIRED"}]}},
+          {"error": {"code": "NOT_FOUND", "requestId": "588fd3a4-a308-443a-ae72-92a6fb52e5de", "fields": []}}
+        ]
+      }
+    }
+  }
+}

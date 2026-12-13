@@ -44,6 +44,11 @@ jobs:
           fi
       - name: Test the CI report reader
         run: python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v
+      - name: Validate the v1 OpenAPI document and compatibility examples
+        run: |
+          python3 -m venv "$RUNNER_TEMP/openapi"
+          "$RUNNER_TEMP/openapi/bin/python" -m pip install --only-binary=:all: -r .github/probes/openapi/requirements.txt
+          "$RUNNER_TEMP/openapi/bin/python" -B .github/probes/openapi/test_v1.py -v
       - name: Validate workflow syntax with pinned actionlint
         env:
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
