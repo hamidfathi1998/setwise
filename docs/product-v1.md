@@ -3,7 +3,7 @@
 SW-002 defines the planned R1 boundary, ending at **SW-083**. It does not implement
 or approve a release. The repository still contains a sample application; see the
 [baseline](baseline.md) for actual evidence. The [project brief](project-brief.md),
-[session guide](session-guide.md) and [design/localization authority](design/README.md)
+[development guide](session-guide.md) and [design/localization authority](design/README.md)
 remain authoritative. Live card dates are estimates, not completion claims.
 
 ## Release boundary
@@ -38,10 +38,10 @@ permission to expose workout data now.
 
 Reference screenshots do not add messaging, live presence, ratings,
 interactive 3D anatomy, subscriptions, trials or fabricated people/statistics.
-The user's SW-005C amendment explicitly selects mobile-number/SMS-code authentication:
-one sign-in-or-create-account flow, no email/password form. Follow the
-[authentication contract](authentication.md); provider/country/cost approval remains
-separate from this product decision. No automatic translation of user content,
+The approved SW-005C amendment specifies a single sign-in-or-create-account flow
+using a mobile number and an SMS code. There is no email/password form. The
+[authentication contract](authentication.md) requires separate approval for the
+provider, supported countries and costs. No automatic translation of user content,
 third application language, new calendar product or public iOS release is implied.
 No paid services, real invitations, public release or deployment occurs without
 the relevant explicit authorization.
@@ -376,8 +376,9 @@ Before SW-083 can approve R1:
 3. Require real **100% first-party line and branch coverage**, including handwritten
    UI/rendering, domain, routes, repositories, controllers and adapters. Prove source
    mapping/instrumentation in SW-015; narrow documented generated/third-party exclusions
-   only. Missing targets/metrics block release unless the user explicitly revises
-   policy. Sample tests, screenshots and documentation checks are not product coverage.
+   only. Missing targets or metrics block release unless the project owner explicitly
+   revises the policy. Sample tests, screenshots and documentation checks cannot
+   establish product coverage.
 4. Verify authorization, private media, safe logs, migrations, backup/restore,
    readiness, safe failed deployment/rollback and truthful bilingual public content.
    Missing approved staging infrastructure is a blocker, not a local-build substitute.

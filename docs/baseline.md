@@ -4,9 +4,8 @@
 
 - Existing repository: `84c0816` (`chore: initialize setwise  project`) on `main`.
   Its history was preserved; no repository reinitialization or rewritten commits.
-- The original tracked baseline contains 86 files. When this session resumed,
-  tracked files were unchanged and `kotlin-js-store/yarn.lock` was untracked,
-  generated during the previous session's JavaScript dependency installation.
+- All 86 tracked files matched the initial commit. An earlier JavaScript
+  dependency installation had created an untracked `kotlin-js-store/yarn.lock`.
 - `shared/` contains the sample Compose screen, Greeting/Platform helpers and
   arithmetic example tests. No workout domain, backend, production localization,
   appearance preferences or coverage instrumentation exists yet.
@@ -89,7 +88,7 @@ were finalized after the clean build; build inputs remain identical to that expo
 
 ## Earlier failure and remaining warnings
 
-The previous session's combined build failed because the Wasm Yarn lock input was
+An earlier combined build failed because the Wasm Yarn lock input was
 missing. A subsequent Wasm installation/test/distribution run succeeded, generated
 the Wasm lockfile, and was followed by the successful clean-source verification
 above. The earlier failure is not counted as passing evidence. Its Python XML

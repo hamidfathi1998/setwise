@@ -1,7 +1,7 @@
 # Mobile-number sign-in and sign-up
 
-**SW-005C is the user's explicit scope amendment:** replace email/password auth
-with one **mobile number -> SMS verification code -> existing or new account**
+**SW-005C** replaces email/password authentication with
+one **mobile number -> SMS verification code -> existing or new account**
 flow. This supersedes the old restriction in SW-001/SW-005A and earlier documents.
 The same flow serves Android, Desktop and Web, in en/fa and both resolved themes.
 This is a specification and static worksheet amendment, not implemented backend or

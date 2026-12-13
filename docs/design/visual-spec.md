@@ -12,9 +12,9 @@ The [project brief](../project-brief.md) and live SW-005A contract are authorita
 Keep the provided PNG mark/light/dark assets and lime accent byte-for-byte; reference
 wordmarks do not replace them. No new logo, messaging, presence,
 ratings, interactive 3D engine or payment/trial scope is authorized by an image.
-The user's SW-005C amendment now selects a mobile-number-first auth card and separate
-SMS-code step; see the [authentication contract](../authentication.md). No email or
-password form remains. The provider, countries and real delivery/cost need approval.
+The [SW-005C authentication contract](../authentication.md) calls for a mobile
+number first and an SMS code on a separate step. There is no email or password
+form. The provider, supported countries, delivery and costs need separate approval.
 
 ## Board-to-screen comparison
 

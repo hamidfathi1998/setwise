@@ -2,20 +2,19 @@
 
 ## Current authority
 
-- **Daymark SW-005A**: complete English visual/bilingual contract and the exact
-  uploaded Web/mobile reference-board locations.
-- **Daymark SW-005B**: planned reviewed localization contract and glossary.
-- **User-approved SW-005C**: [mobile-number sign-in/sign-up](../authentication.md)
-  supersedes the earlier email/password restriction; provider/cost approval is separate.
+- SW-005A defines the [visual specification](visual-spec.md) and identifies the
+  [Web and mobile reference boards](references/index.json).
+- SW-005B covers the [localization contract](localization.md) and [glossary](glossary.json).
+- SW-005C approves [mobile-number sign-in/sign-up](../authentication.md) and
+  supersedes the earlier email/password restriction. Provider and cost approval
+  are separate.
 - [Project brief](../project-brief.md): mandatory product-wide requirements.
 - [Core wireflows](wireflows.md): SW-005 screen inputs, exits and interaction states;
   a review contract, not implemented UI or accepted screenshot baselines.
 
-The [local SetWise workspace](http://127.0.0.1:4317/projects/bfa84ff6-4e6a-4f15-942a-e4f6ad2fa801)
-holds those cards. The versioned visual specification, glossary, licensed reference
-copies and component baselines are deliverables of their dedicated cards, not
-completed work claimed by SW-001. Do not assume another developer has the same
-Downloads directory. Record missing source assets explicitly.
+The reference index records the original filenames, dimensions and checksums.
+The local paths identify the source files on the review machine. Redistribution
+rights remain unconfirmed, so the repository contains no copies of those boards.
 
 ## Approved direction, not implemented capability
 

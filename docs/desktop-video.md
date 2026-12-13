@@ -146,14 +146,14 @@ Java 21.0.11 runtime and passed the first five checks, then failed while prepari
 the healthy public HTTPS sample with `Unavailable`. That run is retained separately
 under `SetWise-task-artifacts/SW-010/integration-20261208/`; it does not replace the
 successful December 7 playback evidence. Its transport cause remains unresolved.
-The user then limited this integration sequence to Git/PR/CI operations, so no
-further local playback run was performed.
+The remaining integration work was limited to Git, the pull request and CI.
+There was no further local playback run after that failure.
 
 ### Accepted scope and remaining measurement work
 
-On December 7 the user explicitly accepted this bounded Desktop feasibility task
-with the disclosed limits, including missing measured line/branch coverage and
-unverified Windows/Linux playback. That acceptance applies to SW-010 only.
+On December 7 the project owner accepted the SW-010 Desktop feasibility work
+with the disclosed limits, including unmeasured line/branch coverage and
+unverified playback on Windows and Linux. This acceptance applies only to SW-010.
 The required instrumenter/source-mapping proof for handwritten adapter, FX bridge
 and UI remains SW-015 work. The checks are still unperformed; functional tests and
 screenshots are not a 100% coverage report, and no handwritten source is excluded

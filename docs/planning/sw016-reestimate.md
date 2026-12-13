@@ -26,8 +26,8 @@ affected en/fa x light/dark presentation work. The low scenario assumes availabl
 tools, approved prerequisites and a bounded first implementation. The high scenario
 allows a substantial integration/rework cycle and wider regression evidence. It is
 a planning scenario, not a measured confidence interval or a guaranteed upper bound.
-There is insufficient consistent actual developer-effort tracking to calibrate a
-velocity multiplier from build durations or chat timestamps.
+The available time records are too sparse to estimate development speed reliably.
+Build durations alone cannot measure developer effort.
 
 Existing labs/probes reduce discovery cost; they are not production auth, storage,
 resource, networking or synchronization implementations. Their test counts cannot

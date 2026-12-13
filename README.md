@@ -20,9 +20,6 @@
 
 ## Hi, I'm building SetWise 👋
 
-<!-- Editorial voice: one independent developer. Use I/my, not a fictional team.
-     Keep this page short and update it feature by feature. -->
-
 I'm developing this project independently to explore **shared UI, API design,
 offline synchronization and reliable data** through a practical training app.
 The goal: a coach builds a program, an athlete follows it, and both can review
@@ -107,8 +104,6 @@ short-lived URLs. **Planned architecture, not a live deployment.**
 
 ## What I want to build
 
-<!-- Update feature groups as verified implementation lands; planning is not completion. -->
-
 - [ ] **The core loop:** accounts, coach-athlete invitations, exercise videos,
   program building/assignment, session logging, rest timer and coach reports.
 - [ ] **A dependable beta:** offline training, interrupted-session recovery,
@@ -171,8 +166,8 @@ SDK 37.1. For iOS, open `iosApp/` in Xcode.
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun
 ```
 
-These launch/build the sample, not the planned workout app. See the
-[session guide](docs/session-guide.md) for the development workflow.
+These commands build or launch the current sample. The [development guide](docs/session-guide.md)
+describes how to validate a change and prepare it for review.
 
 </details>
 
