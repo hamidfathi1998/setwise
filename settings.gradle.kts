@@ -10,6 +10,8 @@ pluginManagement {
             }
         }
         mavenCentral()
+        // The Plugin Portal redirects Central artifacts back to the first host.
+        maven("https://repo1.maven.org/maven2/")
         gradlePluginPortal()
     }
 }
@@ -24,11 +26,15 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        maven("https://repo1.maven.org/maven2/")
     }
 }
 
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    // setup-build installs the required Azul JDK before Gradle starts on Actions.
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull != "true") {
+        id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+    }
 }
 
 include(":androidApp")
