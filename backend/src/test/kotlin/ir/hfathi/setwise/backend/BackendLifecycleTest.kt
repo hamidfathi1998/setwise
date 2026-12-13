@@ -11,13 +11,19 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,7 +35,7 @@ class BackendLifecycleTest {
     fun standaloneEntrypointStartsFromExternalEnvironment() = runBlocking {
         val port = ServerSocket(0).use { it.localPort }
         val output = Files.createTempFile("setwise-backend-entrypoint-", ".log")
-        val process = startEntrypoint(port, output)
+        val process = startEntrypoint(validEnvironment(port), output)
         try {
             val client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(250)).build()
             val response = withTimeoutOrNull(SERVER_START_TIMEOUT_MILLIS) {
@@ -54,6 +60,29 @@ class BackendLifecycleTest {
             )
             assertEquals(200, response.statusCode())
             assertEquals("{\"status\":\"live\"}", response.body())
+            val rejected = client.send(
+                HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/v1/$SENTINEL?value=$SENTINEL"))
+                    .header("Cookie", "session=$SENTINEL")
+                    .header("Authorization", "Bearer $SENTINEL")
+                    .header("X-Request-ID", SENTINEL)
+                    .POST(HttpRequest.BodyPublishers.ofString(SENTINEL))
+                    .timeout(Duration.ofSeconds(5)).build(),
+                HttpResponse.BodyHandlers.discarding(),
+            )
+            assertEquals(404, rejected.statusCode())
+            val id = rejected.headers().allValues("X-Request-ID").single()
+            process.destroy()
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS), "Entrypoint process did not terminate")
+            val events = readEvents(output)
+            assertTrue(events.any {
+                it["route"] == JsonPrimitive("/health/live") && it["status"] == JsonPrimitive(200)
+            })
+            val missing = events.single { it["requestId"] == JsonPrimitive(id) }
+            assertEquals(JsonPrimitive("http.response"), missing["event"])
+            assertEquals(JsonPrimitive("unmatched"), missing["route"])
+            assertEquals(JsonPrimitive("WARN"), missing["level"])
+            assertEquals(JsonPrimitive(404), missing["status"])
+            assertEquals(JsonPrimitive("NOT_FOUND"), missing["errorCode"])
         } finally {
             process.destroy()
             if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
@@ -67,14 +96,17 @@ class BackendLifecycleTest {
         val output = Files.createTempFile("setwise-backend-bind-failure-", ".log")
         ServerSocket().use { occupiedPort ->
             occupiedPort.bind(InetSocketAddress("127.0.0.1", 0))
-            val process = startEntrypoint(occupiedPort.localPort, output)
+            val process = startEntrypoint(validEnvironment(occupiedPort.localPort), output)
             try {
                 assertTrue(
                     process.waitFor(15, TimeUnit.SECONDS),
                     "Backend did not report the bind failure. Child output: ${Files.readString(output)}",
                 )
                 assertTrue(process.exitValue() != 0, "Backend unexpectedly succeeded on an occupied port")
-                assertTrue(Files.readString(output).isNotBlank(), "Backend did not report the startup failure")
+                val event = readEvents(output).single()
+                assertEquals(setOf("timestamp", "level", "event"), event.keys)
+                assertEquals(JsonPrimitive("ERROR"), event["level"])
+                assertEquals(JsonPrimitive("server.startup_failed"), event["event"])
             } finally {
                 process.destroyForcibly()
                 assertTrue(process.waitFor(5, TimeUnit.SECONDS), "Backend process did not terminate")
@@ -155,23 +187,16 @@ class BackendLifecycleTest {
 
     private fun assertInvalidEnvironment(environment: Map<String, String>, expectedKey: String) {
         val output = Files.createTempFile("setwise-backend-failure-", ".log")
-        // Instrument child entrypoint execution into the same run, with JaCoCo's append mode.
-        val process = ProcessBuilder(
-            "${System.getProperty("java.home")}/bin/java", javaAgentArgument(), "-cp",
-            System.getProperty("setwise.backend.testClasspath"), "ir.hfathi.setwise.backend.BackendEntrypoint",
-        ).apply {
-            environment().keys.removeAll { it.startsWith("SETWISE_BACKEND_") }
-            environment().putAll(environment)
-            environment()["SETWISE_TEST_SENTINEL"] = SENTINEL
-            redirectErrorStream(true)
-            redirectOutput(output.toFile())
-        }.start()
+        val process = startEntrypoint(environment, output)
         try {
             assertTrue(process.waitFor(15, TimeUnit.SECONDS), "Unconfigured backend did not exit")
             assertTrue(process.exitValue() != 0, "Unconfigured backend unexpectedly succeeded")
-            val log = Files.readString(output)
-            assertTrue(log.contains(expectedKey), "Failure must identify the invalid variable")
-            assertFalse(log.contains(SENTINEL))
+            val event = readEvents(output).single()
+            assertEquals(setOf("timestamp", "level", "event", "setting", "requirement"), event.keys)
+            assertEquals(JsonPrimitive("ERROR"), event["level"])
+            assertEquals(JsonPrimitive("server.startup_failed"), event["event"])
+            assertEquals(JsonPrimitive(expectedKey), event["setting"])
+            assertTrue(event.getValue("requirement").jsonPrimitive.content.isNotBlank())
         } finally {
             process.destroyForcibly()
             assertTrue(process.waitFor(5, TimeUnit.SECONDS), "Backend process did not terminate")
@@ -179,13 +204,25 @@ class BackendLifecycleTest {
         }
     }
 
-    private fun startEntrypoint(port: Int, output: java.nio.file.Path): Process = ProcessBuilder(
-        "${System.getProperty("java.home")}/bin/java", javaAgentArgument(), "-cp",
+    private fun readEvents(output: Path) = Files.readAllLines(output).map { line ->
+        assertFalse(line.contains(SENTINEL))
+        Json.parseToJsonElement(line).jsonObject.also {
+            Instant.parse(it.getValue("timestamp").jsonPrimitive.content)
+        }
+    }
+
+    private fun startEntrypoint(settings: Map<String, String>, output: Path): Process = ProcessBuilder(
+        "${System.getProperty("java.home")}/bin/java", javaAgentArgument(),
+        "-Duser.language=${System.getProperty("user.language")}",
+        "-Duser.country=${System.getProperty("user.country", "")}",
+        "-Duser.timezone=${System.getProperty("user.timezone", "UTC")}", "-cp",
         System.getProperty("setwise.backend.testClasspath"), "ir.hfathi.setwise.backend.BackendEntrypoint",
     ).apply {
+        // JVM launchers echo these settings to stderr before the application starts.
+        environment().keys.removeAll(setOf("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"))
         environment().keys.removeAll { it.startsWith("SETWISE_BACKEND_") }
-        environment()["SETWISE_BACKEND_HOST"] = "127.0.0.1"
-        environment()["SETWISE_BACKEND_PORT"] = port.toString()
+        environment().putAll(settings)
+        environment()["SETWISE_TEST_SENTINEL"] = SENTINEL
         redirectErrorStream(true)
         redirectOutput(output.toFile())
     }.start()
@@ -194,11 +231,13 @@ class BackendLifecycleTest {
         private const val SENTINEL = "synthetic-credential-must-not-be-logged"
         private const val SERVER_START_TIMEOUT_MILLIS = 30_000L
 
-        internal fun validEnvironment() = mapOf("SETWISE_BACKEND_HOST" to "127.0.0.1", "SETWISE_BACKEND_PORT" to "0")
+        internal fun validEnvironment(port: Int = 0) = mapOf(
+            "SETWISE_BACKEND_HOST" to "127.0.0.1", "SETWISE_BACKEND_PORT" to port.toString(),
+        )
 
         private fun javaAgentArgument(): String {
             val agent = ManagementFactory.getRuntimeMXBean().inputArguments.single {
-            it.startsWith("-javaagent:") && it.contains("jacoco")
+                it.startsWith("-javaagent:") && it.contains("jacoco")
             }
             val output = System.getProperty("setwise.backend.childJacocoOutput")
                 ?: error("JaCoCo child output was not configured")

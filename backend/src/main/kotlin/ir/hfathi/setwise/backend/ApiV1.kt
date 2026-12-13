@@ -12,7 +12,10 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createApplicationPlugin
 import io.ktor.server.application.hooks.CallFailed
+import io.ktor.server.application.hooks.CallSetup
+import io.ktor.server.application.hooks.MonitoringEvent
 import io.ktor.server.application.hooks.ResponseBodyReadyForSend
+import io.ktor.server.application.hooks.ResponseSent
 import io.ktor.server.application.install
 import io.ktor.server.engine.defaultExceptionStatusCode
 import io.ktor.server.plugins.BadRequestException
@@ -20,6 +23,7 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.RoutingRoot
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.util.AttributeKey
@@ -36,8 +40,11 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private val requestId = AttributeKey<String>("ApiRequestId")
+private val requestContext = AttributeKey<RequestContext>("RequestContext")
 private val failure = AttributeKey<ApiFailure>("ApiFailure")
+
+// Ktor defaults to 200 when neither the outgoing content nor the handler sets a status.
+private fun ApplicationCall.responseStatus() = response.status() ?: HttpStatusCode.OK
 
 // Match the first two decoded segments as Ktor does, before it parses the rest of the path.
 private fun ApplicationCall.isApiV1(): Boolean = try {
@@ -48,15 +55,29 @@ private fun ApplicationCall.isApiV1(): Boolean = try {
 }
 
 private val ApiResponses = createApplicationPlugin("ApiResponses") {
-    onCall { call ->
-        if (!call.isApiV1()) return@onCall
-        val id = UUID.randomUUID().toString()
-        call.attributes.put(requestId, id)
-        call.response.headers.append("X-Request-ID", id)
+    on(CallSetup) { call ->
+        val request = RequestContext(call.isApiV1())
+        call.attributes.put(requestContext, request)
+        if (request.isApiV1) call.response.headers.append("X-Request-ID", request.id)
+    }
+    on(MonitoringEvent(RoutingRoot.RoutingCallStarted)) { call ->
+        call.attributes[requestContext].matched(call.route)
+    }
+    on(ResponseSent) { call ->
+        val code = call.attributes.getOrNull(failure)?.code
+        call.attributes[requestContext].responseSent(call.responseStatus().value, code)
     }
     on(CallFailed) { call, cause ->
-        if (cause is CancellationException || call.response.isCommitted) throw cause
-        if (!call.attributes.contains(requestId)) {
+        val request = call.attributes[requestContext]
+        if (cause is CancellationException) {
+            request.cancelled()
+            throw cause
+        }
+        if (call.response.isCommitted) {
+            request.failedAfterCommit()
+            throw cause
+        }
+        if (!request.isApiV1) {
             // Ktor's default error body can include the original URI on a decoding failure.
             call.respond(defaultExceptionStatusCode(cause) ?: HttpStatusCode.InternalServerError)
             return@on
@@ -72,13 +93,14 @@ private val ApiResponses = createApplicationPlugin("ApiResponses") {
     }
     // Normalize plain status responses too, including a handler's accidental text error body.
     on(ResponseBodyReadyForSend) { call, content ->
-        val id = call.attributes.getOrNull(requestId) ?: return@on
-        val status = content.status ?: call.response.status() ?: HttpStatusCode.OK
+        val request = call.attributes[requestContext]
+        if (!request.isApiV1) return@on
+        val status = content.status ?: call.responseStatus()
         if (status.value >= 400) {
-            val error = call.attributes.getOrNull(failure) ?: failureFor(status)
+            val error = call.attributes.computeIfAbsent(failure) { failureFor(status) }
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             transformBodyTo(TextContent(
-                error.envelope(id).toString(),
+                error.envelope(request.id).toString(),
                 ContentType.Application.Json,
                 HttpStatusCode.fromValue(error.code.status),
             ))

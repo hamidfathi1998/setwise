@@ -26,7 +26,10 @@ dependencies {
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.json)
+    implementation(libs.slf4j.api)
+    runtimeOnly(libs.logback.classic)
 
+    testImplementation(libs.logback.classic)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutinesCore)

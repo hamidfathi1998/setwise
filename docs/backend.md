@@ -144,9 +144,9 @@ The debug APK, current-host Desktop JAR and both production Web distributions
 were built. The existing report reader accepted all seven client groups and the
 backend group with missing/empty/skipped report checks intact.
 
-Non-fatal Gradle deprecation and Webpack size warnings remain. The backend currently
-has only the SLF4J API, so its standalone launch warns that no logging provider is
-installed and uses NOP logging; structured/redacted logging belongs to SW-023.
+Non-fatal Gradle deprecation and Webpack size warnings remained in this run. At
+SW-018 the standalone launch used SLF4J's no-provider fallback. SW-023 adds
+[structured request logging](backend-logging.md).
 This host has no connected Android device and only Apple command-line tools, so
 Android device and iOS Simulator executions require the hosted CI runners. No
 client UI, packaged playback, deployment or staging smoke is claimed here.
@@ -154,7 +154,7 @@ client UI, packaged playback, deployment or staging smoke is claimed here.
 ## Scope boundary
 
 The standalone server still requires only the host and port settings. Business
-routes, authentication, structured logging and deployment remain later work.
+routes, authentication and deployment remain later work.
 
 SW-019 adds an independent [local PostgreSQL/Flyway stack](postgres.md) and its
 required Compose smoke job. The Ktor module still has no database connection or
@@ -168,3 +168,5 @@ with a machine-readable error. The list and validation endpoints used to exercis
 the contract run only in the test server. SW-022 adds the [OpenAPI document](openapi/v1.json)
 and JSON adapters. The backend tests use the document as a test resource and
 attach a temporary `PUT` route to exercise the set contract over HTTP.
+SW-023 records [HTTP outcomes and startup failures](backend-logging.md) as JSON.
+The v1 response and log entry share the server-generated request ID.

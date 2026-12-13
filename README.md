@@ -68,6 +68,8 @@ PostgreSQL databases with deterministic time/IDs and rollback/parallel isolation
 The [v1 API contract](docs/api-v1.md) defines bilingual error resources, request IDs
 and bounded cursor pagination. The [OpenAPI document](docs/openapi/v1.json) and
 [workout DTOs](docs/openapi/README.md) describe planned catalog and set logging routes.
+The backend writes [structured request logs](docs/backend-logging.md) with server-generated
+request IDs, route templates and status codes. It omits headers, bodies and exception text.
 
 ## Why this stack?
 
