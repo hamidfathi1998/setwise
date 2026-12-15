@@ -48,7 +48,7 @@ private fun ApplicationCall.responseStatus() = response.status() ?: HttpStatusCo
 
 // Match the first two decoded segments as Ktor does, before it parses the rest of the path.
 private fun ApplicationCall.isApiV1(): Boolean = try {
-    request.path().splitToSequence('/').filter(String::isNotEmpty).take(2)
+    request.path().splitToSequence('/').filter { it.isNotEmpty() }.take(2)
         .map { it.decodeURLPart() }.toList() == listOf("api", "v1")
 } catch (_: URLDecodeException) {
     false

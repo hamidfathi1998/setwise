@@ -54,8 +54,12 @@ fixtures and tooling are reported separately, never added to the product numerat
 | Desktop | Shared JVM code, `desktopApp/src/` release entry points and platform adapters; approved OS-specific bridges require their real host runners |
 | Web JS | Shared JS code, `webApp/src/` release entry points, browser persistence/network/player adapters and handwritten bootstrap/rendering code |
 | Web Wasm | Shared Wasm and Web release code; wrapper JavaScript coverage alone is not Kotlin/Wasm source coverage |
-| Backend | All first-party code in `backend/src/main/`, plus domain/contract release sources as introduced; routes, services, authorization, persistence, executable migrations and provider/storage adapters remain in scope |
-| Engineering support | Handwritten CI/reporting/validation scripts need meaningful unit success/failure tests; static documents, YAML, resources and assets need appropriate integrity/lint/review, not invented executable coverage |
+| Backend | All first-party code in `backend/src/main/` and domain/contract release sources, including routes, services, authorization, persistence, executable migrations and provider/storage adapters as they are added |
+| Engineering support | Handwritten CI/reporting/validation scripts need meaningful unit success/failure tests. Static documents, YAML, resources and assets need appropriate integrity/lint/review without invented executable coverage |
+
+The backend JVM gate measures Kotlin and Java. The [PostgreSQL job](postgres.md)
+exercises Flyway migrations and rollback separately. JaCoCo cannot measure SQL
+lines or decisions. Those tests establish database behavior only.
 
 Handwritten UI, adapters and difficult branches cannot be excluded. Do not exclude
 an entire package, platform, `actual` implementation, composable, exception path or
@@ -85,7 +89,7 @@ fixtures, no production services or secrets.
 | Desktop JVM | JaCoCo 0.8.14; native and Compose emitted-value fixtures measured | BLOCKED: Desktop entry point and adapters are absent from the report; each approved OS still needs evidence |
 | Web JS browser | Istanbul 6.0.3 and Kotlin source maps | BLOCKED: remapped fixture has no line entries and only 8 outcomes against the 10-outcome Kotlin contract |
 | Web Wasm browser | Real module loading and V8 profiling investigated | BLOCKED: tested path supplies no validated original Kotlin line/branch denominator |
-| Backend JVM | JaCoCo 0.8.14 reports the SW-017 Ktor module without exclusions; see [backend evidence](backend.md) | PENDING: complete source inventory/gate controls in SW-024 and real PostgreSQL/storage integration as introduced; skeleton reporting does not establish future feature coverage |
+| Backend JVM | JaCoCo 0.8.14 with [SW-024 source and class checks](backend.md#behavior-checks) | GATED: every current backend and contract JVM source must have zero missed lines and branches. New domain and adapter code enters the same inventory. |
 
 Preserve the iOS scaffold and existing simulator checks. Public iOS release is not
 authorized; Kotlin/Native coverage must be independently proven if it later enters
@@ -107,9 +111,10 @@ Web targets remain in the measurement proof; do not silently drop the harder one
 | PROOF-07 | Negative report controls: remove a target/report or a line/branch field; corrupt a report/map; supply a different build hash; simulate runner failure, cancellation and skipped tests. Every case must fail closed with a named blocker, not a successful empty report. |
 | PROOF-08 | Reproduce the positive and negative runs from a fresh checkout of the declared inputs. Retain commands, raw counters, source/report hashes and results per target. Review compatibility, unsupported metrics and exclusion ledger at SW-016 before declaring a tool usable. |
 
-The opt-in proof supplies **runnable** tool-specific commands and report paths;
-ordinary CI does not invoke those coverage tasks. If line/branch instrumentation,
-original-source mapping or a required runner cannot be proven, record the exact
+The opt-in proof supplies **runnable** client fixture commands and report paths.
+Ordinary CI runs the backend JVM gate independently of those probes.
+If line/branch instrumentation, original-source mapping or a required runner
+cannot be proven, record the exact
 unsupported target/metric and stop its code-acceptance/release gate. Resolution
 requires tooling/runners or an explicit user decision changing scope/policy; a
 waiver must be visible, not reported as 100%. This docs-only policy can be validated
@@ -208,9 +213,9 @@ run concurrent Gradle mutations in a checkout. A baseline reproduction command i
 
 With actual available runners, execute `:shared:connectedAndroidDeviceTest` and
 the preserved `:shared:iosSimulatorArm64Test` separately. An APK/JAR/bundle or test
-APK build is not installed/device/UI playback evidence. Current JUnit paths and
-report-reader invocations are in [CI](ci.md); CI defines test/build jobs, **not**
-coverage instrumentation. Missing, empty, malformed, failed or skipped test groups
+APK build is not installed/device/UI playback evidence. The [CI guide](ci.md)
+lists JUnit paths, report-reader invocations and backend JVM coverage checks.
+Missing, empty, malformed, failed or skipped test groups
 must not pass. Hosted execution and branch protection require their own evidence.
 
 For each run retain an evidence manifest outside source control containing:

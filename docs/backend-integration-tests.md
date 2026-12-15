@@ -19,7 +19,7 @@ PostgreSQL settings are never accepted. Keep Testcontainers' Ryuk cleanup enable
 
 ```sh
 # Backend unit/lifecycle tests remain usable without Docker.
-./gradlew :backend:test :backend:jacocoTestReport :backend:installDist \
+./gradlew :backend:jacocoTestCoverageVerification :backend:installDist \
   --no-build-cache --max-workers=2 --console=plain
 
 # Requires Docker and executes the actual PostgreSQL cases; no skip fallback.
@@ -105,11 +105,9 @@ The cases verify:
   prevent an inherited Testcontainers constant from selecting `postgres:latest`.
 
 Only synthetic records are used. Do not add container-log consumers, print passwords
-or place credentials in JDBC URLs. Existing first-party backend JaCoCo instrumentation
-continues to cover production sources without exclusions; fixture/test source is
-test support, not a new production coverage denominator. Complete backend coverage
-gate work remains SW-024, and client measurement blockers remain in the
-[feasibility checkpoint](feasibility-checkpoint.md).
+or place credentials in JDBC URLs. The [backend JVM gate](backend.md#behavior-checks)
+checks production sources. These integration fixtures live in a separate test source
+set. Future production PostgreSQL adapters will enter the same coverage inventory.
 
 ## Local verification: 2026-12-13
 

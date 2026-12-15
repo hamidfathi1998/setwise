@@ -20,10 +20,10 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inventory(repo, target):
+def inventory(repo, roots):
     """Include every handwritten release source, whether it was loaded or executed."""
     sources = {}
-    for root in ROOTS[target]:
+    for root in roots:
         for path in sorted((repo / root).rglob("*")):
             if not path.is_file() or path.suffix not in {".kt", ".java", ".js", ".ts"}:
                 continue
@@ -44,15 +44,36 @@ def integer(value):
     return int(value)
 
 
-def metrics(node):
+def metrics(node, *, branch_free=False):
     result = {}
     for unit in ["LINE", "BRANCH"]:
         counters = [c for c in node.findall("counter") if c.get("type") == unit]
+        if unit == "BRANCH" and branch_free and not counters:
+            result[unit] = {"covered": 0, "missed": 0}
+            continue
         if len(counters) != 1:
             raise ValueError("Missing or duplicate " + unit + " metric")
         counter = counters[0]
         result[unit] = {key: integer(counter.get(key)) for key in ["covered", "missed"]}
     return result
+
+
+def mapped_lines(source, values):
+    """Reconcile per-line JaCoCo hits with the two source counters."""
+    lines = {}
+    for item in source.findall("line"):
+        number = integer(item.get("nr"))
+        hits = {key: integer(item.get(key)) for key in ("ci", "mi", "cb", "mb")}
+        if not number or number in lines or not (hits["ci"] or hits["mi"]):
+            raise ValueError("Duplicate or invalid executable line")
+        lines[number] = hits
+    branches = {key: sum(row[hit] for row in lines.values()) for key, hit in [("covered", "cb"), ("missed", "mb")]}
+    if branches != values["BRANCH"]:
+        raise ValueError("Source-line branch mapping does not reconcile with report counters")
+    covered = sum(row["ci"] > 0 for row in lines.values())
+    if {"covered": covered, "missed": len(lines) - covered} != values["LINE"]:
+        raise ValueError("Source-line hits do not reconcile with line counters")
+    return lines
 
 
 def evaluate(repo, target, scope, measurement_path):
@@ -85,7 +106,7 @@ def evaluate(repo, target, scope, measurement_path):
             contract = json.loads((repo / (".github/probes/coverage/" + scope + "-contract.json")).read_text())
             selected = {contract["reportKey"]: contract["source"]}
         else:
-            selected = inventory(repo, target)
+            selected = inventory(repo, ROOTS[target])
             result["unmappedReportSources"] = sorted(set(rows) - set(selected))
         missing = sorted(set(selected) - set(rows))
         if missing:
@@ -99,20 +120,10 @@ def evaluate(repo, target, scope, measurement_path):
                 raise ValueError("Source hash differs from measured input: " + name)
             values = metrics(rows[key])
             if contract:
-                lines = rows[key].findall("line")
-                line_numbers = [integer(line.get("nr")) for line in lines]
-                if sorted(line_numbers) != contract["executableLines"]:
+                if sorted(mapped_lines(rows[key], values)) != contract["executableLines"]:
                     raise ValueError("Original-source executable lines do not match the independent fixture contract")
                 if sum(values["BRANCH"].values()) != contract["branchOutcomes"]:
                     raise ValueError("Branch outcomes do not match the independent fixture contract")
-                mapped_branches = {"covered": sum(integer(line.get("cb")) for line in lines),
-                                   "missed": sum(integer(line.get("mb")) for line in lines)}
-                if mapped_branches != values["BRANCH"]:
-                    raise ValueError("Source-line branch mapping does not reconcile with report counters")
-                covered_lines = sum(integer(line.get("ci")) > 0 for line in lines)
-                missed_lines = sum(integer(line.get("ci")) == 0 and integer(line.get("mi")) > 0 for line in lines)
-                if {"covered": covered_lines, "missed": missed_lines} != values["LINE"]:
-                    raise ValueError("Source-line hits do not reconcile with line counters")
             result["sources"].append({"path": name, **values})
             for unit in total:
                 for key in total[unit]:

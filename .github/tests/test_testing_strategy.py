@@ -15,7 +15,7 @@ class TestingStrategyTests(unittest.TestCase):
     def setUpClass(cls):
         cls.text = POLICY.read_text(encoding="utf-8")
 
-    def test_measurement_inventory_is_target_specific_and_not_claimed_implemented(self):
+    def test_measurement_inventory_distinguishes_gated_and_blocked_targets(self):
         rows = re.findall(
             r"^\| (Android host \+ device|Desktop JVM|Web JS browser|Web Wasm browser|Backend JVM) \| ([^|]+) \| ([^|]+) \|$",
             self.text, re.M,
@@ -29,7 +29,7 @@ class TestingStrategyTests(unittest.TestCase):
             with self.subTest(target=target):
                 self.assertTrue(candidate.strip())
                 self.assertTrue(status.strip().startswith(
-                    "PENDING:" if target == "Backend JVM" else "BLOCKED:"
+                    "GATED:" if target == "Backend JVM" else "BLOCKED:"
                 ))
         for phrase in ("SW-015", "SW-016", "not implemented instrumentation",
                        "No coverage", "Public iOS release is not"):

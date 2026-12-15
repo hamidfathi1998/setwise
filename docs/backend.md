@@ -60,8 +60,13 @@ migrations, authentication, logging and staging configuration remain outside SW-
 
 ## Behavior checks
 
+Run the coverage check and build the standalone distribution with Python 3 and
+the project JDK available. This command also runs `:backend:test` and generates
+the JaCoCo report. `:backend:check` additionally requires Docker for integration
+tests.
+
 ```sh
-./gradlew :backend:test :backend:jacocoTestReport :backend:installDist \
+./gradlew :backend:jacocoTestCoverageVerification :backend:installDist \
   --no-build-cache --no-configuration-cache --max-workers=2 --console=plain --stacktrace
 ```
 
@@ -74,14 +79,23 @@ environment value out of output. Readiness tests cover unavailable, throwing,
 slow, cancelled and shutdown races. The forked successful-start probe allows 30 seconds
 for a cold JVM and includes child output if startup fails.
 
-JaCoCo **0.8.14**, already pinned in the catalog, reports every handwritten backend
-production class without source exclusions. XML and HTML are under
-`backend/build/reports/jacoco/test/`; JUnit reports are under
-`backend/build/test-results/test/`. The report includes the contract library's main
-sources. The domain library has no executable sources. Ktor's third-party
-entry point is outside the first-party denominator. Backend-wide gate controls and
-future source/integration inventories remain SW-024; client coverage blockers remain
-in the [feasibility checkpoint](feasibility-checkpoint.md).
+JaCoCo **0.8.14** counts executable lines and the outcomes of compiled conditional
+jumps and switches. Exception handling needs separate behavior tests. The check
+requires zero missed lines and zero missed branches across `:backend`,
+`:backend:contract` and `:backend:domain`. The domain module has no production
+sources yet. The [report reader](../.github/scripts/backend_coverage.py) matches
+each production source and compiled class to the report, verifies the test input
+hashes and session times, and checks line hits against file and project totals.
+
+JaCoCo omits the branch counter for `BackendEntrypoint.java`, `Main.kt` and
+`ApiError.kt`. They contain no explicit decisions. The reader accepts a missing
+counter only for their reviewed SHA-256 hashes. Review any new branch-free file
+or edit before updating `BRANCH_FREE`. All three files still contribute lines.
+
+JUnit XML is under `backend/build/test-results/test/`. JaCoCo XML and local HTML
+are under `backend/build/reports/jacoco/test/`. For source hashes, classes,
+per-line hits and the exclusion list, see
+`backend/build/reports/backend-coverage/coverage.json`.
 
 CI runs these backend tasks, requires nonempty successful JUnit reports and retains
 test/coverage artifacts alongside the existing client jobs. See the
@@ -100,7 +114,8 @@ task's source inputs; they are not reruns of the historical feasibility evidence
 - JaCoCo reports **0 missed lines/instructions/branches** for the exercised
   first-party backend classes: 66/66 lines and 46/46 branches. Child JVM execution
   data for the standalone entrypoint is merged into the report; no source exclusion
-  is used. The complete backend-wide coverage gate remains SW-024 work.
+  is used. This earlier task-local result did not yet gate the full source inventory;
+  see the separate SW-024 verification below.
 - The health suite verifies exact `live`/`ready` status bodies and codes across
   English/Persian and theme headers, dependency failure/recovery, exception
   redaction and shutdown. The lifecycle suite verifies startup, stopped events and
@@ -170,3 +185,34 @@ and JSON adapters. The backend tests use the document as a test resource and
 attach a temporary `PUT` route to exercise the set contract over HTTP.
 SW-023 records [HTTP outcomes and startup failures](backend-logging.md) as JSON.
 The v1 response and log entry share the server-generated request ID.
+
+## SW-024 verification on 2026-12-15
+
+On macOS arm64 with Java 21, all **36** backend tests passed without skips. The
+report matched **11** production files and **35** class files with no exclusions.
+JaCoCo counted **338/338 lines** and **166/166 branch outcomes**. The explicit
+path filter lambda in `ApiV1.kt` makes both empty and nonempty segments visible
+in the report. The earlier method reference compiled to a filtered synthetic class.
+
+```sh
+./gradlew :backend:jacocoTestCoverageVerification :backend:installDist \
+  --continue --no-build-cache --max-workers=2 --console=plain --offline
+python3 -B .github/scripts/test_summary.py --label 'Backend JVM' backend/build/test-results/test
+python3 -B -m unittest discover -s .github/tests -p 'test_*.py'
+```
+
+An isolated source export used `./gradlew :backend:jacocoTestCoverageVerification
+--offline --no-build-cache --rerun-tasks --max-workers=2 --console=plain` after
+each cumulative change.
+
+| Temporary control | Lines | Branches | Build |
+| --- | --- | --- | --- |
+| In `ServerConfiguration`, map `coverage.invalid` to loopback with a one-line `if` and leave the true outcome untested | 339/339 | 167/168 | Failed on the missed branch |
+| Add a test asserting that the reserved host resolves to `127.0.0.1` | 339/339 | 168/168 | Passed |
+| Add an uncalled one-line conditional function to `:backend:domain` | 339/340 | 168/170 | Failed on the new source |
+
+All **114** Python tests passed, including controls for missing sources, stale
+sessions, skipped tests and inconsistent counters. Actionlint 1.7.12 passed.
+Inspection of the XML and JSON coverage artifacts found no test output, local
+paths or credential signatures. Docker was unavailable locally. The hosted jobs
+run the PostgreSQL integration tests and migration checks.

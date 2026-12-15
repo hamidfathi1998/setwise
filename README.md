@@ -137,9 +137,10 @@ deserve their own issues.
 file alone cannot block a merge. [PR and testing guide](CONTRIBUTING.md) ·
 [CI setup and reporting](docs/ci.md)
 
-The goal remains **100% first-party line and branch coverage**. JVM/Android tooling
-fixtures are measured; complete product inventories, JS mapping and Wasm metrics
-remain blocked. [Testing strategy](docs/testing-strategy.md) ·
+The [backend JVM check](docs/backend.md#behavior-checks) requires **100% first-party
+line and branch coverage** across the backend and its libraries. Client source
+inventories, JavaScript source mapping and Wasm metrics still need work.
+[Testing strategy](docs/testing-strategy.md) ·
 [Current evidence](docs/feasibility-checkpoint.md)
 CD is separate: staging checks and an explicitly approved release are planned;
 pull requests do not deploy or receive production secrets.

@@ -1,3 +1,8 @@
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReportBase
+
 plugins {
     alias(libs.plugins.kotlinJvm)
     application
@@ -66,33 +71,95 @@ val integrationTest = tasks.register<Test>("integrationTest") {
     systemProperty("user.timezone", "Asia/Tehran")
 }
 
-tasks.check {
-    dependsOn(integrationTest)
-}
-
 jacoco {
     toolVersion = libs.versions.jacoco.get()
 }
 
+val coverageProjects = listOf(project(":backend"), project(":backend:contract"), project(":backend:domain"))
+val coverageInputs = files(
+    coverageProjects.map { module -> fileTree(module.layout.projectDirectory.dir("src")) },
+    coverageProjects.map { module -> module.layout.projectDirectory.file("build.gradle.kts") },
+    coverageProjects.map { module ->
+        fileTree(module.layout.buildDirectory.dir("classes")) { include("*/main/**/*.class") }
+    },
+    rootProject.files(
+        "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+        "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties",
+        "docs/openapi/v1.json", "shared/src/commonMain/composeResources/files/api-errors.json",
+    ),
+    fileTree(rootProject.layout.projectDirectory.dir(".github/scripts")) {
+        include("*coverage*.py", "test_summary.py")
+    },
+)
 val backendChildCoverage = layout.buildDirectory.file("jacoco/backend-child.exec")
-val cleanBackendChildCoverage = tasks.register<Delete>("cleanBackendChildCoverage") {
-    delete(backendChildCoverage)
+val coverageSnapshot = layout.buildDirectory.file("jacoco/inputs.json")
+val cleanBackendCoverage = tasks.register<Delete>("cleanBackendCoverage") {
+    delete(backendChildCoverage, coverageSnapshot, layout.buildDirectory.dir("reports/backend-coverage"),
+        layout.buildDirectory.dir("reports/jacoco/test"))
 }
 
 tasks.named<Test>("test") {
-    dependsOn(cleanBackendChildCoverage)
-    outputs.file(backendChildCoverage)
+    val root = rootProject.projectDir
+    val snapshot = coverageSnapshot.get().asFile
+    val measured = coverageInputs
+    dependsOn(cleanBackendCoverage)
+    inputs.files(measured).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.files(backendChildCoverage, coverageSnapshot)
+    outputs.doNotCacheIf("Coverage needs fresh parent and child JVM sessions") { true }
+    extensions.getByType<JacocoTaskExtension>().sessionId = "backend-jvm"
+    // Check session times against this invocation without recording host names.
+    doFirst {
+        val hashes = measured.files.associate { file ->
+            file.relativeTo(root).invariantSeparatorsPath to
+                MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
+        }.toSortedMap()
+        snapshot.parentFile.mkdirs()
+        snapshot.writeText(JsonOutput.toJson(mapOf("started" to System.currentTimeMillis(), "inputs" to hashes)))
+    }
     // Forked entrypoint tests need the actual test runtime classpath and isolated coverage output.
     systemProperty("setwise.backend.testClasspath", classpath.asPath)
     systemProperty("setwise.backend.childJacocoOutput", backendChildCoverage.get().asFile.absolutePath)
 }
 
+// Resolve the library source sets when the reporting tasks are configured.
+tasks.withType<JacocoReportBase>().configureEach {
+    for (library in listOf(":backend:contract", ":backend:domain")) {
+        sourceSets(project(library).extensions.getByType<SourceSetContainer>()["main"])
+    }
+    executionData(backendChildCoverage)
+}
+
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
-    sourceSets(project(":backend:contract").extensions.getByType<SourceSetContainer>()["main"])
-    executionData(backendChildCoverage)
     reports {
         xml.required.set(true)
         html.required.set(true)
     }
+}
+
+val verifyBackendCoverage = tasks.register<Exec>("verifyBackendCoverage") {
+    group = "verification"
+    description = "Reconcile all backend JVM sources and classes with the measured lines and branches."
+    dependsOn(tasks.jacocoTestReport)
+    workingDir(rootProject.projectDir)
+    commandLine("python3", "-B", ".github/scripts/backend_coverage.py")
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(verifyBackendCoverage)
+    violationRules {
+        rule {
+            for (metric in listOf("LINE", "BRANCH")) {
+                limit {
+                    counter = metric
+                    value = "MISSEDCOUNT"
+                    maximum = BigDecimal.ZERO
+                }
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(integrationTest, tasks.jacocoTestCoverageVerification)
 }

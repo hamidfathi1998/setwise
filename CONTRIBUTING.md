@@ -45,10 +45,9 @@ ID can provide context in a PR, but private local links are not useful to contri
   accessibility and state preservation. Screenshots supplement behavioral checks.
 - Don't disable tests, weaken assertions or exclude handwritten code to make CI pass.
 
-The release target is real **100% first-party line and branch coverage**. The current
-project does not yet measure that across its targets, so CI must not claim a 100%
-badge. Domain, API, database, media, UI and end-to-end suites will grow with their
-features. The existing app tests are only scaffold examples.
+The release target is real **100% first-party line and branch coverage**. CI checks
+the full JVM source and class inventory for the backend, contract and domain modules.
+Client measurement gaps still block a product-wide coverage claim.
 
 The [testing strategy](docs/testing-strategy.md) defines the exact coverage scope,
 per-target counters, allowed exclusions, positive/negative tooling proof and
@@ -74,7 +73,7 @@ export SETWISE_HTTP_PROBE_CORS_DENIED="https://example.com/"
 ./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
   :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
 
-./gradlew :backend:test :backend:jacocoTestReport :backend:installDist
+./gradlew :backend:jacocoTestCoverageVerification :backend:installDist
 
 python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v
 git diff --check
