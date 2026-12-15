@@ -243,6 +243,7 @@ class BackendLifecycleTest {
                 ?: error("JaCoCo child output was not configured")
             return agent
                 .replace(Regex("destfile=[^,]+"), "destfile=$output")
+                .replace("sessionid=backend-jvm", "sessionid=backend-child")
                 .replace("append=false", "append=true")
         }
     }

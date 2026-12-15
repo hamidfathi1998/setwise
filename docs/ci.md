@@ -13,7 +13,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | --- | --- |
 | Workflow and reporting checks | Change whitespace, tracked ignored files, report-reader and documentation tests, [OpenAPI compatibility](openapi/README.md#verification) and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
-| Backend JVM | Real CIO startup/shutdown/configuration tests, JaCoCo and standalone distribution; `:backend:integrationTest` with isolated Testcontainers PostgreSQL, rollback, parallel cleanup and deterministic inputs on Ubuntu. No deployed backend/database. |
+| Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
 | Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
@@ -70,11 +70,16 @@ CORS/TLS/cookie protections and use only a synthetic fixture cookie; they do not
 certify production authentication or CSRF. No hosted execution is implied by this
 workflow definition.
 
-The [backend skeleton](backend.md) has a separate required job. It runs the real
-lifecycle/configuration failure suite, requires `backend/build/test-results/test`
-through the same report reader, builds the standalone JVM distribution and uploads
-JUnit/HTML plus JaCoCo reports. Its report covers the current first-party Ktor module
-without exclusions; a backend-wide coverage gate remains SW-024 work.
+The [backend JVM check](backend.md#behavior-checks) runs
+`:backend:jacocoTestCoverageVerification`. It requires successful JUnit results
+under `backend/build/test-results/test`, fresh execution data from both test and
+child JVMs, a complete source and class inventory, and zero missed lines and
+branches. Missing or inconsistent evidence fails the job.
+
+The `backend-jvm-coverage` artifact retains JaCoCo XML and `coverage.json` for
+14 days, including runs that miss a line or branch. Only reconciled runs produce
+the JSON inventory. The coverage archive omits rendered source HTML, execution
+data and captured test output. The job summary shows exact integer counts.
 
 The [PostgreSQL stack](postgres.md) has its own required job on Ubuntu. It uses
 Docker/Compose already available on that runner, generates private ephemeral

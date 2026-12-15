@@ -95,10 +95,21 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - name: Test the standalone backend and build its distribution
+      - name: Test the backend, enforce full coverage and build the distribution
         run: |
-          ./gradlew :backend:test :backend:jacocoTestReport :backend:installDist \
+          ./gradlew :backend:jacocoTestCoverageVerification :backend:installDist \
             --continue --no-build-cache --max-workers=2 --stacktrace
+          test -s backend/build/reports/backend-coverage/coverage.json
+      - name: Save the measured backend coverage and inventory
+        if: always() && hashFiles('backend/build/reports/backend-coverage/coverage.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-jvm-coverage
+          path: |
+            backend/build/reports/jacoco/test/jacocoTestReport.xml
+            backend/build/reports/backend-coverage/coverage.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Run isolated PostgreSQL integration tests
         run: |
           ./gradlew :backend:integrationTest \
@@ -108,17 +119,16 @@ jobs:
         run: |
           python3 .github/scripts/test_summary.py --label 'Backend JVM' \
             backend/build/test-results/test backend/build/test-results/integrationTest
-      - name: Save backend test and coverage reports even after failure
+      - name: Save backend test reports even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-jvm-reports
           path: |
-            backend/build/test-results/test/
-            backend/build/test-results/integrationTest/
+            backend/build/test-results/test/TEST-*.xml
+            backend/build/test-results/integrationTest/TEST-*.xml
             backend/build/reports/tests/test/
             backend/build/reports/tests/integrationTest/
-            backend/build/reports/jacoco/test/
           if-no-files-found: ignore
           retention-days: 14
 
