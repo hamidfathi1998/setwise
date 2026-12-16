@@ -48,6 +48,8 @@ ID can provide context in a PR, but private local links are not useful to contri
 The release target is real **100% first-party line and branch coverage**. CI checks
 the full JVM source and class inventory for the backend, contract and domain modules.
 Client measurement gaps still block a product-wide coverage claim.
+The [shared client contracts](docs/client-contracts.md) document stable error codes,
+cancellation behavior and clock/ID injection.
 
 The [testing strategy](docs/testing-strategy.md) defines the exact coverage scope,
 per-target counters, allowed exclusions, positive/negative tooling proof and

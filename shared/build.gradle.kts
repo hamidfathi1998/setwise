@@ -10,6 +10,8 @@ plugins {
 
 val coverageProof = providers.gradleProperty("setwise.coverageProof").map(String::toBoolean).getOrElse(false)
 val coveragePhase = providers.gradleProperty("setwise.coveragePhase").orElse("positive")
+val clientContractCoverage = providers.gradleProperty("setwise.clientContractCoverage").map(String::toBoolean).getOrElse(false)
+require(!(coverageProof && clientContractCoverage)) { "Run coverage fixtures and client contracts independently" }
 
 kotlin {
     listOf(
@@ -127,4 +129,9 @@ tasks.named<Test>("jvmTest") {
 if (coverageProof) {
     extra["setwiseJacocoVersion"] = libs.versions.jacoco.get()
     apply(from = rootProject.file(".github/probes/coverage/coverage.gradle"))
+}
+
+if (clientContractCoverage) {
+    extra["setwiseJacocoVersion"] = libs.versions.jacoco.get()
+    apply(from = rootProject.file(".github/probes/coverage/client-contracts.gradle"))
 }

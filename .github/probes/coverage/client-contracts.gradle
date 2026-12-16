@@ -1,0 +1,25 @@
+import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
+
+// Report the full shared JVM source set. Inspect the client contracts separately;
+// their counters cannot establish product coverage of the other client targets.
+apply plugin: 'jacoco'
+extensions.configure(JacocoPluginExtension) { extension ->
+    extension.toolVersion = project.property('setwiseJacocoVersion')
+}
+tasks.named('jvmTest', Test) {
+    extensions.configure(JacocoTaskExtension) { extension ->
+        extension.sessionId = 'shared-client-contracts'
+    }
+}
+tasks.register('clientContractsJvmReport', JacocoReport) { report ->
+    report.dependsOn('jvmTest')
+    report.executionData(layout.buildDirectory.file('jacoco/jvmTest.exec'))
+    report.classDirectories.setFrom(layout.buildDirectory.dir('classes/kotlin/jvm/main'))
+    report.sourceDirectories.setFrom(files('src/commonMain/kotlin', 'src/jvmMain/kotlin'))
+    report.reports.xml.required.set(true)
+    report.reports.html.required.set(true)
+    report.reports.xml.outputLocation.set(layout.buildDirectory.file('reports/client-contracts/jvm/report.xml'))
+    report.reports.html.outputLocation.set(layout.buildDirectory.dir('reports/client-contracts/jvm/html'))
+}
