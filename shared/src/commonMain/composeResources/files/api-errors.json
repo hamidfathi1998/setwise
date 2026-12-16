@@ -21,6 +21,12 @@
     "INVALID_VALUE": {"en": "Enter a valid value.", "fa": "مقدار معتبری وارد کنید."},
     "OUT_OF_RANGE": {"en": "The value is outside the allowed range.", "fa": "مقدار واردشده خارج از بازهٔ مجاز است."}
   },
+  "clientErrors": {
+    "NETWORK": {"en": "Unable to connect. Your action is not confirmed. Check your network.", "fa": "اتصال برقرار نشد. انجام کار شما تأیید نشده است. شبکه را بررسی کنید."},
+    "TIMEOUT": {"en": "The request timed out. Your action is not confirmed.", "fa": "مهلت درخواست پایان یافت. انجام کار شما تأیید نشده است."},
+    "INVALID_RESPONSE": {"en": "The service response could not be read. Your action is not confirmed.", "fa": "پاسخ سرویس قابل پردازش نیست. انجام کار شما تأیید نشده است."},
+    "UNKNOWN": {"en": "Something went wrong. Your action is not confirmed.", "fa": "خطایی رخ داد. انجام کار شما تأیید نشده است."}
+  },
   "paths": {
     "body": {"en": "Submitted data", "fa": "اطلاعات ارسالی"},
     "body.prescriptionId": {"en": "Prescribed set", "fa": "ست تعیین‌شده"},

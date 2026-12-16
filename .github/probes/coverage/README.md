@@ -1,7 +1,10 @@
 # Coverage instrumentation proof
 
-This directory contains an opt-in feasibility probe for SW-015. It is not a
-product coverage gate and it is never compiled by ordinary Gradle tasks.
+The SW-015 fixtures in this directory are an opt-in feasibility probe. Ordinary
+Gradle tasks do not compile those fixtures. SW-025's separate
+`client-contracts.gradle` generates a full shared JVM report without adding fixture
+sources; see the [client contract guide](../../../docs/client-contracts.md#verification).
+Neither report establishes cross-platform product coverage.
 
 ## JVM and Android
 

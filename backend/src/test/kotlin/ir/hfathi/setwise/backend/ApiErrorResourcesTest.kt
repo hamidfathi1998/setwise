@@ -12,6 +12,19 @@ import kotlin.test.assertTrue
 
 class ApiErrorResourcesTest {
     @Test
+    fun clientTransportFailuresHaveBothTranslationsAndUnconfirmedOutcomeCopy() {
+        val resources = Json.parseToJsonElement(requireNotNull(javaClass.getResource("/api-errors.json")).readText()).jsonObject
+        val client = resources.getValue("clientErrors").jsonObject
+        assertEquals(setOf("NETWORK", "TIMEOUT", "INVALID_RESPONSE", "UNKNOWN"), client.keys)
+        for ((code, value) in client) {
+            val pair = value.jsonObject
+            assertEquals(setOf("en", "fa"), pair.keys, code)
+            assertTrue(pair.getValue("en").jsonPrimitive.content.contains("Your action is not confirmed."), code)
+            assertTrue(pair.getValue("fa").jsonPrimitive.content.contains("انجام کار شما تأیید نشده است."), code)
+        }
+    }
+
+    @Test
     fun everyWireCodeAndPathHasBothClientTranslationsAndASafeFallback() {
         val text = requireNotNull(javaClass.getResource("/api-errors.json")).readText()
         val resources = Json.parseToJsonElement(text).jsonObject

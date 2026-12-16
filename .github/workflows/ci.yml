@@ -144,6 +144,7 @@ jobs:
       - name: Run host tests and build the apps
         run: |
           ./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
+            :shared:clientContractsJvmReport -Psetwise.clientContractCoverage=true \
             :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
             --continue --no-build-cache --max-workers=2 --stacktrace
       - name: Summarize test results
@@ -164,6 +165,7 @@ jobs:
             shared/build/reports/tests/jvmTest/
             desktopApp/build/test-results/test/
             desktopApp/build/reports/tests/test/
+            shared/build/reports/client-contracts/jvm/report.xml
           if-no-files-found: ignore
           retention-days: 14
 
