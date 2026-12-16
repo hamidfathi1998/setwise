@@ -3,7 +3,8 @@
 The common [client package](../shared/src/commonMain/kotlin/ir/hfathi/setwise/client)
 defines repository outcomes independently of HTTP engines, presentation choices
 and backend implementation. No client depends on the JVM-only backend contract
-module. The HTTP factory and transport classification belong to SW-026.
+module. The [HTTP factory and transport classification](api-client.md) build on
+these contracts without changing their machine values.
 
 `ClientResult.Success<T>` preserves its value, including null or an empty list.
 `ClientResult.Failure` contains only a `ClientError`. `LoadState` distinguishes
