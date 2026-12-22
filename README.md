@@ -52,6 +52,9 @@ Desktop/JVM and both browser targets with configured public HTTPS fixtures.
 The [shared API client](docs/api-client.md) now provides explicit staging/production
 bases, bounded GET retries, JSON decoding and safe machine errors. Screens and
 authenticated sessions are not connected to it yet.
+The [bilingual resource catalog foundation](docs/ui-resources.md) validates shared
+English/Persian text, integer plurals and safe error mappings. Connecting the current
+labs and validating offline font fallbacks remain in progress.
 
 The [feasibility checkpoint](docs/feasibility-checkpoint.md) records the tested
 boundaries and remaining release blockers. Its
