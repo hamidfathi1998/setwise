@@ -48,8 +48,9 @@ jobs, alongside the shared reports. The Desktop boundary tests run without JavaF
 startup; they do not establish displayed playback on the Ubuntu runner.
 The same host job generates the full shared JVM XML report with
 `-Psetwise.clientContractCoverage=true` and retains it in
-`android-host-and-jvm-reports`. It measures SW-025's client package alongside the
-existing sources; it does not waive the client product coverage blockers.
+`android-host-and-jvm-reports`. It measures the shared client contracts and
+[HTTP client](api-client.md) alongside existing sources; it does not waive the
+client product coverage blockers.
 Android's real MediaPlayer tests require the licensed public HTTPS sample to be
 reachable; a network/decoder failure fails the job and is not silently skipped.
 

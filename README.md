@@ -49,6 +49,9 @@ The [native storage spike](docs/native-storage.md) exercises the shared migratio
 fixture against actual Android SQLite and Desktop/JVM JDBC drivers.
 The [HTTP connectivity spike](docs/http-client.md) evaluates Ktor on Android,
 Desktop/JVM and both browser targets with configured public HTTPS fixtures.
+The [shared API client](docs/api-client.md) now provides explicit staging/production
+bases, bounded GET retries, JSON decoding and safe machine errors. Screens and
+authenticated sessions are not connected to it yet.
 
 The [feasibility checkpoint](docs/feasibility-checkpoint.md) records the tested
 boundaries and remaining release blockers. Its

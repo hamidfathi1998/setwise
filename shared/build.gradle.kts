@@ -75,8 +75,11 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.ktor.client.android)
         }
         commonMain.dependencies {
+            implementation(libs.ktor.client.core)
+            implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -89,16 +92,19 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
-            implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.mock)
-            implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutinesTest)
         }
         jvmTest.dependencies {
             implementation(libs.sqlite.jdbc)
+        }
+        jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
         }
-        webTest.dependencies {
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        webMain.dependencies {
             implementation(libs.ktor.client.js)
         }
         jsMain.dependencies {
@@ -107,7 +113,6 @@ kotlin {
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
             implementation(libs.junit)
-            implementation(libs.ktor.client.android)
         }
     }
 }

@@ -3,7 +3,8 @@
 This bounded spike exercises Ktor through real Android, Desktop/JVM and browser
 engines. The probe boundary, typed results, resource table and assertions are in
 test source sets. It does not add a production API client, backend, sign-in screen,
-session store or authenticated workout feature. See the
+session store or authenticated workout feature. SW-026 adds a separate
+[shared API factory](api-client.md). See the
 [HTTP decision](adr/004-http-client.md), [authentication contract](authentication.md)
 and [security contract](security-model.md).
 
