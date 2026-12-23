@@ -1,6 +1,10 @@
 package ir.hfathi.setwise.resources
 
 import ir.hfathi.setwise.client.ClientError
+import ir.hfathi.setwise.video.VideoFailure
+import ir.hfathi.setwise.video.VideoLabPlatform
+import ir.hfathi.setwise.video.VideoPhase
+import ir.hfathi.setwise.video.VideoPlayerLabels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -256,6 +260,55 @@ abstract class UiCatalogContractTest {
         assertEquals("در حال بارگذاری…", ResourceBootstrap.loading(UiLanguage.Persian))
         assertEquals("SetWise could not load its text. Reopen the app to try again.", ResourceBootstrap.failure(UiLanguage.English))
         assertEquals("بارگذاری متن‌های ست‌وایز ممکن نشد. برای تلاش دوباره برنامه را باز کنید.", ResourceBootstrap.failure(UiLanguage.Persian))
+        assertEquals("SetWise could not load its fonts. Reopen the app to try again.", ResourceBootstrap.fontFailure(UiLanguage.English))
+        assertEquals("بارگذاری قلم‌های ست‌وایز ممکن نشد. برای تلاش دوباره برنامه را باز کنید.", ResourceBootstrap.fontFailure(UiLanguage.Persian))
+    }
+
+    @Test
+    fun playerLabelsUseTheSelectedCatalogForEveryStateActionAndPlatform() = runTest {
+        val catalog = fixture().catalog()
+        for (language in UiLanguage.entries) {
+            val labels = VideoPlayerLabels(catalog, language)
+            val actions = mapOf(labels.title to UiText.VideoTitle, labels.simulation to UiText.VideoSimulation,
+                labels.open to UiText.VideoOpen, labels.back to UiText.Back, labels.prepare to UiText.VideoPrepare,
+                labels.ready to UiText.VideoReady, labels.advance to UiText.VideoAdvance,
+                labels.simulateFailure to UiText.VideoSimulateFailure, labels.play to UiText.VideoPlay,
+                labels.pause to UiText.VideoPause, labels.retry to UiText.Retry, labels.dispose to UiText.VideoDispose,
+                labels.seek to UiText.VideoSeek, labels.light to UiText.Light, labels.dark to UiText.Dark,
+                labels.system to UiText.System, labels.mediaDescription to UiText.VideoMediaDescription,
+                labels.platformOpen to UiText.VideoPlatformOpen)
+            for ((value, key) in actions) assertEquals(catalog.text(key, language), value)
+            assertEquals(VideoPhase.entries.toSet(), labels.phases.keys)
+            assertEquals(VideoFailure.entries.toSet(), labels.failures.keys)
+            for (value in labels.phases.values + labels.failures.values) assertTrue(value.isNotBlank())
+            assertEquals(catalog.text(UiText.VideoPaused, language), labels.phases.getValue(VideoPhase.Paused))
+            assertEquals(catalog.text(UiText.VideoDenied, language), labels.failures.getValue(VideoFailure.PlaybackDenied))
+            for (platform in VideoLabPlatform.entries) {
+                val native = labels.forPlatform(platform)
+                assertEquals(language, native.language)
+                assertEquals(catalog.text(platform.title, language), native.title)
+                assertEquals(catalog.text(platform.description, language), native.mediaDescription)
+                assertEquals(labels.play, native.play)
+            }
+        }
+        assertEquals("Play", VideoPlayerLabels(catalog, UiLanguage.English).play)
+        assertEquals("پخش", VideoPlayerLabels(catalog, UiLanguage.Persian).play)
+    }
+
+    @Test
+    fun playerPhrasesAreCompleteIsolatedAndDoNotUseStaticCopyBundles() = runTest {
+        val catalog = fixture().ui("entries", "video.play", "fa", value = JsonPrimitive("پخش آزمایشی")).catalog()
+        val english = VideoPlayerLabels(catalog, UiLanguage.English)
+        val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
+        assertEquals("پخش آزمایشی", persian.play)
+        assertEquals("Language: \u2068English\u2069", english.languageChoice)
+        assertEquals("زبان: \u2068فارسی\u2069", persian.languageChoice)
+        assertEquals("Appearance: \u2068Dark\u2069", english.appearanceChoice(english.dark))
+        assertEquals("ظاهر: \u2068روشن\u2069", persian.appearanceChoice(persian.light))
+        assertEquals("\u2066123\u2069 / \u20661000\u2069 ms", english.position(123, 1_000))
+        assertEquals("\u2066۱۲۳\u2069 / \u2066۱۰۰۰\u2069 میلی‌ثانیه", persian.position(123, 1_000))
+        assertFailsWith<IllegalArgumentException> { english.position(-1, 0) }
+        assertFailsWith<IllegalArgumentException> { persian.position(0, -1) }
     }
 
     companion object {

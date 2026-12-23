@@ -1,5 +1,6 @@
 """Check packaged catalog inputs; runtime behavior is tested by the Kotlin suites."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -8,6 +9,48 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 FILES = ROOT / 'shared/src/commonMain/composeResources/files'
 PLACEHOLDER = re.compile(r'\{([a-z]+)\}')
+KOTLIN_TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"', re.S)
+
+# Reviewed non-prose values only. New UI literals need a catalog key, not a broad exception.
+MACHINE_LITERALS = {
+    'VideoLabApp.kt': {'"fa"'},
+    'VideoPlayerLabels.kt': {'"language"', '"appearance"', '"position"', '"duration"'},
+    'VideoPlayerScreen.kt': {'"https://media.example.test/sample.mp4"'},
+    'UiFont.kt': {'"font/vazirmatn.ttf"', '"font/notosansarabic.ttf"'},
+    'UiFont.android.kt': {'"file:///android_asset/"'},
+    'main.kt': {'"lang"', '"dir"', '"rtl"', '"ltr"'},
+    'BrowserFontFailure.kt': {
+        '"div"', '"role"', '"alert"', '"lang"', '"dir"', '"rtl"', '"ltr"',
+        '"system-ui, sans-serif"', '"1rem"', '"1.6"', '"CanvasText"', '"Canvas"',
+        '"16px"', '"border-box"', '"auto"', '"overflow"', '"color-scheme"', '"light dark"',
+    },
+    'DesktopVideoPlayerLab.kt': {
+        '"https://media.w3.org/2010/05/sintel/trailer.mp4"',
+        '"https://media.w3.org/2010/05/sintel/trailer.ogv"',
+        '"https://media.w3.org/2010/05/sintel/setwise-missing-sample.mp4"', '"invalid"',
+    },
+    'WebVideoPlayerLab.kt': {
+        '"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"',
+        '"https://media.w3.org/2010/05/sintel/trailer.mp4"',
+        '"https://raw.githubusercontent.com/mdn/interactive-examples/main/LICENSE"',
+        '"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/setwise-missing.mp4"',
+        '"visibilitychange"', '"pagehide"', '"div"', '"dir"', '"ltr"', '"aria-label"', '"lang"',
+        '"invalid"', '"document.visibilityState === \'hidden\'"',
+    },
+}
+
+
+def ui_literals(source):
+    """A conservative lexical guard, not a Kotlin parser or proof of arbitrary data flow."""
+    return {match.group() for match in KOTLIN_TOKEN.finditer(source) if match.group().startswith('"')}
+
+
+def production_kotlin():
+    for module in ('shared', 'androidApp', 'desktopApp', 'webApp'):
+        for path in (ROOT / module / 'src').rglob('*.kt'):
+            source_set = path.relative_to(ROOT / module / 'src').parts[0]
+            if source_set == 'main' or source_set.endswith('Main'):
+                yield path
 
 
 def unique_object(pairs):
@@ -120,6 +163,53 @@ class UiCatalogInputTests(unittest.TestCase):
         self.assertNotIn(b'\r', raw)
         self.assertTrue(all(line == line.rstrip() for line in text.splitlines()))
         self.assertNotIn('https://', text)
+
+    def test_ui_sources_do_not_reintroduce_inline_copy(self):
+        checked = set()
+        for path in production_kotlin():
+            source = path.read_text()
+            if ('@Composable' not in source and path.name not in ('VideoPlayerLabels.kt', 'main.kt')
+                    and not re.search(r'\b(?:PlayerButton|LabButton)\s*\(|contentDescription\s*=', source)):
+                continue
+            allowed = MACHINE_LITERALS.get(path.name, set())
+            # A nonlocalized OS-shell brand is identical in both languages; it is not app copy.
+            if path.relative_to(ROOT).as_posix() == 'desktopApp/src/main/kotlin/ir/hfathi/setwise/main.kt':
+                allowed = {'"SetWise"'}
+            self.assertFalse(ui_literals(source) - allowed, str(path.relative_to(ROOT)))
+            checked.add(path.name)
+        self.assertTrue({'VideoLabApp.kt', 'VideoPlayerLabels.kt', 'VideoPlayerScreen.kt',
+                         'AndroidVideoPlayerLab.kt', 'DesktopVideoPlayerLab.kt', 'WebVideoPlayerLab.kt'} <= checked)
+
+    def test_inline_guard_rejects_visible_accessible_and_indirect_copy(self):
+        for source in ('Text("New inline copy")', 'contentDescription = "Untranslated"',
+                       'val title = "متن تازه"; Text(title)', 'Text("""Multiline\ncopy""")'):
+            self.assertTrue(ui_literals(source) - MACHINE_LITERALS['VideoLabApp.kt'])
+        self.assertEqual(ui_literals('// Text("comment")\n/* "comment" */ Text(labels.play)'), set())
+
+    def test_actual_ui_resource_references_exist_in_the_manifest(self):
+        source = (ROOT / 'shared/src/commonMain/kotlin/ir/hfathi/setwise/resources/UiText.kt').read_text()
+        symbols = set(re.findall(r'^    (\w+)\("[a-z_.]+"', source, re.M))
+        used = set()
+        for path in production_kotlin():
+            used.update(re.findall(r'\bUiText\.(\w+)', path.read_text()))
+        used.discard('entries')
+        self.assertFalse(used - symbols)
+        self.assertTrue({'VideoPlay', 'AndroidVideoTitle', 'BrowserVideoTitle', 'DesktopVideoTitle',
+                         'FontFallbackNotice', 'LanguageChoice', 'AppearanceChoice'} <= used)
+
+    def test_bundled_font_bytes_licenses_and_remote_fallback_policy(self):
+        resources = FILES.parent
+        for name, digest, copyright_text in (
+                ('vazirmatn', '696249a2c74b39ffdef55de4df2809c5b639d3ff80d618d8160a095d2fd49dca', 'Copyright'),
+                ('notosansarabic', '63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e',
+                 'Copyright 2022 The Noto Project Authors')):
+            self.assertEqual(hashlib.sha256((resources / 'font' / (name + '.ttf')).read_bytes()).hexdigest(), digest)
+            license_text = (FILES / (name + '-OFL.txt')).read_text()
+            self.assertIn(copyright_text, license_text)
+            self.assertIn('SIL OPEN FONT LICENSE Version 1.1', license_text)
+            self.assertIn('PERMISSION & CONDITIONS', license_text)
+        startup = (ROOT / 'webApp/src/webMain/kotlin/ir/hfathi/setwise/main.kt').read_text()
+        self.assertRegex(startup, r'fontFallbackUrl\s*=\s*null')
 
 
 if __name__ == '__main__':

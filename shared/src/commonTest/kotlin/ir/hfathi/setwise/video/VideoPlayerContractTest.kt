@@ -2,7 +2,6 @@ package ir.hfathi.setwise.video
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -193,31 +192,4 @@ class VideoPlayerContractTest {
         assertEquals(VideoState(), FakeVideoPlayer().state.value)
     }
 
-    @Test
-    fun allStatesAndErrorsHaveBothLanguageAccessibilityCopy() {
-        for (labels in listOf(VideoPlayerLabels.English, VideoPlayerLabels.Persian)) {
-            assertEquals(VideoPhase.entries.toSet(), labels.phases.keys)
-            assertEquals(VideoFailure.entries.toSet(), labels.failures.keys)
-            for (label in labels.phases.values + labels.failures.values) assertTrue(label.isNotBlank())
-            for (label in listOf(labels.play, labels.pause, labels.retry, labels.dispose, labels.seek,
-                labels.back, labels.mediaDescription)) assertTrue(label.isNotBlank())
-        }
-        assertEquals("Play", VideoPlayerLabels.English.play)
-        assertEquals("پخش", VideoPlayerLabels.Persian.play)
-        assertTrue(VideoPlayerLabels.Persian.mediaDescription.contains("A -> B"))
-    }
-
-    @Test
-    fun missingAndBlankCopyIsRejectedRatherThanDisplayedAsAKey() {
-        val labels = VideoPlayerLabels.English
-        assertFailsWith<IllegalArgumentException> { labels.copy(phases = emptyMap()) }
-        assertFailsWith<IllegalArgumentException> { labels.copy(failures = emptyMap()) }
-        assertFailsWith<IllegalArgumentException> { labels.copy(play = " ") }
-        assertFailsWith<IllegalArgumentException> {
-            labels.copy(phases = labels.phases + (VideoPhase.Idle to ""))
-        }
-        assertFailsWith<IllegalArgumentException> {
-            labels.copy(failures = labels.failures + (VideoFailure.InvalidSource to ""))
-        }
-    }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ir.hfathi.setwise.resources.UiText
 
 internal object DesktopVideoSample {
     const val URL = "https://media.w3.org/2010/05/sintel/trailer.mp4"
@@ -35,15 +36,11 @@ fun DesktopVideoPlayerLab(owner: DesktopVideoPlayerOwner, labels: VideoPlayerLab
     val player = remember(owner) { owner.obtain() }
     val state by player.state.collectAsState()
     val component by player.surface.collectAsState()
-    val fa = labels == VideoPlayerLabels.Persian
-    val nativeLabels = labels.copy(
-        title = if (fa) "آزمایش پخش واقعی دسکتاپ" else "Desktop playback lab",
-        mediaDescription = if (fa) "ویدیوی نمونهٔ Sintel؛ تصویر بدون آینه‌سازی" else "Sintel sample video; unmirrored picture",
-    )
+    val nativeLabels = labels.forPlatform(VideoLabPlatform.Desktop)
     DisposableEffect(player) { onDispose { player.dispose() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (fa) "پخش واقعی نمونهٔ عمومی؛ محتوای تمرینی نیست." else "Real public sample playback; not workout content.", color = colors.foreground)
-        Text("Sintel (trailer) © Blender Foundation | durian.blender.org | CC BY 3.0", color = colors.foreground)
+        Text(labels.text(UiText.PublicSampleNotice), color = colors.foreground)
+        Text(labels.text(UiText.SintelCredit), color = colors.foreground)
         VideoPlayerScreen(player, nativeLabels, colors, onBack) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val current = component
@@ -61,12 +58,12 @@ fun DesktopVideoPlayerLab(owner: DesktopVideoPlayerOwner, labels: VideoPlayerLab
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val alive = state.phase != VideoPhase.Disposed
             val ready = state.phase in setOf(VideoPhase.Paused, VideoPhase.Playing, VideoPhase.Ended)
-            LabButton(if (fa) "بارگذاری نمونهٔ HTTPS" else "Load HTTPS sample", alive, colors) { player.prepare(DesktopVideoSample.URL) }
-            LabButton(if (fa) "رفتن به نیمه" else "Seek to midpoint", ready, colors) { player.seekTo(state.durationMs / 2) }
-            LabButton(if (fa) "رفتن به پایان" else "Seek to end", ready, colors) { player.seekTo(state.durationMs) }
-            LabButton(if (fa) "آزمایش نشانی نامعتبر" else "Test invalid URL", alive, colors) { player.prepare("invalid") }
-            LabButton(if (fa) "آزمایش قالب پشتیبانی‌نشده" else "Test unsupported format", alive, colors) { player.prepare(DesktopVideoSample.UNSUPPORTED_URL) }
-            LabButton(if (fa) "آزمایش خطای شبکه" else "Test network error", alive, colors) { player.prepare(DesktopVideoSample.MISSING_URL) }
+            LabButton(labels.text(UiText.VideoLoadHttps), alive, colors) { player.prepare(DesktopVideoSample.URL) }
+            LabButton(labels.text(UiText.VideoMidpoint), ready, colors) { player.seekTo(state.durationMs / 2) }
+            LabButton(labels.text(UiText.VideoEnd), ready, colors) { player.seekTo(state.durationMs) }
+            LabButton(labels.text(UiText.VideoTestInvalidUrl), alive, colors) { player.prepare("invalid") }
+            LabButton(labels.text(UiText.VideoTestUnsupportedFormat), alive, colors) { player.prepare(DesktopVideoSample.UNSUPPORTED_URL) }
+            LabButton(labels.text(UiText.VideoTestNetwork), alive, colors) { player.prepare(DesktopVideoSample.MISSING_URL) }
         }
     }
 }

@@ -1,69 +1,70 @@
 package ir.hfathi.setwise.video
 
-/** Small injectable copy bundle for this lab; the production resource catalogue is SW-026A. */
-data class VideoPlayerLabels(
-    val title: String,
-    val simulation: String,
-    val open: String,
-    val back: String,
-    val prepare: String,
-    val ready: String,
-    val advance: String,
-    val simulateFailure: String,
-    val play: String,
-    val pause: String,
-    val retry: String,
-    val dispose: String,
-    val seek: String,
-    val language: String,
-    val appearance: String,
-    val light: String,
-    val dark: String,
-    val system: String,
-    val milliseconds: String,
-    val mediaDescription: String,
-    val platformOpen: String,
-    val phases: Map<VideoPhase, String>,
-    val failures: Map<VideoFailure, String>,
-) {
-    init {
-        require(listOf(title, simulation, open, back, prepare, ready, advance, simulateFailure,
-            play, pause, retry, dispose, seek, language, appearance, light, dark, system,
-            milliseconds, mediaDescription, platformOpen).all { it.isNotBlank() })
-        require(phases.keys == VideoPhase.entries.toSet())
-        require(failures.keys == VideoFailure.entries.toSet())
-        require(phases.values.all { it.isNotBlank() })
-        require(failures.values.all { it.isNotBlank() })
-    }
+import ir.hfathi.setwise.resources.UiArgument
+import ir.hfathi.setwise.resources.UiCatalog
+import ir.hfathi.setwise.resources.UiLanguage
+import ir.hfathi.setwise.resources.UiText
 
-    companion object {
-        val English = VideoPlayerLabels(
-            "Video player lab", "Simulated playback. No video or network connection.",
-            "Open video lab", "Back", "Prepare sample", "Complete preparation", "Advance 5 seconds",
-            "Simulate playback failure", "Play", "Pause", "Retry", "Release player", "Seek to start",
-            "Language", "Appearance", "Light", "Dark", "System", "ms", "Media orientation: A -> B",
-            "Open real playback lab",
-            mapOf(VideoPhase.Idle to "No video loaded", VideoPhase.Preparing to "Preparing video",
-                VideoPhase.Playing to "Playing", VideoPhase.Paused to "Paused", VideoPhase.Ended to "Ended",
-                VideoPhase.Error to "Playback error", VideoPhase.Disposed to "Player released"),
-            mapOf(VideoFailure.InvalidSource to "Use a valid HTTPS video address.",
-                VideoFailure.Unavailable to "Video unavailable. Retry when ready.",
-                VideoFailure.UnsupportedMedia to "This media cannot be played.",
-                VideoFailure.PlaybackDenied to "Playback needs permission. Retry, then press Play."),
-        )
-        val Persian = VideoPlayerLabels(
-            "آزمایش پخش‌کنندهٔ ویدیو", "پخش شبیه‌سازی‌شده است؛ ویدیو یا ارتباط شبکه‌ای وجود ندارد.",
-            "باز کردن آزمایش ویدیو", "بازگشت", "آماده‌سازی نمونه", "تکمیل آماده‌سازی", "پنج ثانیه جلو برو",
-            "شبیه‌سازی خطای پخش", "پخش", "مکث", "تلاش دوباره", "آزادسازی پخش‌کننده", "رفتن به ابتدا",
-            "زبان", "ظاهر", "روشن", "تیره", "سیستم", "میلی‌ثانیه", "جهت تصویر: A -> B",
-            "باز کردن آزمایش پخش واقعی",
-            mapOf(VideoPhase.Idle to "ویدیویی بارگذاری نشده", VideoPhase.Preparing to "در حال آماده‌سازی ویدیو",
-                VideoPhase.Playing to "در حال پخش", VideoPhase.Paused to "متوقف‌شده", VideoPhase.Ended to "پایان‌یافته",
-                VideoPhase.Error to "خطای پخش", VideoPhase.Disposed to "پخش‌کننده آزاد شد"),
-            mapOf(VideoFailure.InvalidSource to "نشانی معتبر ویدیو با HTTPS وارد کنید.",
-                VideoFailure.Unavailable to "ویدیو در دسترس نیست؛ دوباره تلاش کنید.",
-                VideoFailure.UnsupportedMedia to "این رسانه قابل پخش نیست.",
-                VideoFailure.PlaybackDenied to "پخش به اجازه نیاز دارد؛ دوباره تلاش کنید و سپس پخش را بزنید."),
-        )
-    }
+enum class VideoLabPlatform(val title: UiText, val description: UiText) {
+    Android(UiText.AndroidVideoTitle, UiText.SintelDescription),
+    Desktop(UiText.DesktopVideoTitle, UiText.SintelDescription),
+    Browser(UiText.BrowserVideoTitle, UiText.FlowerDescription),
+}
+
+/** A projection of validated resources, never a second translation table or a player owner. */
+class VideoPlayerLabels(
+    private val catalog: UiCatalog,
+    val language: UiLanguage,
+    private val platform: VideoLabPlatform? = null,
+) {
+    fun text(key: UiText, arguments: Map<String, UiArgument> = emptyMap()): String =
+        catalog.text(key, language, arguments)
+
+    fun forPlatform(platform: VideoLabPlatform): VideoPlayerLabels = VideoPlayerLabels(catalog, language, platform)
+
+    val title get() = text(platform?.title ?: UiText.VideoTitle)
+    val simulation get() = text(UiText.VideoSimulation)
+    val open get() = text(UiText.VideoOpen)
+    val back get() = text(UiText.Back)
+    val prepare get() = text(UiText.VideoPrepare)
+    val ready get() = text(UiText.VideoReady)
+    val advance get() = text(UiText.VideoAdvance)
+    val simulateFailure get() = text(UiText.VideoSimulateFailure)
+    val play get() = text(UiText.VideoPlay)
+    val pause get() = text(UiText.VideoPause)
+    val retry get() = text(UiText.Retry)
+    val dispose get() = text(UiText.VideoDispose)
+    val seek get() = text(UiText.VideoSeek)
+    val light get() = text(UiText.Light)
+    val dark get() = text(UiText.Dark)
+    val system get() = text(UiText.System)
+    val mediaDescription get() = text(platform?.description ?: UiText.VideoMediaDescription)
+    val platformOpen get() = text(UiText.VideoPlatformOpen)
+
+    val languageChoice get() = text(UiText.LanguageChoice, mapOf("language" to UiArgument.Text(text(
+        when (language) {
+            UiLanguage.English -> UiText.LanguageEnglish
+            UiLanguage.Persian -> UiText.LanguagePersian
+        },
+    ))))
+
+    fun appearanceChoice(name: String): String =
+        text(UiText.AppearanceChoice, mapOf("appearance" to UiArgument.Text(name)))
+
+    fun position(positionMs: Long, durationMs: Long): String = text(UiText.VideoPosition, mapOf(
+        "position" to UiArgument.Count(positionMs), "duration" to UiArgument.Count(durationMs),
+    ))
+
+    val phases = mapOf(
+        VideoPhase.Idle to text(UiText.VideoIdle), VideoPhase.Preparing to text(UiText.VideoPreparing),
+        VideoPhase.Playing to text(UiText.VideoPlaying), VideoPhase.Paused to text(UiText.VideoPaused),
+        VideoPhase.Ended to text(UiText.VideoEnded), VideoPhase.Error to text(UiText.VideoError),
+        VideoPhase.Disposed to text(UiText.VideoDisposed),
+    )
+    val failures = mapOf(
+        VideoFailure.InvalidSource to text(UiText.VideoInvalidSource),
+        VideoFailure.Unavailable to text(UiText.VideoUnavailable),
+        VideoFailure.UnsupportedMedia to text(UiText.VideoUnsupported),
+        VideoFailure.PlaybackDenied to text(UiText.VideoDenied),
+    )
 }

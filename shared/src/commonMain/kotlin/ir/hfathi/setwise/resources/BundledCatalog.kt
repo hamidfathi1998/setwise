@@ -15,6 +15,11 @@ object ResourceBootstrap {
         UiLanguage.English -> "SetWise could not load its text. Reopen the app to try again."
         UiLanguage.Persian -> "بارگذاری متن‌های ست‌وایز ممکن نشد. برای تلاش دوباره برنامه را باز کنید."
     }
+
+    fun fontFailure(language: UiLanguage): String = when (language) {
+        UiLanguage.English -> "SetWise could not load its fonts. Reopen the app to try again."
+        UiLanguage.Persian -> "بارگذاری قلم‌های ست‌وایز ممکن نشد. برای تلاش دوباره برنامه را باز کنید."
+    }
 }
 
 /** Failed/invalid bundles never yield a partially usable catalog or expose exception details. */

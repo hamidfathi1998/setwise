@@ -67,7 +67,12 @@ kotlin {
             }
         }
     }
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        // One native-font decoder for all Skia-backed clients; keep the default target hierarchy.
+        listOf("jvmMain", "iosMain", "webMain").forEach {
+            getByName(it).kotlin.srcDir("src/skiaMain/kotlin")
+        }
         if (coverageProof) {
             commonMain { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonMain")) }
             commonTest { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonTest")) }
@@ -97,6 +102,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.sqlite.jdbc)
+            implementation(libs.compose.uiTestJunit4)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)

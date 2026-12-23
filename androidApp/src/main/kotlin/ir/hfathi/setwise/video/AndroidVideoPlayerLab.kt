@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ir.hfathi.setwise.resources.UiText
 
 /** Owns no Activity/View context. Configuration changes retain one paused player and its position. */
 class AndroidVideoPlayerViewModel : ViewModel() {
@@ -52,17 +53,13 @@ fun AndroidVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, 
     val state by player.state.collectAsState()
     val frameRendered by player.frameRendered.collectAsState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val fa = labels == VideoPlayerLabels.Persian
     DisposableEffect(player, activity) {
         onDispose { if (!activity.isChangingConfigurations) player.dispose() }
     }
-    val nativeLabels = labels.copy(
-        title = if (fa) "آزمایش پخش واقعی Android" else "Android playback lab",
-        mediaDescription = if (fa) "ویدیوی نمونهٔ Sintel؛ تصویر بدون آینه‌سازی" else "Sintel sample video; unmirrored picture",
-    )
+    val nativeLabels = labels.forPlatform(VideoLabPlatform.Android)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (fa) "پخش واقعی نمونهٔ عمومی؛ محتوای تمرینی نیست." else "Real public sample playback; not workout content.", color = colors.foreground)
-        Text("Sintel (trailer) © Blender Foundation | durian.blender.org | CC BY 3.0", color = colors.foreground)
+        Text(labels.text(UiText.PublicSampleNotice), color = colors.foreground)
+        Text(labels.text(UiText.SintelCredit), color = colors.foreground)
         VideoPlayerScreen(player, nativeLabels, colors, onBack, releaseOnDispose = false) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 AndroidView(
@@ -74,15 +71,15 @@ fun AndroidVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, 
                 )
             }
         }
-        if (frameRendered) Text(if (fa) "تصویر ویدیو دریافت شد" else "Video frame received", color = colors.foreground)
+        if (frameRendered) Text(labels.text(UiText.VideoFrameReceived), color = colors.foreground)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            LabButton(if (fa) "بارگذاری نمونهٔ HTTPS" else "Load HTTPS sample", state.phase != VideoPhase.Disposed, colors) {
+            LabButton(labels.text(UiText.VideoLoadHttps), state.phase != VideoPhase.Disposed, colors) {
                 player.prepare(AndroidVideoSample.URL)
             }
             val ready = state.phase in setOf(VideoPhase.Paused, VideoPhase.Playing, VideoPhase.Ended)
-            LabButton(if (fa) "رفتن به نیمه" else "Seek to midpoint", ready, colors) { player.seekTo(state.durationMs / 2) }
-            LabButton(if (fa) "رفتن به پایان" else "Seek to end", ready, colors) { player.seekTo(state.durationMs) }
-            LabButton(if (fa) "آزمایش خطای شبکه" else "Test network error", state.phase != VideoPhase.Disposed, colors) {
+            LabButton(labels.text(UiText.VideoMidpoint), ready, colors) { player.seekTo(state.durationMs / 2) }
+            LabButton(labels.text(UiText.VideoEnd), ready, colors) { player.seekTo(state.durationMs) }
+            LabButton(labels.text(UiText.VideoTestNetwork), state.phase != VideoPhase.Disposed, colors) {
                 player.prepare(AndroidVideoSample.MISSING_URL)
             }
         }
