@@ -49,6 +49,10 @@ class VideoLabResourcesTest {
                     onNodeWithText(labels.phases.getValue(ir.hfathi.setwise.video.VideoPhase.Playing)).assertExists()
                 }
             }
+            onNodeWithText(persian.languageChoice).performScrollTo().performClick()
+            onNodeWithText(english.position(5_000, 10_000)).assertExists()
+            onNodeWithText(english.phases.getValue(ir.hfathi.setwise.video.VideoPhase.Playing)).assertExists()
+            onNodeWithText(english.languageChoice).performScrollTo().performClick()
             onNodeWithText(persian.advance).performScrollTo().performClick()
             onNodeWithText(persian.position(10_000, 10_000)).assertExists()
             onNodeWithText(persian.back).performScrollTo().performClick()

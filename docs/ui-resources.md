@@ -265,11 +265,64 @@ were observed beforehand; the Gradle console log remains. No completed test was 
 after that restart. These observations are not retained CI artifacts or accepted
 production screenshot baselines.
 
+### Control and lifecycle regression follow-up on 2026-12-23
+
+Three additional JVM Compose tests exercise localized pause/seek/retry/replay/release
+controls in en/fa and light/dark, every player failure in both languages, and lifecycle
+observer/player ownership replacement. The existing preference test now switches
+Persian back to English and then Persian without resetting the active player. No
+production behavior or coverage exclusions changed. An initial targeted run failed
+because its helper tried to scroll a standalone, non-scrollable screen; using a direct
+click there fixed the test, followed by a passing full JVM run and clean regression.
+
+A fresh **315-file source export** ran the command above with
+`:backend:jacocoTestCoverageVerification :backend:installDist` additionally selected:
+**exit 0 in 4m20s; 251 tasks executed, one up-to-date**. Build/configuration caches
+were disabled, with the same explicit host-toolchain/dependency-cache boundary.
+All 315 input hashes, including both lockfiles, remained unchanged. Only this
+verification prose was finalized afterward.
+
+The retained JUnit XML reports reconcile to **391 tests, no failures/errors/skips**:
+72 Android host, 95 shared JVM, 80 shared JS, 80 shared Wasm, nine Desktop, nine Web
+JS, nine Web Wasm and 37 backend. All **124 Python checks** passed. Android APK,
+Desktop JAR, both Web distributions and the backend distribution built; Android
+device and preserved iOS simulator test sources compiled, but did not execute.
+
+| Report scope | Covered / total lines | Covered / total branch outcomes |
+| --- | ---: | ---: |
+| Six resource source files, shared JVM | 222 / 222 | 94 / 94 |
+| `VideoPlayerLabels.kt` | 49 / 49 | 10 / 10 |
+| `VideoLabApp.kt` | 86 / 86 | 69 / 72 |
+| `VideoPlayerScreen.kt` | 58 / 58 | 36 / 40 |
+| Full shared JVM report, including generated sources | 726 / 771 | 486 / 495 |
+| Backend gate | 338 / 338 | 166 / 166 |
+
+Eight fresh, normal-font browser observations used the clean JS/Wasm distributions
+at **1000 x 700 CSS pixels** in embedded Chromium 152: en/fa x light/dark per target.
+Retained screenshots and accessibility snapshots show shaped Persian, selected-language
+controls, matching root `lang`/`dir`, and an unmirrored `A -> B` media marker. The
+paused simulated player stayed on its route at 5000/10000 ms across preference changes;
+these screenshots do not claim uninterrupted playing or real-media decoding. Both
+documents had zero captured warning/error messages; all captured application requests
+succeeded over loopback (seven JS, eight Wasm; no truncated/dropped diagnostics).
+The HTTP server log additionally shows a `favicon.ico` 404 per document, absent from
+the browser diagnostics; this is not a claim that every request succeeded. Preliminary
+workspace-bundle captures and snapshots taken before rendering settled are not
+counted. This follow-up does not rerun the earlier font/catalog-failure browser matrix
+or establish other-browser, narrow-layout or OS-screen-reader acceptance.
+
+The clean command, input hashes/source archive, logs, raw JUnit and unfiltered
+coverage reports, bundle hashes and eight screenshots are retained locally under
+the ignored `build/reports/sw026a-followup/` directory. These are local evidence,
+not retained CI artifacts or accepted production screenshot baselines.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
 JS/Wasm measurement, the complete Android/Desktop/Web rendering and accessibility
 matrix, and device/simulator execution are not established by the foundation or a
 green build. Handwritten UI/adapters and missed branches remain in scope, not excluded.
-Live board criteria could not be re-read because the Daymark integration is unavailable;
-no board status or next-card schedule was changed. SW-026B has not been started.
+The Daymark integration remains unavailable; a read-only local database review
+confirmed SW-026A's criteria and backlog status, with predecessor SW-026 still in
+test despite its merged PR #20. No board status or next-card schedule was changed.
+SW-026B has not been started.
