@@ -1,10 +1,10 @@
-# Shared UI resource catalogs (SW-026A, catalog foundation)
+# Shared UI resource catalogs (SW-026A)
 
-This is the catalog/validation slice of SW-026A, not completion of its UI and font
-acceptance. The current video labs still use their existing copy bundles. Connecting
-all shared/platform UI usages, guarding against inline prose, integrating tested
-offline font fallbacks and reviewing actual shaped text remain the next slices of
-this same task. No production screen, authentication or workout feature is added.
+The current shared, Android, Desktop and browser video labs use these catalogs for
+visible text, accessibility, loading/failure surfaces and platform-specific controls.
+Licensed preferred/fallback fonts are packaged locally. This is not completion of
+SW-026A's all-target rendering or coverage acceptance. No production authentication,
+workout feature or durable language-preference infrastructure is added.
 
 ## Catalog and API
 
@@ -53,6 +53,61 @@ Unknown dynamic keys/codes produce safe selected-language copy, never the identi
 or backend prose. `validation` maps allowlisted paths/reasons to a complete phrase;
 unknown paths/reasons use the generic submitted-data/invalid-value labels.
 
+## UI integration and ownership
+
+`VideoPlayerLabels` projects a validated catalog for one language and optional
+platform; its former static translation bundles are removed. Preference and player
+position labels are complete resource phrases with typed, isolated arguments, not
+fragments joined by the UI. Canonical position/duration values remain milliseconds;
+only their display digits change. Platform credits preserve the original attribution.
+
+`VideoLabApp` loads the catalog and font once per composition lifetime. Loading is
+accessible in the selected language; catalog failure does not expose raw errors or
+resource IDs. Neither resource loading nor player ownership is keyed by language or
+theme. Shared fake state and the platform slot remain mounted during lab preference
+changes. Native/platform player disposal remains controlled by their existing owners.
+These lab choices are not the production selection/persistence work in SW-026B.
+
+All 30 normal/emphasized Material typography styles receive the chosen font and
+explicit en/fa locale metadata. Logical layout direction follows the selected
+language; the media surface, orientation marker and position phrase stay LTR. Web
+root `lang`/`dir` and the HTML video's accessible description/language update with
+the UI, without replacing the media element.
+
+Python source checks inventory `UiText` references and reject new string literals
+in the current UI-bearing Kotlin sources except explicitly reviewed machine values.
+The lexical check is conservative, not a Kotlin parser or proof of arbitrary data
+flow; runtime catalog validation and UI tests remain necessary.
+
+## Bundled fonts and offline loading
+
+| Font | Provenance | SHA-256 |
+| --- | --- | --- |
+| Vazirmatn (preferred, unchanged) | `google/fonts` blob `b02ceb054d5f1f9ac563e79248ce1bf8e35d60ca` | `696249a2c74b39ffdef55de4df2809c5b639d3ff80d618d8160a095d2fd49dca` |
+| Noto Sans Arabic (fallback, unmodified) | `google/fonts` blob `f1d01edce4ebaedcbe9a06fc75fec07b304ec3df` | `63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e` |
+
+Both variable TTFs contain Persian and Latin glyphs. Their SIL OFL 1.1 licenses are
+packaged as [Vazirmatn](../shared/src/commonMain/composeResources/files/vazirmatn-OFL.txt)
+and [Noto Sans Arabic](../shared/src/commonMain/composeResources/files/notosansarabic-OFL.txt).
+The latter retains “Copyright 2022 The Noto Project Authors”. Do not rename modified
+fonts using reserved names or remove attribution/license copies.
+
+The loader reads and decodes before publishing a font family: Android uses the real
+AssetManager/Typeface API compatible with minSdk 24; Desktop, Web and the preserved
+iOS scaffold share the Skia decoder. Missing/corrupt preferred bytes try the bundled
+fallback. If both fail, the UI uses platform SansSerif; a localized fallback notice
+is shown whenever the preferred font is unavailable on native clients. Web cannot
+assume its canvas SansSerif includes Persian: on double failure it replaces the lab
+with a native HTML, system-font recovery message in the selected language. That
+surface requires neither a catalog nor a downloaded font and exposes an alert with
+language/direction metadata. Cancellation and fatal errors propagate instead of
+being disguised as resource failures. Exception details are
+not retained or logged.
+
+Web's `fontFallbackUrl = null` disables automatic remote-font downloads. This removes
+a default external font dependency; it is not a service worker or a promise that a
+never-loaded browser application starts without its local hosting resources.
+
 ## Verification
 
 `UiCatalogContractTest` exercises the actual asset bytes on JVM and browsers, source
@@ -62,6 +117,13 @@ hand-maintained translation fixture. Cases cover missing/blank/unknown translati
 arguments/types, plural categories, 0/1/2 and maximum integer counts, mixed-script/literal
 arguments, every error/path/reason, unknown server input, invalid UTF-8, I/O failure,
 cancellation and fatal errors. These assertions do not prove visual shaping.
+
+Font policy/typography tests run in the common suites. JVM tests decode both actual
+packaged fonts, reject corrupt bytes, check every bundled catalog/bootstrap character,
+and verify joining forms and ZWNJ text using Skia. Real Desktop Compose interaction
+tests exercise resource/bootstrap/font failures, preference changes during playback
+and platform-slot retention. Android AssetManager/fallback device tests require an
+actual device runner; compiling those tests is not execution evidence.
 
 Karma serves the compiled `composeResources/` tree at its production-relative URL.
 The configuration fails an empty test suite instead of treating zero selected cases
@@ -75,6 +137,7 @@ export SETWISE_HTTP_PROBE_CORS_DENIED=https://example.com/
 
 ./gradlew :shared:testAndroidHostTest :shared:jvmTest :shared:jsTest :shared:wasmJsTest \
   :shared:clientContractsJvmReport -Psetwise.clientContractCoverage=true \
+  :desktopApp:test :webApp:jsTest :webApp:wasmJsTest \
   :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
   :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
   :shared:compileTestKotlinIosSimulatorArm64 :shared:compileAndroidDeviceTest \
@@ -83,10 +146,12 @@ export SETWISE_HTTP_PROBE_CORS_DENIED=https://example.com/
 python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v
 python3 .github/scripts/test_summary.py --label 'Resource catalog regression' \
   shared/build/test-results/testAndroidHostTest shared/build/test-results/jvmTest \
-  shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest
+  shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest \
+  desktopApp/build/test-results/test webApp/build/test-results/jsBrowserTest \
+  webApp/build/test-results/wasmJsBrowserTest
 ```
 
-### Local observations on 2026-12-23
+### Catalog foundation verification on 2026-12-23
 
 An isolated 302-file source export, without Git metadata, SDK configuration or build
 outputs, completed all 210 Gradle tasks with both build/configuration caches disabled.
@@ -119,7 +184,92 @@ the ordinary browser suite was rerun afterward.
 Existing Gradle deprecation/configuration-time resolution and Webpack size warnings remain.
 The clean build also reported duplicate main/test Skiko runtime copy warnings.
 
+Those observations describe the catalog-only foundation, before UI/font integration.
 No Android device was connected and this host has only Xcode Command Line Tools;
-device/simulator execution is not claimed. UI integration, native/browser font failure
-fallbacks, offline shaping and the actual en/fa × light/dark rendering matrix are
-still open. SW-026A remains incomplete; this foundation does not advance SW-026B.
+device/simulator execution is not claimed.
+
+### UI/font integration verification on 2026-12-23
+
+Implementation commit: `7c37344`.
+
+A fresh 314-file source export completed the full command above: **236 Gradle tasks
+executed, exit 0, in 5m37s**, with build/configuration caches disabled and the same
+explicit host toolchains/dependency-cache boundary. All 314 input hashes, including
+both lockfiles, remained unchanged. Only documentation was finalized afterward.
+
+The actual JUnit XML reports contain the following executed cases, with **zero
+failures, errors or skips**:
+
+| Runner | Tests |
+| --- | ---: |
+| Android host | 72 |
+| Shared JVM | 92 |
+| Shared JavaScript / ChromeHeadless | 80 |
+| Shared Wasm / ChromeHeadless | 80 |
+| Desktop | 9 |
+| Web JavaScript / ChromeHeadless | 9 |
+| Web Wasm / ChromeHeadless | 9 |
+| **Total** | **351** |
+
+Both browser shared suites executed all 16 catalog contract cases, including the
+two inherited player-label cases. JVM additionally executed the real packaged-reader
+case, two font decoding/glyph/shaping tests and six Compose interaction tests. Each
+Web suite executed the native recovery DOM test. Android device and preserved iOS
+main/test sources compiled; no device/simulator execution is implied. Both catalogs,
+both fonts and both license files occur exactly once and byte-identically in the
+Android APK, macOS arm64 JAR and each Web distribution.
+
+The unfiltered shared JVM report maps all six resource source files, including the
+Skia decoder: **222/222 lines and 94/94 branch outcomes**. All 24 compiled resource
+classes reconcile to 21 mapped report entries and three omitted enum-switch tables
+with verified `ACC_SYNTHETIC` flags; all six source HTML reports exist. Other measured
+UI sources and the complete report retain their misses:
+
+| Report scope | Covered / total lines | Covered / total branch outcomes |
+| --- | ---: | ---: |
+| `VideoPlayerLabels.kt` | 49 / 49 | 10 / 10 |
+| `VideoLabApp.kt` | 86 / 86 | 68 / 72 |
+| `VideoPlayerScreen.kt` | 54 / 58 | 28 / 40 |
+| Full shared JVM report, including generated sources | 722 / 771 | 477 / 495 |
+
+These counters do not establish complete first-party client coverage: native/Web
+adapters and entry points require their own measurement, and the original Kotlin
+JS/Wasm blockers remain. No handwritten source or difficult branch was excluded.
+
+Local production-bundle Chrome observations covered JS/Wasm at 360/1280 CSS pixels:
+24 normal/preference/error observations, 24 font-failure observations and 12 catalog
+failure observations, **60 total**. The probe used real pointer actions and verified
+preserved simulated route/phase/position across en/fa and light/dark changes, safe
+selected-language failures, preferred-font missing/corrupt fallback, and double-font
+failure. No non-loopback request or page exception occurred. All 16 double-font-failure
+records had native visible alerts, correct en/fa direction metadata, system fonts
+and no content overflow. Representative screenshots confirmed shaped Persian,
+readable bundled fallback and readable native recovery in both themes. These local
+observations are not other-browser, OS-screen-reader or full platform acceptance.
+
+Earlier outcomes are recorded, not counted as a final pass: the 312-file integration
+build passed, but its browser screenshots exposed Persian boxes after both fonts
+failed. The native HTML recovery surface addresses that defect. Its first 314-file
+build then failed both Web compilers on an unavailable typed CSS `overflow` property;
+using `setProperty`/`getPropertyValue` corrected that binding. The fresh regression
+and 60 observations above ran the corrected source. Existing configuration-time
+resolution, Skiko copy, Gradle deprecation and Webpack size warnings remain.
+
+All 124 Python checks passed, including ten resource/usage/font checks. Staged paths,
+ignore behavior, whitespace and relative documentation links were reviewed. The
+limited credential-signature audit retained only the unchanged reserved-domain
+invalid-URL fixture; this is not a guarantee against arbitrary secrets. The temporary
+exports, raw JUnit/coverage/browser reports and probe screenshots became unavailable
+after a subsequent server restart. The completed runs and reconciled counters above
+were observed beforehand; the Gradle console log remains. No completed test was rerun
+after that restart. These observations are not retained CI artifacts or accepted
+production screenshot baselines.
+
+### Remaining acceptance gates
+
+SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
+JS/Wasm measurement, the complete Android/Desktop/Web rendering and accessibility
+matrix, and device/simulator execution are not established by the foundation or a
+green build. Handwritten UI/adapters and missed branches remain in scope, not excluded.
+Live board criteria could not be re-read because the Daymark integration is unavailable;
+no board status or next-card schedule was changed. SW-026B has not been started.
