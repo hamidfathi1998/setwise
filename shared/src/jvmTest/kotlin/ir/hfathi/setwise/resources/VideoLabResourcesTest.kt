@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
+import ir.hfathi.setwise.App
 import ir.hfathi.setwise.video.VideoLabApp
 import ir.hfathi.setwise.video.VideoPhase
 import ir.hfathi.setwise.video.VideoPlayerColors
@@ -287,12 +288,12 @@ class VideoLabResourcesTest {
     }
 
     @Test
-    fun defaultLabArgumentsLoadTheBundledResources() {
+    fun sharedAppEntrypointLoadsTheBundledResources() {
         val catalog = catalog()
         val english = VideoPlayerLabels(catalog, UiLanguage.English)
         val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
         runComposeUiTest {
-            setContent { VideoLabApp() }
+            setContent { App() }
             waitUntil(timeoutMillis = 10_000) {
                 onAllNodes(hasText(english.open)).fetchSemanticsNodes().isNotEmpty() ||
                     onAllNodes(hasText(persian.open)).fetchSemanticsNodes().isNotEmpty()

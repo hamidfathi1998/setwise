@@ -7,6 +7,11 @@ import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.TextLine
 import setwise.shared.generated.resources.Res
+import setwise.shared.generated.resources.allDrawableResources
+import setwise.shared.generated.resources.allFontResources
+import setwise.shared.generated.resources.allPluralStringResources
+import setwise.shared.generated.resources.allStringArrayResources
+import setwise.shared.generated.resources.allStringResources
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,6 +21,16 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalResourceApi::class)
 class JvmUiFontTest {
+    @Test
+    fun generatedResourceInventoryMatchesThePackagedAssets() {
+        assertEquals(setOf("compose_multiplatform"), Res.allDrawableResources.keys)
+        assertEquals(setOf("vazirmatn", "notosansarabic"), Res.allFontResources.keys)
+        assertTrue(Res.allStringResources.isEmpty())
+        assertTrue(Res.allStringArrayResources.isEmpty())
+        assertTrue(Res.allPluralStringResources.isEmpty())
+        assertTrue(Res.getUri("files/ui-strings.json").endsWith("files/ui-strings.json"))
+    }
+
     @Test
     fun bothPackagedFontsDecodeAndCorruptBytesAreRejectedBeforeRendering() = runTest {
         for (font in BundledUiFont.entries) {
