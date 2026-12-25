@@ -15,7 +15,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, a shared JVM coverage report for inspecting the client contracts, debug APK and current-OS desktop JAR builds on Ubuntu. |
-| JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
+| JavaScript and Wasm browsers | Shared and Web tests in ChromeHeadless, production JS/Wasm builds, bilingual resource and accessibility checks against both bundles, and the isolated native IndexedDB probe. |
 | Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
 | **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
@@ -59,6 +59,12 @@ lockfile with lifecycle scripts disabled and uses the runner's installed Chrome 
 the sandbox enabled. Its external profile is not uploaded; JSON and JUnit results
 are retained and the existing report reader requires the probe's executed cases.
 Its native browser assertions are separate from Kotlin JS/Wasm source coverage.
+
+The [Web resource suite](ui-resources.md#web-landmark-and-production-bundle-regression)
+uses the same locked Playwright installation. It serves only the built distributions
+on loopback. The Web job requires its JUnit group even when another probe fails and
+retains the XML and PNG captures in `web-browser-reports`. The images support manual
+review; CI does not accept them as screenshot baselines.
 
 The [native storage probe](native-storage.md) uses test-only JDBC on the JVM and
 framework SQLite in Android's dedicated shared test package. The JVM test suite
@@ -151,7 +157,7 @@ does not enforce the merge policy.
   untrusted PRs. Fork workflows may require the maintainer's approval to start.
 - Standard runners can consume billable minutes for private repositories. Review
   the account's budget before running them; this change does not dispatch a run.
-- Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
+- Native installers, all Desktop OS variants, signed iOS apps, full product UI/E2E suites,
   production database adapters and complete product coverage gates are separate work. Add them
   to this gate as their implementation and runners become available; do not claim
   unimplemented UI or database tests already run.
@@ -163,8 +169,8 @@ approved and implemented, delivery can build a specific verified commit, run sta
 smoke checks, require explicit production approval, then monitor/roll back the release.
 Those deployment steps, credentials and environments do not exist in this workflow.
 
-The current application tests remain scaffold examples. A successful hosted run will not
-establish the planned 100% first-party line/branch coverage or release readiness.
+The scoped client and browser checks do not establish 100% first-party line/branch
+coverage or release readiness.
 The [testing strategy](testing-strategy.md) defines that separate measurement proof,
 the exact first-party denominator and fail-closed release gates; this workflow does
 not yet implement them.

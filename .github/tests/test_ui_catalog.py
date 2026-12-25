@@ -18,7 +18,7 @@ MACHINE_LITERALS = {
     'VideoPlayerScreen.kt': {'"https://media.example.test/sample.mp4"'},
     'UiFont.kt': {'"font/vazirmatn.ttf"', '"font/notosansarabic.ttf"'},
     'UiFont.android.kt': {'"file:///android_asset/"'},
-    'main.kt': {'"lang"', '"dir"', '"rtl"', '"ltr"'},
+    'main.kt': {'"app"', '"lang"', '"dir"', '"rtl"', '"ltr"'},
     'BrowserFontFailure.kt': {
         '"div"', '"role"', '"alert"', '"lang"', '"dir"', '"rtl"', '"ltr"',
         '"system-ui, sans-serif"', '"1rem"', '"1.6"', '"CanvasText"', '"Canvas"',

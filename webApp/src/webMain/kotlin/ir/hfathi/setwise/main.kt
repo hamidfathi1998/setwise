@@ -10,7 +10,7 @@ import kotlinx.browser.document
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    ComposeViewport(configure = {
+    ComposeViewport(viewportContainerId = "app", configure = {
         // The lab bundles its English/Persian font; do not fetch fallback fonts from a CDN.
         fontFallbackUrl = null
     }) {

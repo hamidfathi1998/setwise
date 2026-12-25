@@ -188,17 +188,23 @@ jobs:
           ./gradlew :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest \
             :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
             --continue --no-build-cache --max-workers=2 --stacktrace
-      - name: Run the native browser storage feasibility probe
+      - name: Install locked Playwright for browser probes
+        id: playwright
         run: |
           node --version
           npm ci --prefix .github/probes/browser-storage --ignore-scripts --no-audit --no-fund
-          node .github/scripts/browser_storage_probe.cjs "$RUNNER_TEMP/setwise-browser-storage"
+      - name: Run the native browser storage feasibility probe
+        run: node .github/scripts/browser_storage_probe.cjs "$RUNNER_TEMP/setwise-browser-storage"
+      - name: Check bilingual resources in both production distributions
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
+        run: .github/probes/browser-storage/node_modules/.bin/playwright test --config=.github/probes/web-resources/playwright.config.cjs
       - name: Summarize test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'JavaScript and Wasm browsers' \
             shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest \
             webApp/build/test-results/jsBrowserTest webApp/build/test-results/wasmJsBrowserTest \
+            webApp/build/test-results/web-resources \
             "$RUNNER_TEMP/setwise-browser-storage"
       - name: Save test reports even after failure
         if: always()
@@ -212,6 +218,8 @@ jobs:
             shared/build/reports/tests/wasmJsBrowserTest/
             webApp/build/test-results/jsBrowserTest/
             webApp/build/test-results/wasmJsBrowserTest/
+            webApp/build/test-results/web-resources/
+            webApp/build/reports/web-resources/**/*.png
             webApp/build/reports/tests/jsBrowserTest/
             webApp/build/reports/tests/wasmJsBrowserTest/
             ${{ runner.temp }}/setwise-browser-storage/result.json

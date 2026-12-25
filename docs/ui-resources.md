@@ -460,6 +460,57 @@ and 493/493 branch outcomes**, and the backend gate at **338/338 lines and 166/1
 branch outcomes**. These counters do not prove Android device, Desktop application,
 or original Kotlin JS/Wasm line/branch coverage.
 
+### Web landmark and production-bundle regression
+
+Compose mounts inside the full-viewport `<main id="app">`. Mounting replaces its
+loading indicator, leaving one main landmark around the canvas, accessibility tree
+and native font recovery. The [Playwright suite](../.github/probes/web-resources/catalog.spec.cjs)
+uses the browser storage probe's locked test dependencies and an installed Chrome
+with sandboxing enabled. From the repository root, configure `CHROME_BIN` and the
+two HTTPS fixture variables above. Leave loopback port 8767 free.
+
+```sh
+./gradlew :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest \
+  :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
+  --continue --no-build-cache --no-configuration-cache --max-workers=2 --console=plain
+npm ci --prefix .github/probes/browser-storage --ignore-scripts --no-audit --no-fund
+.github/probes/browser-storage/node_modules/.bin/playwright test --config=.github/probes/web-resources/playwright.config.cjs
+python3 -B .github/scripts/test_summary.py --label 'Web resources' \
+  shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest \
+  webApp/build/test-results/jsBrowserTest webApp/build/test-results/wasmJsBrowserTest \
+  webApp/build/test-results/web-resources
+```
+
+On 2026-12-25 the two keyboard cases failed against the original `8e6224e` clean
+bundles: the open control was present but the main count was zero. A fresh export
+of 316 tracked files based on `3716b28` with the host fix executed **129 Gradle
+tasks** successfully, with no changes to the exported inputs. Both distributions
+contained byte-identical copies of the source HTML, CSS, catalogs, fonts and
+licenses. The final browser probes ran against these distributions. The local Web
+job groups reconciled to **213 tests, zero failures, errors or skips**: 80 shared
+and nine Web per target, 18 resource cases and 17 separate IndexedDB checks. The
+report reader rejected the pre-fix failures, an absent group and a discovery-only
+report with all cases skipped. All 124 Python checks and actionlint 1.7.12 passed
+locally; optional ShellCheck integration was unavailable.
+
+Chrome 159 on macOS arm64 exercised Tab/Enter, language and direction changes,
+Light/Dark selection, resize from 360 × 780 to 1280 × 800, and real pointer input
+on the simulated player. In 16 reviewed en/fa × light/dark captures at 360 × 860
+and 1280 × 800 across both targets, the player remained paused at 5000/10000 ms,
+with localized digits, shaped Persian, wrapped controls and an unmirrored `A -> B`.
+The suite holds back the text catalog to check localized loading, then supplies an
+incomplete bundle and requires safe recovery. Eight additional captures show the
+local fallback and native bilingual alert after one or both fonts return 404. The
+resource cases recorded no external requests or page exceptions.
+
+Lighthouse 13.4.1 in Chromium 152 at 1000 × 700 passed `landmark-one-main` for
+both targets. Accessibility scored **0.85** on each: Compose 1.13.0 still emits
+`role="generic"` on the canvas and `aria-orientation="vertical"` on a scrolling
+element without a matching role. `aria-roles` and `aria-allowed-attr` remain open.
+The audit also reported missing description metadata; the separate audit server
+logged favicon and robots.txt 404s. These are local observations, not OS screen
+reader or hosted CI results. The existing Gradle and bundle-size warnings remain.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not
