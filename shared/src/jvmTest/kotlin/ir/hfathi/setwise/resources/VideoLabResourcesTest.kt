@@ -287,6 +287,25 @@ class VideoLabResourcesTest {
     }
 
     @Test
+    fun defaultLabArgumentsLoadTheBundledResources() {
+        val catalog = catalog()
+        val english = VideoPlayerLabels(catalog, UiLanguage.English)
+        val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
+        runComposeUiTest {
+            setContent { VideoLabApp() }
+            waitUntil(timeoutMillis = 10_000) {
+                onAllNodes(hasText(english.open)).fetchSemanticsNodes().isNotEmpty() ||
+                    onAllNodes(hasText(persian.open)).fetchSemanticsNodes().isNotEmpty()
+            }
+            if (onAllNodes(hasText(english.open)).fetchSemanticsNodes().isNotEmpty()) {
+                onNodeWithText(english.open).assertIsDisplayed()
+            } else {
+                onNodeWithText(persian.open).assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun aPlatformFontFailureSurfaceReplacesUnreadableControlsOnlyAfterBothFontsFail() {
         for (language in UiLanguage.entries) runComposeUiTest {
             setContent {

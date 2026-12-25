@@ -361,6 +361,22 @@ difficult branch or client target was excluded. The 40 production Kotlin input
 hashes match the pre-follow-up record. This follow-up adds no browser screenshots;
 the previous eight settled JS/Wasm observations remain the available visual matrix.
 
+### Default-argument regression follow-up on 2026-12-25
+
+A fourth JVM Compose regression invokes the public `VideoLabApp()` entry point with
+all default arguments and waits for the real bundled catalog/font surface. It
+exercises the default resource loaders and confirms that the resulting English or
+Persian open control is displayed. The affected suites now pass **13 tests with
+zero failures, errors or skips**. Supplying the documented HTTP fixture variables
+to the full JVM command produced **99/99 tests with zero failures, errors or
+skips**. The updated unfiltered report maps `VideoLabApp.kt` at **86/86 lines and
+72/72 branch outcomes**, and the full shared JVM report at **726/771 lines and
+493/495 branch outcomes**. The default-parameter branch is covered; the remaining
+handwritten JVM branch misses are one host-character branch in `VideoPlayerPort`
+and one disposal/failure branch in `FakeVideoPlayer`. The latter remains
+unreachable after disposal because disposal clears the source, so no artificial
+coverage mechanism is used.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
