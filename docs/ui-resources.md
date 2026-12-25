@@ -377,6 +377,19 @@ and one disposal/failure branch in `FakeVideoPlayer`. The latter remains
 unreachable after disposal because disposal clears the source, so no artificial
 coverage mechanism is used.
 
+A clean **315-file tracked-source export** from commit `dad2cd9` completed the full
+regression command with **252 tasks, 251 executed, one up-to-date, exit 0 in
+4m42s**. Gradle and configuration caches were disabled while the declared host
+SDK, Chrome and normal dependency/toolchain caches were reused. The export
+archive, hashes, commands, logs, reports and result are retained under the ignored
+`build/reports/sw026a-default-arguments/` directory. It reported no missing report
+paths, input mutations or workspace input differences. The clean export ran all
+**124 Python checks** and reconciled **395 JUnit tests**: 72 Android host, 99
+shared JVM, 80 shared JS, 80 Wasm, nine Desktop, nine Web JS, nine Web Wasm and
+37 backend, with no failures, errors or skips. Android APK, Desktop JAR, both Web
+distributions and the backend distribution built; Android device and preserved iOS
+simulator test sources compiled, but no device or simulator executed.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
