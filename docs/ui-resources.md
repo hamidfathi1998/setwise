@@ -404,12 +404,37 @@ report confirms **726/771 lines and 494/495 branch outcomes**; `VideoPlayerPort.
 remains **31/31 lines and 78/78 branch outcomes**, with only the unreachable
 `FakeVideoPlayer` disposal/failure branch missed among these player sources.
 
+### Fake-player guard and clean-export follow-up on 2026-12-25
+
+`FakeVideoPlayer.fail` had a redundant disposed-phase condition after its
+`source == null` return; `dispose()` clears the source, so that condition could
+never be reached. Removing it was committed as `57eaf64`. The configured JVM suite
+and JaCoCo report passed **99/99 tests** and now measure **726/771 shared lines**
+and **493/493 branch outcomes**. `FakeVideoPlayer.kt` measures **55/55 lines and
+35/35 branch outcomes**.
+
+A fresh **315-file tracked-source export** from `57eaf64` did **not** pass the full
+regression command: Gradle exited 1 after 239.023 seconds, the Python checks passed
+**124/124**, and the JUnit summary exited 1 for **one failure among 395 tests**.
+`WasmHttpProbeTest.realHttpsStatusAndPayload` expected the public HTTPS fixture's
+ready response but received the stable timeout result. All reports were present;
+the export had no mutated inputs or workspace differences.
+
+An immediate diagnostic rerun of `:shared:wasmJsTest` in that same export exited 0
+with **80/80 tests and no failures, errors or skips**. This subsequent suite success
+is retained separately under the ignored
+`build/reports/sw026a-default-arguments/diagnostic-wasmJsTest/` directory. It does
+not change the failed status of the full clean export; the public HTTPS probe still
+needs reproducible clean-run evidence.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
 JS/Wasm measurement, the complete Android/Desktop/Web rendering and accessibility
 matrix, and device/simulator execution are not established by the foundation or a
-green build. Handwritten UI/adapters and missed branches remain in scope, not excluded.
+green build. The latest full clean export failed on the Wasm public-HTTPS timeout;
+the isolated diagnostic rerun is not a passing replacement. Handwritten UI/adapters
+and missed lines remain in scope, not excluded.
 The Daymark integration remains unavailable; a read-only local database review
 confirmed SW-026A's criteria and backlog status, with predecessor SW-026 still in
 test despite its merged PR #20. No board status or next-card schedule was changed.
