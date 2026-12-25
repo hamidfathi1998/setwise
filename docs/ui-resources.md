@@ -377,6 +377,17 @@ and one disposal/failure branch in `FakeVideoPlayer`. The latter remains
 unreachable after disposal because disposal clears the source, so no artificial
 coverage mechanism is used.
 
+### Host-character boundary follow-up on 2026-12-25
+
+The shared video-source contract test now includes a printable tilde inside a host
+label. It passes the URL-character filter but is rejected by the ASCII DNS-label
+rule, exercising the remaining false outcome in `VideoSource.isHostLetterOrDigit`
+with the existing observable invalid-source assertions. The configured JVM suite
+passed **99/99 tests**. The unfiltered report now maps `VideoPlayerPort.kt` at
+**31/31 lines and 78/78 branch outcomes**; shared JVM totals are **726/771 lines
+and 494/495 branch outcomes**. Only the unreachable disposal/failure branch in
+`FakeVideoPlayer` remains among these handwritten player sources.
+
 A clean **315-file tracked-source export** from commit `dad2cd9` completed the full
 regression command with **252 tasks, 251 executed, one up-to-date, exit 0 in
 4m42s**. Gradle and configuration caches were disabled while the declared host
