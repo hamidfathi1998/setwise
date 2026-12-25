@@ -97,7 +97,11 @@ an invented branch ratio. A first measurement run omitted the required public
 HTTP fixture configuration and failed two existing network tests. Supplying the
 documented configuration produced the successful full JVM run.
 
-The complete shared JVM report still has uncovered UI/lab code and compiler-filtered
-classes, as recorded by the existing product-inventory blocker. The new package's
-full counters do not complete that gate. Browser tests establish behavior only;
-the missing original Kotlin JS/Wasm line/branch measurement remains a limitation.
+On 2026-12-25, the full unfiltered shared JVM report reached **771/771 lines and
+493/493 branch outcomes**, including the UI/lab code and generated Compose resource
+accessors. The positive counters are tied to commit `8e6224e` and a clean
+316-file source export; the reports and input manifest are retained locally under
+the ignored `build/reports/sw026a-default-arguments/` directory. This closes the
+measured shared JVM source inventory only. Desktop application sources and Android
+device execution still lack coverage evidence, and browser tests establish behavior
+only: the missing original Kotlin JS/Wasm line/branch measurement remains a blocker.

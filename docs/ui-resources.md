@@ -425,16 +425,51 @@ with **80/80 tests and no failures, errors or skips**. This subsequent suite suc
 is retained separately under the ignored
 `build/reports/sw026a-default-arguments/diagnostic-wasmJsTest/` directory. It does
 not change the failed status of the full clean export; the public HTTPS probe still
-needs reproducible clean-run evidence.
+needed a successful full clean regression.
+
+A later **315-file tracked-source export** from `ec5eb79` completed the full
+regression successfully: **252 tasks, 251 executed, one up-to-date, exit 0 in
+346.708 seconds**. Its **124 Python checks and 395 JUnit tests** passed without
+failures, errors or skips. All reports were present and neither exported nor
+workspace inputs changed. This successful run supersedes the earlier timeout as the
+latest clean regression at that point; it does not erase the retained failed run.
+
+### Shared JVM coverage and clean regression follow-up on 2026-12-25
+
+Two focused JVM tests now exercise the `Greeting`/JVM platform sample and the
+generated Compose resource inventory; the existing default-resource render test
+enters through the public shared `App()` composable. The resource inventory test
+asserts the exact bundled font/drawable names, empty unused resource groups and the
+catalog URI. The full unfiltered shared JVM report now measures **771/771 lines and
+493/493 branch outcomes**, with no line or branch misses. The JVM suite passed
+**101/101 tests**.
+
+A fresh **316-file tracked-source export** from `8e6224e` completed all regression
+steps. Gradle exited 0 in **258.939 seconds** (**252 tasks, 251 executed, one
+up-to-date**); Python exited 0 with **124/124 checks**, and the JUnit summary exited
+0 with **397/397 tests** and no failures, errors or skips: 72 Android host, 101
+shared JVM, 80 shared JS, 80 shared Wasm, nine Desktop, nine Web JS, nine Web Wasm
+and 37 backend. All reports were present, with no exported-input mutation or
+workspace differences. Android APK, Desktop JAR, JS/Wasm Web distributions and the
+backend distribution built. Android device and iOS simulator test sources compiled,
+but neither a device nor simulator ran. `adb devices -l` found no connected device;
+this host has only Xcode Command Line Tools and no `simctl`.
+
+The clean report also confirms the unfiltered shared JVM totals at **771/771 lines
+and 493/493 branch outcomes**, and the backend gate at **338/338 lines and 166/166
+branch outcomes**. These counters do not prove Android device, Desktop application,
+or original Kotlin JS/Wasm line/branch coverage.
 
 ### Remaining acceptance gates
 
-SW-026A remains open. Full first-party client line/branch coverage, original Kotlin
-JS/Wasm measurement, the complete Android/Desktop/Web rendering and accessibility
-matrix, and device/simulator execution are not established by the foundation or a
-green build. The latest full clean export failed on the Wasm public-HTTPS timeout;
-the isolated diagnostic rerun is not a passing replacement. Handwritten UI/adapters
-and missed lines remain in scope, not excluded.
+SW-026A remains open. The complete first-party client line/branch gate is not
+established: shared JVM and backend counters pass, but Desktop application and
+Android device source coverage are absent, and original Kotlin JS/Wasm measurement
+remains blocked by the proven source-mapping limitations. The complete
+Android/Desktop/Web rendering and accessibility matrix and device/simulator
+execution are also not established. The earlier clean-export Wasm HTTPS timeout is
+retained as a failure, followed by the later successful clean exports and the
+diagnostic Wasm suite; none are hidden or substituted for another.
 The Daymark integration remains unavailable; a read-only local database review
 confirmed SW-026A's criteria and backlog status, with predecessor SW-026 still in
 test despite its merged PR #20. No board status or next-card schedule was changed.
