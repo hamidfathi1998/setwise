@@ -388,18 +388,21 @@ passed **99/99 tests**. The unfiltered report now maps `VideoPlayerPort.kt` at
 and 494/495 branch outcomes**. Only the unreachable disposal/failure branch in
 `FakeVideoPlayer` remains among these handwritten player sources.
 
-A clean **315-file tracked-source export** from commit `dad2cd9` completed the full
-regression command with **252 tasks, 251 executed, one up-to-date, exit 0 in
-4m42s**. Gradle and configuration caches were disabled while the declared host
-SDK, Chrome and normal dependency/toolchain caches were reused. The export
-archive, hashes, commands, logs, reports and result are retained under the ignored
-`build/reports/sw026a-default-arguments/` directory. It reported no missing report
-paths, input mutations or workspace input differences. The clean export ran all
-**124 Python checks** and reconciled **395 JUnit tests**: 72 Android host, 99
-shared JVM, 80 shared JS, 80 Wasm, nine Desktop, nine Web JS, nine Web Wasm and
-37 backend, with no failures, errors or skips. Android APK, Desktop JAR, both Web
-distributions and the backend distribution built; Android device and preserved iOS
-simulator test sources compiled, but no device or simulator executed.
+An isolated **315-file tracked-source export** from commit `3995b93` completed the
+full regression command with **252 tasks, 251 executed, one up-to-date, exit 0 in
+3m44s**. Gradle and configuration caches were disabled while the declared host SDK,
+Chrome and normal dependency/toolchain caches were reused. The run archive, input
+hashes, exact commands, logs, reports and result are retained under the ignored
+`build/reports/sw026a-default-arguments/` directory. All reports were present; no
+exported input or workspace input changed. The clean export ran all **124 Python
+checks** and reconciled **395 JUnit tests**: 72 Android host, 99 shared JVM, 80
+shared JS, 80 Wasm, nine Desktop, nine Web JS, nine Web Wasm and 37 backend, with
+no failures, errors or skips. Android APK, Desktop JAR, both Web distributions and
+the backend distribution built; Android device and preserved iOS simulator test
+sources compiled, but no device or simulator executed. Its unfiltered shared JVM
+report confirms **726/771 lines and 494/495 branch outcomes**; `VideoPlayerPort.kt`
+remains **31/31 lines and 78/78 branch outcomes**, with only the unreachable
+`FakeVideoPlayer` disposal/failure branch missed among these player sources.
 
 ### Remaining acceptance gates
 
