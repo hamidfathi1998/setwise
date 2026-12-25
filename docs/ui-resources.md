@@ -316,6 +316,51 @@ coverage reports, bundle hashes and eight screenshots are retained locally under
 the ignored `build/reports/sw026a-followup/` directory. These are local evidence,
 not retained CI artifacts or accepted production screenshot baselines.
 
+### Recomposition and platform-slot regression follow-up on 2026-12-23
+
+Three further JVM Compose tests cover system-locale and explicit-initial-language
+selection, temporary removal/restoration of the nullable platform slot, and
+recomposition with replacement labels, callbacks, players and lifecycle owners.
+They preserve the active lab choice and playback state, verify each platform owner
+is disposed once, and keep catalog/font loading single-shot. The targeted suites
+passed 12 tests. An unfiltered JVM run first exposed two existing HTTP fixture tests
+without their required public fixture variables; that run is retained as a failure,
+not counted as passing evidence. Supplying the documented `SETWISE_HTTP_PROBE_BASE`
+and `SETWISE_HTTP_PROBE_CORS_DENIED` values produced **98/98 JVM tests with zero
+failures, errors or skips** and the unfiltered report below.
+
+A fresh **315-file tracked-source export** included the two test-file changes and
+completed the full regression command with **252 tasks, 251 executed, one
+up-to-date, exit 0 in 7m48s**. Build and configuration caches were disabled; the
+declared host SDK, Chrome and normal dependency caches were reused. The export
+archive, hashes, commands, logs, reports and result are retained under the ignored
+`build/reports/sw026a-recomposition/` directory. All exported inputs remained
+unchanged during the run; the documentation was edited afterward. The clean export
+also ran all **124 Python checks** and reconciled the following **394 JUnit tests**:
+72 Android host, 98 shared JVM, 80 shared JS, 80 Wasm, nine Desktop, nine Web JS,
+nine Web Wasm and 37 backend, with no failures, errors or skips. Android APK,
+Desktop JAR, both Web distributions and the backend distribution built; Android
+device and preserved iOS simulator test sources compiled, but no device or
+simulator executed.
+
+The unfiltered shared JVM report maps resource sources at **222/222 lines and
+94/94 branch outcomes**. The affected UI counters are:
+
+| Report scope | Covered / total lines | Covered / total branch outcomes |
+| --- | ---: | ---: |
+| `VideoPlayerLabels.kt` | 49 / 49 | 10 / 10 |
+| `VideoLabApp.kt` | 86 / 86 | 71 / 72 |
+| `VideoPlayerScreen.kt` | 58 / 58 | 40 / 40 |
+| Full shared JVM report, including generated sources | 726 / 771 | 492 / 495 |
+| Backend gate | 338 / 338 | 166 / 166 |
+
+The remaining shared JVM misses include one `VideoLabApp` compiler-generated/default
+parameter branch, one `VideoPlayerPort` branch and one `FakeVideoPlayer` branch,
+alongside generated resource and unchanged sample sources. No handwritten source,
+difficult branch or client target was excluded. The 40 production Kotlin input
+hashes match the pre-follow-up record. This follow-up adds no browser screenshots;
+the previous eight settled JS/Wasm observations remain the available visual matrix.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. Full first-party client line/branch coverage, original Kotlin

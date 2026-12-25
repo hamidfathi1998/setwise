@@ -2,7 +2,11 @@ package ir.hfathi.setwise.resources
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalProvidableLocaleList
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -11,7 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.intl.LocaleList
 import ir.hfathi.setwise.video.VideoLabApp
+import ir.hfathi.setwise.video.VideoPhase
+import ir.hfathi.setwise.video.VideoPlayerColors
 import ir.hfathi.setwise.video.VideoPlayerLabels
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -169,6 +177,113 @@ class VideoLabResourcesTest {
             onNodeWithText(persian.platformOpen).assertIsDisplayed()
             runOnIdle { assertEquals(1, disposals) }
         }
+    }
+
+    @Test
+    fun providedLocaleAndExplicitInitialLanguageDoNotOverrideAnActiveLabChoice() {
+        val catalog = catalog()
+        val cases = listOf(
+            Triple("fa-IR", null, UiLanguage.Persian),
+            Triple("fa-AF", null, UiLanguage.Persian),
+            Triple("en-US", null, UiLanguage.English),
+            Triple("de-DE", null, UiLanguage.English),
+            Triple("fa-IR", UiLanguage.English, UiLanguage.English),
+            Triple("en-US", UiLanguage.Persian, UiLanguage.Persian),
+        )
+        for ((localeTag, initialLanguage, expected) in cases) {
+            val locales = mutableStateOf(LocaleList(Locale(localeTag)))
+            val initial = mutableStateOf(initialLanguage)
+            val labels = VideoPlayerLabels(catalog, expected)
+            val selected = if (expected == UiLanguage.English) UiLanguage.Persian else UiLanguage.English
+            val selectedLabels = VideoPlayerLabels(catalog, selected)
+            val selections = mutableListOf<UiLanguage>()
+            val fonts = mutableListOf<BundledUiFont>()
+            var catalogReads = 0
+            runComposeUiTest {
+                setContent {
+                    CompositionLocalProvider(LocalProvidableLocaleList provides locales.value) {
+                        VideoLabApp(initialLanguage = initial.value,
+                            loadCatalog = { catalogReads++; catalog },
+                            loadFont = { fonts += it; loadSkiaUiFont(it) },
+                            onLanguageChanged = { selections += it })
+                    }
+                }
+                waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText(labels.open)).fetchSemanticsNodes().size == 1 }
+                onNodeWithText(labels.languageChoice).assertIsDisplayed()
+                onNodeWithText(selectedLabels.languageChoice).assertDoesNotExist()
+                onNodeWithText(labels.open).performClick()
+                onNodeWithText(labels.prepare).performScrollTo().performClick()
+                onNodeWithText(labels.ready).performScrollTo().performClick()
+                onNodeWithText(labels.play).performScrollTo().performClick()
+                onNodeWithText(labels.advance).performScrollTo().performClick()
+                onNodeWithText(labels.languageChoice).performScrollTo().performClick()
+                onNodeWithText(selectedLabels.phases.getValue(VideoPhase.Playing)).assertExists()
+                onNodeWithText(selectedLabels.position(5_000, 10_000)).assertExists()
+                runOnIdle {
+                    // These are initialization inputs, not a production preference controller.
+                    locales.value = LocaleList(Locale(if (selected == UiLanguage.Persian) "en-US" else "fa-IR"))
+                    initial.value = expected
+                }
+                onNodeWithText(selectedLabels.languageChoice).assertExists()
+                onNodeWithText(selectedLabels.phases.getValue(VideoPhase.Playing)).assertExists()
+                onNodeWithText(selectedLabels.position(5_000, 10_000)).assertExists()
+                onNodeWithText(labels.languageChoice).assertDoesNotExist()
+                runOnIdle {
+                    assertEquals(expected, selections.first())
+                    assertEquals(selected, selections.last())
+                    assertEquals(1, catalogReads)
+                    assertEquals(listOf(BundledUiFont.Preferred), fonts)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun removingAndRestoringThePlatformSlotKeepsPreferencesAndReleasesEachOwner() {
+        val catalog = catalog()
+        val english = VideoPlayerLabels(catalog, UiLanguage.English)
+        val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
+        val available = mutableStateOf(true)
+        var owners = 0
+        var disposals = 0
+        var catalogReads = 0
+        val fonts = mutableListOf<BundledUiFont>()
+        val platform: @Composable (VideoPlayerLabels, VideoPlayerColors, () -> Unit) -> Unit = { labels, _, back ->
+            DisposableEffect(Unit) { owners++; onDispose { disposals++ } }
+            Text(labels.title)
+            Button(onClick = back) { Text(labels.back) }
+        }
+        runComposeUiTest {
+            setContent {
+                VideoLabApp(initialLanguage = UiLanguage.English,
+                    loadCatalog = { catalogReads++; catalog },
+                    loadFont = { fonts += it; loadSkiaUiFont(it) },
+                    platformLab = if (available.value) platform else null)
+            }
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText(english.platformOpen)).fetchSemanticsNodes().size == 1 }
+            onNodeWithText(english.platformOpen).performClick()
+            onNodeWithText(english.languageChoice).performScrollTo().performClick()
+            onNodeWithText(persian.appearanceChoice(persian.system)).performScrollTo().performClick()
+            onNodeWithText(persian.title).assertIsDisplayed()
+            runOnIdle { assertEquals(1, owners); assertEquals(0, disposals); available.value = false }
+            onNodeWithText(persian.open).assertIsDisplayed()
+            onNodeWithText(persian.platformOpen).assertDoesNotExist()
+            onNodeWithText(persian.title).assertDoesNotExist()
+            onNodeWithText(persian.appearanceChoice(persian.light)).assertIsDisplayed()
+            runOnIdle { assertEquals(1, disposals); available.value = true }
+            onNodeWithText(persian.title).assertIsDisplayed()
+            onNodeWithText(persian.open).assertDoesNotExist()
+            onNodeWithText(persian.appearanceChoice(persian.light)).assertIsDisplayed()
+            runOnIdle { assertEquals(2, owners); assertEquals(1, disposals) }
+            onNodeWithText(persian.back).performScrollTo().performClick()
+            onNodeWithText(persian.platformOpen).assertIsDisplayed()
+            runOnIdle {
+                assertEquals(2, disposals)
+                assertEquals(1, catalogReads)
+                assertEquals(listOf(BundledUiFont.Preferred), fonts)
+            }
+        }
+        assertEquals(2, disposals)
     }
 
     @Test

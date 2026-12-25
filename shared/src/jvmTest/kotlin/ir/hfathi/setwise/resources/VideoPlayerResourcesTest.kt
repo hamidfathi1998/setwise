@@ -26,6 +26,7 @@ import ir.hfathi.setwise.video.VideoLabApp
 import ir.hfathi.setwise.video.VideoPhase
 import ir.hfathi.setwise.video.VideoPlayerColors
 import ir.hfathi.setwise.video.VideoPlayerLabels
+import ir.hfathi.setwise.video.VideoPlayerPort
 import ir.hfathi.setwise.video.VideoPlayerScreen
 import ir.hfathi.setwise.video.VideoState
 import kotlinx.coroutines.runBlocking
@@ -46,6 +47,17 @@ class VideoPlayerResourcesTest {
     private fun prepared(): FakeVideoPlayer = FakeVideoPlayer().also {
         it.prepare(sample)
         it.completePreparation(it.preparationId, 10_000)
+    }
+
+    private class ObservedPlayer(val delegate: FakeVideoPlayer) : VideoPlayerPort by delegate {
+        var pauses = 0
+            private set
+
+        override fun pause() { pauses++; delegate.pause() }
+    }
+
+    private fun resumedOwner(): LifecycleOwner = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
 
     @Test
@@ -187,6 +199,84 @@ class VideoPlayerResourcesTest {
                 assertEquals(1, second.releaseCount)
                 first.dispose()
                 owner.lifecycle.currentState = Lifecycle.State.DESTROYED
+            }
+        }
+    }
+
+    @Test
+    fun recompositionUsesTheLatestLabelsBackCallbackPlayerAndLifecycleOwner() {
+        val english = VideoPlayerLabels(catalog, UiLanguage.English)
+        val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
+        val labels = mutableStateOf(english)
+        val first = ObservedPlayer(prepared().also { it.play(); it.advanceBy(1_234) })
+        val second = ObservedPlayer(prepared().also { it.play(); it.advanceBy(2_345) })
+        val active = mutableStateOf<VideoPlayerPort>(first)
+        val firstOwner = resumedOwner()
+        val secondOwner = resumedOwner()
+        val owner = mutableStateOf(firstOwner)
+        val shown = mutableStateOf(true)
+        var previousBackCalls = 0
+        var currentBackCalls = 0
+        val back = mutableStateOf<() -> Unit>({ previousBackCalls++; shown.value = false })
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner.value) {
+                    MaterialTheme {
+                        if (shown.value) VideoPlayerScreen(active.value, labels.value, colors, onBack = back.value) {
+                            Text(labels.value.text(UiText.VideoMarker))
+                        }
+                    }
+                }
+            }
+            onNodeWithText(english.position(1_234, 10_000)).assertIsDisplayed()
+            runOnIdle {
+                labels.value = persian
+                back.value = { currentBackCalls++; shown.value = false }
+            }
+            onNodeWithText(persian.title).assertIsDisplayed()
+            onNodeWithText(english.title).assertDoesNotExist()
+            onNodeWithContentDescription(persian.mediaDescription).assertExists()
+            onNodeWithText(persian.position(1_234, 10_000)).assertIsDisplayed()
+            runOnIdle { owner.value = secondOwner }
+            waitForIdle()
+            runOnIdle { (firstOwner.lifecycle as LifecycleRegistry).currentState = Lifecycle.State.CREATED }
+            onNodeWithText(persian.phases.getValue(VideoPhase.Playing)).assertIsDisplayed()
+            runOnIdle {
+                assertEquals(0, first.pauses)
+                assertEquals(0, first.delegate.releaseCount)
+                (secondOwner.lifecycle as LifecycleRegistry).currentState = Lifecycle.State.CREATED
+            }
+            onNodeWithText(persian.phases.getValue(VideoPhase.Paused)).assertIsDisplayed()
+            runOnIdle {
+                assertEquals(1, first.pauses)
+                (secondOwner.lifecycle as LifecycleRegistry).currentState = Lifecycle.State.RESUMED
+            }
+            onNodeWithText(persian.phases.getValue(VideoPhase.Paused)).assertIsDisplayed()
+            runOnIdle { active.value = second }
+            onNodeWithText(persian.position(2_345, 10_000)).assertIsDisplayed()
+            runOnIdle {
+                assertEquals(1, first.delegate.releaseCount)
+                assertEquals(0, second.delegate.releaseCount)
+                (secondOwner.lifecycle as LifecycleRegistry).currentState = Lifecycle.State.CREATED
+            }
+            onNodeWithText(persian.phases.getValue(VideoPhase.Paused)).assertIsDisplayed()
+            runOnIdle { assertEquals(1, first.pauses); assertEquals(1, second.pauses) }
+            onNodeWithText(persian.back).performClick()
+            onNodeWithText(persian.title).assertDoesNotExist()
+            runOnIdle {
+                assertEquals(0, previousBackCalls)
+                assertEquals(1, currentBackCalls)
+                assertEquals(1, second.delegate.releaseCount)
+                for (lifecycleOwner in listOf(firstOwner, secondOwner)) {
+                    val registry = lifecycleOwner.lifecycle as LifecycleRegistry
+                    registry.currentState = Lifecycle.State.RESUMED
+                    registry.currentState = Lifecycle.State.CREATED
+                    registry.currentState = Lifecycle.State.DESTROYED
+                }
+                assertEquals(1, first.pauses)
+                assertEquals(1, second.pauses)
+                assertEquals(1, first.delegate.releaseCount)
+                assertEquals(1, second.delegate.releaseCount)
             }
         }
     }
