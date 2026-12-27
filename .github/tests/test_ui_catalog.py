@@ -19,10 +19,8 @@ MACHINE_LITERALS = {
     'UiFont.kt': {'"font/vazirmatn.ttf"', '"font/notosansarabic.ttf"'},
     'UiFont.android.kt': {'"file:///android_asset/"'},
     'main.kt': {'"app"', '"lang"', '"dir"', '"rtl"', '"ltr"'},
-    'BrowserFontFailure.kt': {
-        '"div"', '"role"', '"alert"', '"lang"', '"dir"', '"rtl"', '"ltr"',
-        '"system-ui, sans-serif"', '"1rem"', '"1.6"', '"CanvasText"', '"Canvas"',
-        '"16px"', '"border-box"', '"auto"', '"overflow"', '"color-scheme"', '"light dark"',
+    'BrowserFontStatus.kt': {
+        '"div"', '"font-status"', '"role"', '"alert"', '"status"', '"lang"', '"dir"', '"rtl"', '"ltr"',
     },
     'DesktopVideoPlayerLab.kt': {
         '"https://media.w3.org/2010/05/sintel/trailer.mp4"',

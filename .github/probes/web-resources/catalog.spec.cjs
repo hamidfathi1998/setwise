@@ -161,6 +161,42 @@ for (const target of ['js', 'wasmJs']) {
       const persian = language === 'fa';
       test.use({ locale: persian ? 'fa-IR' : 'en-US' });
 
+      test('a pending font shows a static localized status before the first controls', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        await page.route('**/vazirmatn.ttf', async route => {
+          await pending;
+          await route.continue();
+        });
+        const main = page.getByRole('main');
+        const status = main.getByRole('status');
+        try {
+          await Promise.all([page.waitForRequest('**/vazirmatn.ttf'), page.goto(url)]);
+          await expect(status).toBeInViewport({ ratio: 1 });
+          await expect(status).toHaveAttribute('lang', language);
+          await expect(status).toHaveAttribute('dir', persian ? 'rtl' : 'ltr');
+          await expect(status).toHaveText(persian ? 'در حال بارگذاری…' : 'Loading…');
+          await expect(status).toHaveCSS('font-family', /system-ui/);
+          await expect(main.getByRole('button')).toHaveCount(0);
+          for (const colorScheme of ['light', 'dark']) {
+            await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+            await expect(main).toHaveCSS('background-color', colorScheme === 'light' ? 'rgb(243, 247, 245)' : 'rgb(32, 42, 53)');
+            await expect(status).toHaveCSS('color', colorScheme === 'light' ? 'rgb(23, 44, 42)' : 'rgb(244, 247, 250)');
+            expect(await status.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+            const first = await page.screenshot({ path: test.info().outputPath(`loading-${colorScheme}.png`) });
+            await page.evaluate(async () => {
+              for (let frame = 0; frame < 6; frame++) await new Promise(requestAnimationFrame);
+            });
+            expect(first.equals(await page.screenshot())).toBe(true);
+          }
+        } finally {
+          release();
+        }
+        await expect(main.getByRole('button', { name: persian ? 'باز کردن آزمایش ویدیو' : 'Open video lab' })).toBeEnabled();
+        await expect(status).toHaveCount(0);
+      });
+
       test('an incomplete catalog replaces localized loading with safe recovery', async ({ page }) => {
         let release;
         const pending = new Promise(resolve => { release = resolve; });
@@ -172,6 +208,9 @@ for (const target of ['js', 'wasmJs']) {
         const loading = main.getByText(persian ? 'در حال بارگذاری…' : 'Loading…', { exact: true });
         try {
           await page.goto(url);
+          await expect(loading).toBeVisible();
+          // Wait for the catalog-only loading state, even when the font status has the same text.
+          await expect(main.getByRole('status')).toHaveCount(0);
           await expect(loading).toBeVisible();
         } finally {
           release();
@@ -206,11 +245,36 @@ for (const target of ['js', 'wasmJs']) {
         await page.goto(url);
         const alert = page.getByRole('main').getByRole('alert');
         await expect(alert).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('status')).toHaveCount(0);
         await expect(alert).toHaveAttribute('lang', language);
         await expect(alert).toHaveAttribute('dir', persian ? 'rtl' : 'ltr');
-        await expect(alert).toContainText(persian ? 'بارگذاری قلم‌های ست‌وایز ممکن نشد.' : 'SetWise could not load its fonts.');
-        expect(await alert.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+        await expect(alert).toHaveText(persian ? 'بارگذاری قلم‌های ست‌وایز ممکن نشد. برای تلاش دوباره برنامه را باز کنید.'
+          : 'SetWise could not load its fonts. Reopen the app to try again.');
+        const fits = () => alert.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight);
+        expect(await fits()).toBe(true);
         await page.screenshot({ path: test.info().outputPath('recovery.png') });
+
+        await page.addStyleTag({ content: 'html { font-size: 200% }' });
+        await expect(alert).toHaveCSS('font-size', '32px');
+        expect(await fits()).toBe(true);
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(alert).toHaveCSS('color', 'rgb(244, 247, 250)');
+        await page.screenshot({ path: test.info().outputPath('recovery-large.png') });
+
+        // With less room than the message, Tab and End must reach the final instruction.
+        await page.setViewportSize({ width: 320, height: 180 });
+        await expect(alert).toBeInViewport({ ratio: 1 });
+        expect(await alert.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight > el.clientHeight)).toBe(true);
+        for (let i = 0; i < 3 && !await alert.evaluate(el => el === document.activeElement); i++) {
+          await page.keyboard.press('Tab');
+        }
+        await expect(alert).toBeFocused();
+        await expect(alert).toHaveCSS('outline-style', 'solid');
+        await page.keyboard.press('End');
+        await expect.poll(() => alert.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(1);
+        await page.screenshot({ path: test.info().outputPath('recovery-end.png') });
+        await page.keyboard.press('Home');
+        await expect.poll(() => alert.evaluate(el => el.scrollTop)).toBe(0);
       });
     });
   }

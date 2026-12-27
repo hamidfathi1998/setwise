@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalProvidableLocaleList
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -46,11 +47,15 @@ class AndroidResourceSelectionTest {
         activity.setContentView(ComposeView(activity).apply { setContent(content) })
     }
 
-    private fun awaitText(text: String) {
+    private fun awaitNode(text: String): SemanticsNodeInteraction {
         compose.waitUntil(timeoutMillis = 15_000) {
             compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size == 1
         }
-        compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        return compose.onNodeWithText(text)
+    }
+
+    private fun awaitText(text: String) {
+        awaitNode(text).performScrollTo().assertIsDisplayed()
     }
 
     private fun click(label: String) {
@@ -168,11 +173,18 @@ class AndroidResourceSelectionTest {
     @Test
     fun aProvidedFontFailureSurfaceTakesPrecedenceOverTheCatalog() {
         for (language in UiLanguage.entries) {
+            val pending = CompletableDeferred<Unit>()
             launch {
-                VideoLabApp(initialLanguage = language, loadFont = { error("missing font") },
-                    loadCatalog = { null }, fontFailure = { Text(ResourceBootstrap.fontFailure(it)) })
+                VideoLabApp(initialLanguage = language, loadFont = { pending.await(); error("missing font") },
+                    loadCatalog = { null }, fontStatus = { selected, failed ->
+                        Text(if (failed) ResourceBootstrap.fontFailure(selected) else ResourceBootstrap.loading(selected))
+                    })
             }
-            awaitText(ResourceBootstrap.fontFailure(language))
+            awaitNode(ResourceBootstrap.loading(language)).assertIsDisplayed()
+            compose.onNodeWithText(ResourceBootstrap.fontFailure(language)).assertDoesNotExist()
+            pending.complete(Unit)
+            awaitNode(ResourceBootstrap.fontFailure(language)).assertIsDisplayed()
+            compose.onNodeWithText(ResourceBootstrap.loading(language)).assertDoesNotExist()
             compose.onNodeWithText(ResourceBootstrap.failure(language)).assertDoesNotExist()
         }
     }

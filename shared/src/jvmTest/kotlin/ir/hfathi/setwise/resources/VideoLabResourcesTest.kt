@@ -369,13 +369,20 @@ class VideoLabResourcesTest {
     @Test
     fun aPlatformFontFailureSurfaceReplacesUnreadableControlsOnlyAfterBothFontsFail() {
         for (language in UiLanguage.entries) runComposeUiTest {
+            val pending = CompletableDeferred<Unit>()
             setContent {
-                VideoLabApp(initialLanguage = language, loadFont = { throw IllegalStateException("synthetic") },
-                    fontFailure = { Text(ResourceBootstrap.fontFailure(it)) })
+                VideoLabApp(initialLanguage = language, loadFont = { pending.await(); error("missing font") },
+                    fontStatus = { selected, failed ->
+                        Text(if (failed) ResourceBootstrap.fontFailure(selected) else ResourceBootstrap.loading(selected))
+                    })
             }
+            onNodeWithText(ResourceBootstrap.loading(language)).assertIsDisplayed()
+            onNodeWithText(ResourceBootstrap.fontFailure(language)).assertDoesNotExist()
+            runOnIdle { pending.complete(Unit) }
             waitUntil(timeoutMillis = 10_000) {
                 onAllNodes(hasText(ResourceBootstrap.fontFailure(language))).fetchSemanticsNodes().size == 1
             }
+            onNodeWithText(ResourceBootstrap.loading(language)).assertDoesNotExist()
             onNodeWithText(ResourceBootstrap.fontFailure(language)).assertIsDisplayed()
             onNodeWithText(catalog().text(UiText.VideoOpen, language)).assertDoesNotExist()
         }

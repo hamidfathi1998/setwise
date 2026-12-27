@@ -104,12 +104,15 @@ rejects that result so it cannot mask a failed decode. Desktop, Web and the pres
 iOS scaffold share the Skia decoder. Missing/corrupt preferred bytes try the bundled
 fallback. If both fail, the UI uses platform SansSerif; a localized fallback notice
 is shown whenever the preferred font is unavailable on native clients. Web cannot
-assume its canvas SansSerif includes Persian: on double failure it replaces the lab
-with a native HTML, system-font recovery message in the selected language. That
-surface requires neither a catalog nor a downloaded font and exposes an alert with
-language/direction metadata. Cancellation and fatal errors propagate instead of
-being disguised as resource failures. Exception details are
-not retained or logged.
+assume its canvas SansSerif includes Persian. While a font is pending, the
+[native HTML surface](../webApp/src/webMain/kotlin/ir/hfathi/setwise/resources/BrowserFontStatus.kt)
+shows static, localized system text with `role="status"`. On double failure it
+shows recovery instructions with `role="alert"` instead of the lab. Both states
+set `lang` and `dir` and need neither a catalog nor a downloaded font. They use
+the available viewport outside the scrolling lab. The persistent alert accepts
+keyboard focus and scrolls if text outgrows the viewport. On success the native
+status is removed, even if the catalog is still loading. Cancellation and fatal
+errors propagate. Exception details are not retained or logged.
 
 Web's `fontFallbackUrl = null` disables automatic remote-font downloads. This removes
 a default external font dependency; it is not a service worker or a promise that a
@@ -565,6 +568,65 @@ of the eight paused layouts, and the eight font fallback and recovery images
 matched the earlier review. This measures the initial SVG separately from the
 subsequent font-loading state.
 
+#### Web font loading after Compose mounts
+
+With the preferred font request held open and reduced motion enabled, the old
+canvas spinner produced **seven distinct frames in seven screenshots** for each
+JS/Wasm × en/fa combination. The accessibility snapshots contained only `main`.
+The first four pending-font regression cases then failed on the SVG-fixed
+bundles because none exposed a `status` inside the landmark.
+
+The first implementation passed the 185 host cases but failed
+`python3 -B .github/scripts/ui_resource_coverage.py jvm`: the default composable
+loading lambda left one branch unexecuted in `VideoLabApp.kt` (494/495 shared
+outcomes). A single optional platform surface now handles both pending and failed
+fonts. The native path keeps the labeled progress indicator and system fallback.
+The JVM and Android tests hold the loader open, then fail both fonts and check
+that the platform message replaces loading in the selected language.
+
+The first corrected [host run](#keyboard-focus-and-large-text) passed all 185
+tests. The shared JVM report reached 781/781 lines and 493/493 outcomes; the
+resource check passed at 425/425 and 216/216. The [one-worker browser build](#offline-language-changes-in-both-web-targets)
+executed 47 of 129 tasks and all four browser suites. The five JUnit groups
+passed **202/202**: 80 shared and nine app cases per target plus 24 Playwright
+tests. All 24 previous captures matched byte for byte. The eight new loading
+captures matched across JS and Wasm for each language and system theme.
+
+#### Font recovery with larger browser text
+
+The initial HTML view was 160 px high. With `html { font-size: 200% }` at
+360 × 780, both languages needed 237 px. Tab and End scrolled the final 77 px
+into view, despite ample space below. All **four** JS/Wasm × en/fa recovery
+tests failed the new fit assertion on those bundles. The platform surface now
+gets the space inside the lab's safe padding. Its native text uses the same
+Light/Dark foregrounds as Compose, with an inset focus outline and safe centering
+so overflow starts at the first line.
+
+The [host command](#keyboard-focus-and-large-text) executed 22 of 101 tasks and
+passed all **72 Android host, 102 shared JVM and 11 Desktop cases**. The iOS
+simulator test sources compiled. The shared JVM report measured **780/780 lines
+and 495/495 outcomes** (744 handwritten lines), including `VideoLabApp.kt` at
+94/94 and 80/80. The JVM resource check passed at **424/424 and 218/218**.
+All 135 Python checks passed.
+
+The [one-worker Web build](#offline-language-changes-in-both-web-targets)
+executed 49 of 129 tasks in 6m 35s. All four browser suites ran and both
+production distributions rebuilt. Their HTML, CSS and six resource files matched
+the inputs. The five JUnit groups passed **202/202**, including all 24 Playwright
+cases. Of 40 captures, the 20 unaffected images matched the previous review.
+JS and Wasm produced identical PNGs for each of the ten loading and recovery
+states. Both languages fit at 200% text at 360 × 780. At 320 × 180, Tab focused
+the alert, End exposed the final instruction and Home returned to the first
+line without horizontal overflow. The rendered text/background pairs measured
+**13.589:1** in Light and **13.526:1** in Dark.
+
+A separate Chrome check used `page.emulateMedia({ forcedColors: 'active',
+colorScheme })` with both fonts returning 404. All four target/locale cases
+fit in both schemes. Although the computed background was transparent, Chrome
+painted a black or white plate behind the text. The eight captures showed
+**21:1** foreground-to-plate contrast and matched across targets. This is
+browser emulation, not an OS high-contrast or screen-reader test.
+
 ### Desktop packaged resources and application coverage
 
 On 2026-12-25 a local Compose semantics driver opened `MainKt.main` from the
@@ -662,6 +724,39 @@ font fixture) matched the earlier PNGs byte for byte. Review confirmed the pause
 position, direction marker, translated errors and readable fallback notices.
 JaCoCo combined only this build's normal displayed run and 11 host tests, again
 measuring **173/247 lines and 82/140 branch outcomes** in the Desktop application.
+
+#### Desktop accessibility and network failure with the font-status build
+
+The initial font-status JAR and the [large-text revision](#font-recovery-with-larger-browser-text)
+each matched all 16 Desktop and 95 shared compiler classes and all six resource
+inputs. The latter JAR's SHA-256 was
+`be360529b9ae2e16c16cf4cb37d8773bc2d968f4c2164c4356df43f1174dab7c`.
+All 18 offline captures matched the keyboard-focus build byte for byte. The host
+tests measured 157/247 application lines and 80/140 outcomes, rising to 173/247
+and 82/140 with the normal display session.
+
+An additional displayed run under the same network denial used Java 21's
+`AccessibleContext` tree and `AccessibleAction.doAccessibleAction(0)` on enabled
+push buttons. It opened the Desktop lab, triggered **Test network error**, changed
+language and appearance, invoked Retry in Persian and returned to the launcher.
+Five 1000 × 832 captures included the four en/fa × Light/Dark states and the
+Persian retry. Each exposed the localized failure and media description, enabled
+Retry and disabled midpoint seek. The accessibility tree had 17 nodes on entry
+and return and 33 in each error state. This exercises the Java accessibility
+bridge, not a VoiceOver session or successful media playback.
+
+The initial driver path was incorrect. Later, a run on the revised JAR failed
+because the driver checked Retry while the new request was still preparing.
+The corrected run required the Persian preparation status, disappearance of
+the previous failure and disabled Retry before checking for a new failure with
+Retry enabled. All five error-state captures and accessibility dumps matched the
+earlier build byte for byte.
+
+Replaying only the passing host and two display sessions for the revised JAR
+measured **232/247 lines and 98/140 outcomes**. The Desktop lab reached 37/37 and
+11/14, the player 125/125 and 71/80, the entry point 13/13 and 1/2, and JavaFX
+57/72 and 15/44. The JavaFX unnamed-module warning remains. These local sessions
+are separate from the host-only CI report.
 
 ### Android packaged resources and device checks
 
@@ -1018,6 +1113,43 @@ those totals with the class counters now rejects that copy of each report too.
 All 135 Python tests and `actionlint -shellcheck= .github/workflows/ci.yml`
 passed locally. These checks cover the selected sources; the full reports keep
 the adapter and entry-point misses.
+
+#### Android font status without network access
+
+The initial platform surface passed the [filtered device command](#android-device-coverage)
+with `--configuration-cache` and `-Pandroid.testInstrumentationRunnerArguments.package=ir.hfathi.setwise.resources`.
+Each of compact/Light and wide/Dark passed 24 shared and 11 app cases. Both
+reported 426/426 lines and 220/220 outcomes in the resource selection. The
+four matching execution sessions together measured 694/1030 and 306/641 in
+the full inventory. These runs predate the larger browser text adjustment.
+
+For the [revised viewport](#font-recovery-with-larger-browser-text), the API 35
+arm64 emulator used `adb shell svc data disable`, `adb shell svc wifi disable`
+and `adb shell cmd connectivity airplane-mode enable`. Before and after each
+filtered run the default network was absent, airplane mode enabled and both
+radios off. The [wide/Dark overrides](#unfiltered-suites-and-ordinary-build)
+were then reset. After disabling airplane mode and enabling data and Wi-Fi, the
+unfiltered run required an active default network.
+
+| Device run | Passed (shared + app) | Full lines | Full branch outcomes |
+| --- | ---: | ---: | ---: |
+| Offline resources, 720 × 1560 Light | 24 + 11 | 692/1029 | 305/643 |
+| Offline resources, 1760 × 1560 Dark | 24 + 11 | 691/1029 | 305/643 |
+| Online unfiltered, 720 × 1560 Light | 86 + 20 | 1008/1029 | 611/643 |
+
+Each run passed the Android resource check at **425/425 lines and 222/222
+outcomes**, including `VideoLabApp.kt` at 94/94 and 80/80. Independent replay
+matched each Gradle report. All three runs had identical Android inputs, APKs
+and compiler classes. Replaying the four offline sessions together gave
+693/1029 and 308/643. All six sessions together measured **1009/1029 and
+614/643**, including 973/993 handwritten lines. The native lab, player, framework
+engine and sample helpers still have the [previous misses](#unfiltered-suites-and-ordinary-build).
+
+Ordinary assembly executed 15 of 122 tasks and reproduced all 107 compiler
+classes and six assets in each resource-bearing APK. The 34 DEX files across
+the three APKs contained no JaCoCo data or agent markers. The installed debug
+APK matched SHA-256 `2802a5805e2df0277ba759e0eefccf837ccfd09a3593514337c17aefd4e93560`.
+Display, font scale, theme and network settings were restored before shutdown.
 
 ### Remaining acceptance gates
 

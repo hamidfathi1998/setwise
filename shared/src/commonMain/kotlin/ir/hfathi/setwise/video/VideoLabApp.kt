@@ -3,6 +3,7 @@ package ir.hfathi.setwise.video
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +59,7 @@ fun VideoLabApp(
     loadFont: (suspend (BundledUiFont) -> FontFamily)? = null,
     onLanguageChanged: (UiLanguage) -> Unit = {},
     onDarkThemeChanged: (Boolean) -> Unit = {},
-    fontFailure: (@Composable (UiLanguage) -> Unit)? = null,
+    fontStatus: (@Composable (language: UiLanguage, failed: Boolean) -> Unit)? = null,
     platformLab: (@Composable (VideoPlayerLabels, VideoPlayerColors, () -> Unit) -> Unit)? = null,
 ) {
     val systemLanguage = LocalLocale.current.language
@@ -103,18 +104,20 @@ fun VideoLabApp(
                 ),
             ),
         ) {
-            Column(Modifier.fillMaxSize().background(scheme.background).safeContentPadding()
-                .verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val loadedFont = font
+            val viewport = Modifier.fillMaxSize().background(scheme.background).safeContentPadding()
+            val loadedFont = font
+            // Web needs readable text before a canvas font is available. Give the platform
+            // a bounded viewport so it can reflow and scroll large text itself.
+            if (loadedFont?.source == null && fontStatus != null) {
+                Box(viewport.padding(24.dp)) { fontStatus(language, loadedFont != null) }
+                return@CompositionLocalProvider
+            }
+            Column(viewport.verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (loadedFont == null) {
                     CircularProgressIndicator(color = scheme.primary, modifier = Modifier.semantics {
                         contentDescription = ResourceBootstrap.loading(language)
                     })
-                    return@Column
-                }
-                // Canvas Web has no Persian-capable OS fallback when both local fonts fail.
-                if (loadedFont.source == null && fontFailure != null) {
-                    fontFailure(language)
                     return@Column
                 }
                 val validCatalog = catalog
