@@ -56,8 +56,9 @@ Use README commands and the card's unit/contract/integration/UI/E2E/failure chec
 Do not launch concurrent Gradle mutations against one checkout. Configure the
 Android SDK and `CHROME_BIN` outside Git.
 
-- Require real first-party line/branch coverage; tooling proof is dedicated work,
-  not established by scaffold arithmetic tests.
+- Follow [card acceptance and release](testing-strategy.md#card-acceptance-and-release).
+  Match the diff and affected paths to source-level reports. Record unrelated
+  misses and unsupported metrics with their release follow-ups.
 - For docs/config, validate content/links, ignore behavior and clean-checkout builds;
   do not invent a coverage percentage.
 - For UI, test fa/en x light/dark on affected targets, System resolution/persistence,

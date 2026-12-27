@@ -51,10 +51,10 @@ Client measurement gaps still block a product-wide coverage claim.
 The [shared client contracts](docs/client-contracts.md) document stable error codes,
 cancellation behavior and clock/ID injection.
 
-The [testing strategy](docs/testing-strategy.md) defines the exact coverage scope,
-per-target counters, allowed exclusions, positive/negative tooling proof and
-behavioral/presentation release gates. Unsupported targets or missing metrics are
-blockers, not passing coverage. Documentation checks do not establish runtime coverage.
+For [card review](docs/testing-strategy.md#card-acceptance-and-release), report the
+tested behavior and exact line and branch counts for affected code on each target.
+Link known measurement blockers and explain any unrelated misses in the full
+reports. Keep these visible until the release gate passes.
 
 ## Run the relevant checks locally
 

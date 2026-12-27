@@ -74,6 +74,36 @@ compiler-generated machinery only after proving that its mapping does not remove
 handwritten Kotlin/Compose decisions. An inseparable generated/handwritten metric
 is a tooling blocker, not permission to drop UI from the denominator.
 
+## Card acceptance and release
+
+Review a card against its stated outcome. Record the following with the PR:
+
+1. **Behavior.** Map each criterion to success and failure tests on the affected
+   targets. Include the relevant presentation states and packaged or staging
+   checks. A regression, skipped required test or unavailable runner for a required
+   behavior keeps the card open.
+2. **Measured changes.** Compare the merge base with the tested inputs. Require
+   zero missed executable lines and branch outcomes in new or changed code on
+   each measurable target. Review affected paths beyond the diff, including
+   callers, state, UI and adapters. A missed affected path or a missing report
+   from a supported tool blocks acceptance. Retain the full reports and identify
+   any unrelated misses against the base source; they still block release.
+3. **Unsupported metrics.** For an established tooling gap, record the target,
+   missing metric, proof result, actual behavior tests and a linked follow-up
+   with an exit criterion. The metric stays **BLOCKED**. A feature can pass its
+   scoped review with this gap; a card specifically requiring that target's
+   measurement proof cannot. A new unmapped source or a broken check is not an
+   established tooling gap.
+
+All [required PR checks](ci.md#trigger-and-checks) must pass before merge.
+Missing infrastructure, licenses or provider decisions block the work that
+depends on them. Never weaken assertions or widen exclusions to move a card.
+
+Before release, require the [full coverage contract](#coverage-contract) on
+every release target, the complete presentation matrix and applicable installed,
+staging, security and restore checks. A sequence of accepted cards cannot replace
+a full run against the release inputs.
+
 ## Required target measurement proof
 
 SW-015 added an [opt-in coverage proof](../.github/probes/coverage/README.md).
@@ -114,11 +144,9 @@ Web targets remain in the measurement proof; do not silently drop the harder one
 The opt-in proof supplies **runnable** client fixture commands and report paths.
 Ordinary CI runs the backend JVM gate independently of those probes.
 If line/branch instrumentation, original-source mapping or a required runner
-cannot be proven, record the exact
-unsupported target/metric and stop its code-acceptance/release gate. Resolution
-requires tooling/runners or an explicit user decision changing scope/policy; a
-waiver must be visible, not reported as 100%. This docs-only policy can be validated
-without falsely claiming that the later tooling proof has already passed.
+cannot be proven, record the exact target and metric and block release.
+Resolution requires tooling/runners or an explicit user decision changing scope/policy;
+a waiver must be visible, not reported as 100%.
 
 ### Gate counterexamples to retain
 
@@ -238,12 +266,6 @@ resource/schema, ignore-rule or syntax checks and manual semantic review. Build/
 when build inputs or runnable examples change. Do not assign executable line/branch
 percentages to prose, JSON fixtures, static worksheets, images or YAML. This exception
 does not exempt handwritten runtime logic embedded in an adapter/UI/configuration.
-
-Before code acceptance or release, require passing relevant behavior/failure suites,
-proven target-specific full line/branch metrics, presentation matrix and applicable
-installed/staging/security/restore gates. Missing tools, infrastructure, licenses,
-provider decisions or runners remain explicit blockers. Never alter tests/exclusions,
-fabricate history or lower a gate merely to move a card.
 
 ## Validate this policy
 

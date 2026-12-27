@@ -221,16 +221,17 @@ player behavior, data safety nor recoverability.
 
 ## Tests and real 100% coverage
 
-Require 100% first-party **line and branch** coverage with reports tied to the real
-commit and declared Android/Desktop/Web/Backend scope. Include handwritten domain,
-routes, state, repositories, adapters, locale/theme controllers/formatters and UI/
-rendering logic. Only narrow, documented generated/third-party exclusions are
+For release, require 100% first-party **line and branch** coverage with reports tied
+to the real commit and declared Android/Desktop/Web/Backend scope. Include handwritten
+domain, routes, state, repositories, adapters, locale/theme controllers/formatters
+and UI/rendering logic. Only narrow, documented generated/third-party exclusions are
 allowed. No broad exclusions, ignored difficult branches, empty assertions or
 fabricated reports.
 
-Prove instrumentation and source mapping for JVM/Android/JS/Wasm in `SW-015`.
-Missing targets/metrics block the gate pending resolution or an explicit user
-decision. Manual smoke/screenshots supplement, never replace, coverage.
+For each [card review](testing-strategy.md#card-acceptance-and-release), verify
+the affected behavior and code. Track unresolved instrumentation and source
+mapping from `SW-015` separately. Missing targets or metrics block release.
+Manual smoke/screenshots supplement, never replace, coverage.
 
 Use unit/property tests, serialization/API contracts, PostgreSQL/Testcontainers,
 S3 integration, UI semantics/accessibility and critical-flow/failure E2E. Exercise
