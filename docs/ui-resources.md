@@ -787,6 +787,119 @@ the other 26 cases still passed and line 91 remained executed, but its second
 outcome was missed. These filtered runs establish the lifecycle measurement,
 not full Android coverage.
 
+The rebuilt Desktop JAR (SHA-256
+`3ec7f0b6eeac0ae6dea73d8a44adbacec454ae15c5d543a00438bac19aab0fa1`) passed
+the offline driver above. All 18 captures matched their previously reviewed PNGs
+byte for byte, including both font-failure fixtures. The displayed and host runs
+again measured 173/247 Desktop lines and 82/140 outcomes.
+
+### Android device coverage
+
+With one selected emulator and the public HTTPS probe base configured, run:
+
+```sh
+./gradlew :androidDeviceCoverageReport -Psetwise.androidDeviceCoverage=true \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+  --continue --no-build-cache --max-workers=1 --console=plain \
+  '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process
+```
+
+The opt-in task instruments the KMP device target and the debug app. It combines
+the connected suites' `.ec` files against both Kotlin compiler outputs **before**
+Android instrumentation and dexing. This counts shared code exercised by the app
+without adding percentages or counting common sources twice. JaCoCo 0.8.14 writes
+`build/reports/android-device/report.xml` and an adjacent `html/` tree. The
+[storage process probe](native-storage.md#commands-and-process-evidence) uses the
+installed test APK separately. The [tooling fixtures](../.github/probes/coverage/README.md)
+require their own invocation.
+
+The following controls used an isolated export based on `95476cb` with the
+coverage and test changes. They used the worker and JVM settings above with
+`--configuration-cache`:
+
+- `:androidDeviceCoverageReport --dry-run` without the opt-in failed with task
+  not found. With it, both connected tasks preceded the data check and report.
+  Adding `-Psetwise.coverageProof=true` failed configuration. The separate
+  `:shared:coverageProofAndroidReport -Psetwise.coverageProof=true --dry-run`
+  still selected the shared device suite.
+- In the export only, the report command with `-x :shared:connectedAndroidDeviceTest
+  -x :androidApp:connectedDebugAndroidTest` tested missing and zero-byte execution
+  data for each suite. The app checks supplied a real shared execution file so
+  only the app input was invalid. All four runs failed with the expected suite
+  name; the last three reused the configuration cache. All control files were
+  removed before device execution.
+
+The first prototype build timed out during assembly. An early integrated dry
+run also timed out and exposed a Gradle DSL receiver error. With the `debug`
+configuration inside `buildTypes`, the connected run reached both suites. Its
+ten app cases passed, but one of 24 shared cases failed: the new inventory test
+passed a directory to `Res.getUri`, which opens **files** on Android. Gradle
+correctly failed before producing a combined report. The [corrected test](../shared/src/androidDeviceTest/kotlin/ir/hfathi/setwise/resources/AndroidUiFontTest.kt)
+resolves a packaged font and JSON file, then lists each parent directory through
+`AssetManager`. It checks the generated resource inventory as well as the physical
+catalogs, fonts and license files.
+
+The [Compose selection tests](../androidApp/src/androidTest/kotlin/ir/hfathi/setwise/resources/AndroidResourceSelectionTest.kt)
+exercise Persian and unsupported locales, layout direction, recomposition with new
+startup inputs, malformed catalogs, unavailable fonts and the localized recovery
+surface. They check the LTR position inside Persian UI, pausing and releasing the
+right player after replacement, and removing and restoring the native lab.
+
+The corrected API 35 arm64 run used the command above with `--configuration-cache`
+and `-Pandroid.testInstrumentationRunnerArguments.package=ir.hfathi.setwise.resources`.
+All **24 shared and 11 app cases** passed, with no skips. It reused the configuration
+cache and executed 13 of 129 tasks. Replaying the two `.ec` files independently
+against all 107 original compiler classes reproduced the Gradle XML, including
+session IDs and per-line counters. The six files in the shared resources package
+and the three consumers below had no misses in this run or the shared JVM run:
+
+| Resource selection and rendering | Android lines / outcomes | Shared JVM lines / outcomes |
+| --- | --- | --- |
+| Catalogs, keys, fonts and typography (including each target's decoder) | 223/223 · 98/98 | 222/222 · 94/94 |
+| `VideoLabApp.kt` | 88/88 · 76/76 | 88/88 · 76/76 |
+| `VideoPlayerLabels.kt` | 49/49 · 10/10 | 49/49 · 10/10 |
+| `VideoPlayerScreen.kt` | 59/59 · 34/34 | 59/59 · 34/34 |
+
+The full Android report for this filtered run measured **686/1023 lines and
+301/639 outcomes**. All 29 handwritten paths were present (650/987 lines and
+301/639 outcomes). `Platform.kt` contains declarations only; `AndroidVideoSample.kt`
+has inlined constants. The other 36 lines belong to the generated `Res.kt`,
+`ActualResourceCollectors.kt`, `Font0.commonMain.kt` and `Drawable0.commonMain.kt`.
+`Effects.kt` has zero counters. `javap -v` confirmed the 11 compiler classes without
+JaCoCo class entries are synthetic: seven enum tables and four method references
+for play, pause, retry and dispose. The report retains unexecuted product code.
+
+#### Unfiltered suites and ordinary build
+
+On the same API 35 emulator, `adb shell cmd uimode night yes` and `adb shell wm
+size 1760x1560` selected Dark landscape (880 × 780 dp). Running the report command
+with `--configuration-cache` and **no package filter** reused the cache and ran
+five of 129 tasks. All **86 shared and 20 app cases** passed with no skips.
+Both execution files reproduced the Gradle counters in the independent replay.
+After `adb shell wm size reset` and `adb shell cmd uimode night no`, the separate
+storage probe passed its two cases against the installed shared test APK, using
+distinct writer and reader processes with SQLite 3.44.3.
+
+| API 35 device measurement | All lines | Handwritten lines | Branch outcomes |
+| --- | ---: | ---: | ---: |
+| Unfiltered, wide/Dark | 1001/1023 | 965/987 | 607/639 |
+| Local replay including the compact/Light resource run | 1003/1023 | 967/987 | 610/639 |
+
+The second row loads all four distinct execution sessions into JaCoCo once. Both
+runs had identical source, APK and compiler class hashes. This covers both OS
+navigation-bar choices in `MainActivity.kt` (18/18 lines, 2/2 outcomes) and both
+surface layouts. Misses remain in the native player lab (62/68, 22/26), player
+(134/135, 87/96), framework engine (22/28, 4/20) and sample greeting/platform
+helpers (0/7, no measured branches). CI reports only its own connected execution.
+
+Repeating the [ordinary assembly](#android-packaged-resources-and-device-checks)
+without coverage executed 15 of 122 tasks. The 94 shared and 13 app compiler
+classes were byte-identical to the report inputs. The ordinary APKs' DEX files
+contained neither `$jacocoData` nor `org/jacoco/agent`. Both resource-bearing
+APKs again contained the six original files exactly once. The installed debug
+app matched SHA-256 `13a04ddef68e48171420f05a6f3f9a9f69fb93fa1a38ebb82b2aa2ec4b87ea30`.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not

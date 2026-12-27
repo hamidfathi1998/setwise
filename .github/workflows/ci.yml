@@ -251,8 +251,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew :shared:connectedAndroidDeviceTest :androidApp:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --continue --no-build-cache --max-workers=2 --stacktrace
+            ./gradlew :androidDeviceCoverageReport -Psetwise.androidDeviceCoverage=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --continue --no-build-cache --max-workers=2 --stacktrace
             python3 -B .github/scripts/android_storage_process_probe.py --adb "$ANDROID_HOME/platform-tools/adb" --serial emulator-5554 --output "$RUNNER_TEMP/setwise-native-storage"
+      - name: Require the combined Android coverage report
+        run: test -s build/reports/android-device/report.xml
       - name: Summarize test results
         if: always()
         run: |
@@ -266,6 +268,7 @@ jobs:
         with:
           name: android-device-reports
           path: |
+            build/reports/android-device/report.xml
             shared/build/outputs/androidTest-results/connected/
             shared/build/reports/androidTests/connected/
             androidApp/build/outputs/androidTest-results/connected/

@@ -85,7 +85,7 @@ fixtures, no production services or secrets.
 
 | Required target | Candidate to investigate, not approved proof | Current measurement status |
 | --- | --- | --- |
-| Android host + device | JaCoCo 0.8.14 with real device execution; fixture controls pass/fail correctly | BLOCKED: product entry points and adapters are absent from the report; fixture measurement is not product coverage |
+| Android host + device | JaCoCo 0.8.14; [combined shared and app device report](ui-resources.md#android-device-coverage) | BLOCKED: entry point, adapters and Compose UI are measured with misses; host execution is separate and the full product gate is still open |
 | Desktop JVM | JaCoCo 0.8.14; [shared and Desktop reports](ui-resources.md#desktop-packaged-resources-and-application-coverage) | BLOCKED: the macOS arm64 application report includes the entry point and adapters but still has misses; each approved OS needs evidence |
 | Web JS browser | Istanbul 6.0.3 and Kotlin source maps | BLOCKED: remapped fixture has no line entries and only 8 outcomes against the 10-outcome Kotlin contract |
 | Web Wasm browser | Real module loading and V8 profiling investigated | BLOCKED: tested path supplies no validated original Kotlin line/branch denominator |

@@ -49,6 +49,10 @@ android {
         }
     }
     buildTypes {
+        if (providers.gradleProperty("setwise.androidDeviceCoverage").map(String::toBoolean).getOrElse(false)) {
+            testCoverage.jacocoVersion = libs.versions.jacoco.get()
+            debug { enableAndroidTestCoverage = true }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

@@ -16,7 +16,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
 | Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, separate shared JVM and Desktop application coverage reports, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Shared and Web tests in ChromeHeadless, production JS/Wasm builds, bilingual resource and accessibility checks against both bundles, and the isolated native IndexedDB probe. |
-| Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
+| Android device tests | `:androidDeviceCoverageReport` runs `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest` on the hardware-accelerated API 35 x86_64 emulator. Separate storage write/read instrumentation processes follow; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
 | **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
 
@@ -52,6 +52,14 @@ nonempty XML files and retains both in `android-host-and-jvm-reports`. The share
 report includes the [HTTP client](api-client.md). The [Desktop report](ui-resources.md#desktop-packaged-resources-and-application-coverage)
 includes the application entry point and native adapter even when unexecuted.
 Report presence does not establish full client line or branch coverage.
+
+The device job sets `-Psetwise.androidDeviceCoverage=true`. The [combined Android
+report](ui-resources.md#android-device-coverage) uses both connected test tasks'
+execution files against the original Kotlin classes, so calls from the Activity
+also count toward shared UI coverage. Missing or empty data from either suite fails
+the build. CI requires `build/reports/android-device/report.xml` and retains it in
+`android-device-reports` with the test results. This measures device execution;
+the separate storage processes and Android host tests are not added to the counters.
 Android's real MediaPlayer tests require the licensed public HTTPS sample to be
 reachable; a network/decoder failure fails the job and is not silently skipped.
 
