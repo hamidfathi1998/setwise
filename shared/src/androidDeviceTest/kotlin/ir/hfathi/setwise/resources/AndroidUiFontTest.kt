@@ -8,6 +8,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import setwise.shared.generated.resources.Res
+import setwise.shared.generated.resources.allDrawableResources
+import setwise.shared.generated.resources.allFontResources
+import setwise.shared.generated.resources.allPluralStringResources
+import setwise.shared.generated.resources.allStringArrayResources
+import setwise.shared.generated.resources.allStringResources
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -17,6 +22,27 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class AndroidUiFontTest {
+    @OptIn(ExperimentalResourceApi::class)
+    @Test
+    fun generatedInventoryAndLocalApkAssetsAgreeOnFontsAndCatalogs() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        fun siblingsOf(path: String): Set<String> {
+            val uri = Res.getUri(path)
+            assertTrue(uri.startsWith("file:///android_asset/"))
+            val directory = uri.removePrefix("file:///android_asset/").substringBeforeLast('/')
+            return checkNotNull(assets.list(directory)).toSet()
+        }
+        val fonts = setOf("vazirmatn", "notosansarabic")
+        assertEquals(fonts, Res.allFontResources.keys)
+        assertEquals(fonts.map { "$it.ttf" }.toSet(), siblingsOf(BundledUiFont.Preferred.path))
+        assertEquals(setOf("ui-strings.json", "api-errors.json", "vazirmatn-OFL.txt", "notosansarabic-OFL.txt"),
+            siblingsOf("files/ui-strings.json"))
+        assertEquals(setOf("compose_multiplatform"), Res.allDrawableResources.keys)
+        assertTrue(Res.allStringResources.isEmpty())
+        assertTrue(Res.allStringArrayResources.isEmpty())
+        assertTrue(Res.allPluralStringResources.isEmpty())
+    }
+
     @Test
     fun bothPackagedFontsResolveDistinctTypefacesAndShapePersianOnAndroid() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
