@@ -148,8 +148,9 @@ jobs:
             -Psetwise.clientContractCoverage=true \
             :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
             --continue --no-build-cache --max-workers=2 --stacktrace
-          test -s shared/build/reports/client-contracts/jvm/report.xml
           test -s desktopApp/build/reports/jacoco/test/jacocoTestReport.xml
+      - name: Check shared UI resource coverage on the JVM
+        run: python3 -B .github/scripts/ui_resource_coverage.py jvm
       - name: Summarize test results
         if: always()
         run: |
@@ -253,8 +254,8 @@ jobs:
           script: |
             ./gradlew :androidDeviceCoverageReport -Psetwise.androidDeviceCoverage=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --continue --no-build-cache --max-workers=2 --stacktrace
             python3 -B .github/scripts/android_storage_process_probe.py --adb "$ANDROID_HOME/platform-tools/adb" --serial emulator-5554 --output "$RUNNER_TEMP/setwise-native-storage"
-      - name: Require the combined Android coverage report
-        run: test -s build/reports/android-device/report.xml
+      - name: Check shared UI resource coverage on the Android device
+        run: python3 -B .github/scripts/ui_resource_coverage.py android
       - name: Summarize test results
         if: always()
         run: |

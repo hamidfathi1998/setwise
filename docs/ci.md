@@ -63,6 +63,28 @@ the separate storage processes and Android host tests are not added to the count
 Android's real MediaPlayer tests require the licensed public HTTPS sample to be
 reachable; a network/decoder failure fails the job and is not silently skipped.
 
+After successful builds the host and device jobs run the [UI resource check](../.github/scripts/ui_resource_coverage.py)
+against their own unfiltered reports. To check a local build, run the matching
+command after the [JVM host](ui-resources.md#repeatable-desktop-host-checks-on-2026-12-27)
+or [Android device](ui-resources.md#android-device-coverage) command:
+
+```sh
+python3 -B .github/scripts/ui_resource_coverage.py jvm
+python3 -B .github/scripts/ui_resource_coverage.py android
+```
+
+Each check inventories the shared `resources` package, including the target's
+font decoder, plus `VideoLabApp`, `VideoPlayerLabels` and `VideoPlayerScreen`.
+It requires the expected sessions, unique source mappings and zero missed lines or
+branch outcomes in the source and class counters. Per-line hits must reconcile
+with the source totals. Class branch totals must match exactly; different classes
+can contribute to the same Kotlin line. Only the
+reviewed, hash-pinned `UiTypography.kt` mapping may lack a branch counter. A source
+newer than its XML fails the check; run it in the same checkout as the build.
+The check relies on CI's fresh checkout and successful test steps for provenance.
+Full reports retain the remaining entry point and adapter misses. This check
+does not certify the complete client or measure Kotlin JS/Wasm.
+
 The [browser storage probe](browser-storage.md) installs its exact test-only NPM
 lockfile with lifecycle scripts disabled and uses the runner's installed Chrome with
 the sandbox enabled. Its external profile is not uploaded; JSON and JUnit results

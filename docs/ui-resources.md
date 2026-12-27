@@ -979,6 +979,24 @@ under both system themes gave **5.427:1** in Light and **7.139:1** in Dark acros
 the middle third of at least two device-pixel rows on each edge, in all eight
 JS/Wasm captures. No further requests or page exceptions occurred.
 
+### Resource coverage checks in CI
+
+The [two resource checks](ci.md#reports-without-issue-spam) passed against the
+unfiltered reports from the keyboard-focus builds. Source hashes matched the
+measured inputs. Across the six resource sources and three shared UI consumers,
+JVM measured **423/423 lines and 214/214 outcomes**, Android **424/424 and
+218/218**. The original inventory missed `UiFont.skia.kt`; it now includes
+`shared/src/skiaMain/kotlin` on JVM, JS and Wasm and `shared/src/webMain/kotlin`
+on both browser targets.
+
+On each target, the check rejected a missing report, a missing session, an
+absent `UiCatalog.kt` mapping and a missed `VideoLabApp.kt` branch. Removing
+two outcomes from both the line and file totals initially passed. Reconciling
+those totals with the class counters now rejects that copy of each report too.
+All 135 Python tests and `actionlint -shellcheck= .github/workflows/ci.yml`
+passed locally. These checks cover the selected sources; the full reports keep
+the adapter and entry-point misses.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not

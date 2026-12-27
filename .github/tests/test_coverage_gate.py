@@ -89,6 +89,16 @@ class CoverageGateTests(unittest.TestCase):
     def test_empty_product_inventory_cannot_pass(self):
         self.assertEqual("BLOCKED", self.run_gate(scope="product")["status"])
 
+    def test_skia_font_and_shared_browser_sources_reach_each_compiling_target(self):
+        repo = SCRIPT.parents[2]
+        for target, roots in gate.ROOTS.items():
+            with self.subTest(target=target):
+                files = set(gate.inventory(repo, roots).values())
+                self.assertEqual("shared/src/skiaMain/kotlin/ir/hfathi/setwise/resources/UiFont.skia.kt" in files,
+                                 target in {"jvm", "js", "wasm"})
+                self.assertEqual("shared/src/webMain/kotlin/ir/hfathi/setwise/http/BrowserNetworkFailures.kt" in files,
+                                 target in {"js", "wasm"})
+
     def test_changed_source_and_nonpassing_runner_are_blocked(self):
         self.source.write_text("changed\n")
         self.assertEqual("BLOCKED", self.run_gate()["status"])
