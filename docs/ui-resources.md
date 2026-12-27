@@ -543,6 +543,28 @@ reconciled to **196 cases** without failures, errors or skips. The distributions
 file lists and SHA-256s were unchanged. The original failed reports are retained
 separately; this was not a second clean build.
 
+#### Web startup before Compose mounts
+
+The [startup SVG](../webApp/src/webMain/resources/index.html) now uses the
+[system palette and motion preference](../webApp/src/webMain/resources/styles.css).
+The arc is static unless `prefers-reduced-motion: no-preference` matches. The
+browser test delays the renderer's `.wasm` download on both targets. An initial
+test delayed the script instead, which also delayed the SVG animation and caught
+only the missing dark background. With the document loaded, the old SVG showed
+**six different angles in six frames** under reduced motion on both targets.
+The new test requires one angle, then movement when enabled, then one angle again
+when reduced motion is restored. It checks both palettes and releases the renderer
+to verify that the controls replace the indicator.
+
+The [one-worker Web build](#offline-language-changes-in-both-web-targets) ran
+32 of 129 tasks. Both Web app suites ran (9/9 each); both shared suites were
+up-to-date. Only HTML and CSS differed in the two production bundles. All **20
+Playwright cases** passed. The paused-player check now requires three identical
+frames before accepting a capture. JS and Wasm matched byte for byte for each
+of the eight paused layouts, and the eight font fallback and recovery images
+matched the earlier review. This measures the initial SVG separately from the
+subsequent font-loading state.
+
 ### Desktop packaged resources and application coverage
 
 On 2026-12-25 a local Compose semantics driver opened `MainKt.main` from the

@@ -9,4 +9,24 @@ html, body, #app {
 #app {
     text-align: center;
     align-content: center;
+    background-color: #f3f7f5;
+    color: #007956;
+}
+
+@media (prefers-color-scheme: dark) {
+    #app {
+        background-color: #202a35;
+        color: #00c887;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .startup-arc {
+        transform-origin: center;
+        animation: spin 1s linear infinite;
+    }
+}
+
+@keyframes spin {
+    to { transform: rotate(1turn); }
 }

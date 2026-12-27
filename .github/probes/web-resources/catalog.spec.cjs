@@ -43,11 +43,59 @@ async function capturePaused(page, language, theme) {
   await expect(main.getByText(position, { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(main.getByText('A -> B', { exact: true })).toBeVisible();
   await page.mouse.move(0, 0);
-  await page.screenshot({ path: test.info().outputPath(`${language}-${theme}.png`) });
+  // Pointer feedback is painted inside the canvas, beyond CSS animation controls.
+  let previous;
+  let identical = 0;
+  await expect.poll(async () => {
+    const frame = await page.screenshot({ path: test.info().outputPath(`${language}-${theme}.png`) });
+    identical = previous?.equals(frame) ? identical + 1 : 1;
+    previous = frame;
+    return identical;
+  }).toBe(3);
 }
 
 for (const target of ['js', 'wasmJs']) {
   const url = `/${target}/productionExecutable/`;
+
+  test(`${target} startup indicator follows motion and color preferences before Compose mounts`, async ({ page }) => {
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    // Let the document load (which starts SVG animation) but hold the renderer download.
+    await page.route(`${url}*.wasm`, async route => {
+      await pending;
+      await route.continue();
+    });
+    const main = page.getByRole('main');
+    const arc = main.locator('svg circle:last-child');
+    // Measure rendered transforms, including SVG animations that bypass CSS.
+    const rotations = () => arc.evaluate(async circle => {
+      const angles = new Set();
+      for (let frame = 0; frame < 6; frame++) {
+        await new Promise(requestAnimationFrame);
+        const { a, b } = circle.getCTM();
+        angles.add(Math.atan2(b, a));
+      }
+      return angles.size;
+    });
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+      await page.goto(url);
+      await expect(arc).toBeInViewport({ ratio: 1 });
+      expect(await rotations()).toBe(1);
+      await expect(main).toHaveCSS('background-color', 'rgb(32, 42, 53)');
+      await expect(arc).toHaveCSS('stroke', 'rgb(0, 200, 135)');
+      await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
+      await expect(main).toHaveCSS('background-color', 'rgb(243, 247, 245)');
+      await expect(arc).toHaveCSS('stroke', 'rgb(0, 121, 86)');
+      expect(await rotations()).toBeGreaterThan(1);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await rotations()).toBe(1);
+    } finally {
+      release();
+    }
+    await expect(main.getByRole('button', { name: 'Open video lab' })).toBeVisible();
+    await expect(arc).toHaveCount(0);
+  });
 
   test(`${target} keyboard navigation keeps localized controls inside one main landmark`, async ({ page }) => {
     await page.goto(url);
