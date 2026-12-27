@@ -36,6 +36,11 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
 }
 
+// The Swing accessibility bridge needs a window system. CI supplies a virtual display.
+if (providers.gradleProperty("setwise.desktopDisplay").map(String::toBoolean).getOrElse(false)) {
+    kotlin.sourceSets.named("test") { kotlin.srcDir("src/displayTest/kotlin") }
+}
+
 // Keep the application inventory separate from the shared JVM report.
 if (providers.gradleProperty("setwise.clientContractCoverage").map(String::toBoolean).getOrElse(false)) {
     apply(plugin = "jacoco")

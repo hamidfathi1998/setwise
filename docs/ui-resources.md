@@ -677,7 +677,7 @@ on language change and no raw exception detail. The first run failed both new
 cases: simulated mouse releases ran outside the Swing event thread. The tests now
 invoke the visible, enabled controls' semantic click actions on the UI thread.
 
-With the two public HTTP fixture variables above, the host CI command is:
+With the two public HTTP fixture variables above, the original host CI command was:
 
 ```sh
 ./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
@@ -757,6 +757,72 @@ measured **232/247 lines and 98/140 outcomes**. The Desktop lab reached 37/37 an
 11/14, the player 125/125 and 71/80, the entry point 13/13 and 1/2, and JavaFX
 57/72 and 15/44. The JavaFX unnamed-module warning remains. These local sessions
 are separate from the host-only CI report.
+
+#### Repeatable Desktop accessibility check
+
+The [display test](../desktopApp/src/displayTest/kotlin/ir/hfathi/setwise/video/DesktopAccessibilityTest.kt)
+opens a `ComposeWindow` on the Swing event thread. It invokes accessible button
+actions, checks disabled and enabled controls, and seeks to the midpoint and end.
+Switching to Persian and changing appearance preserve the attached panel and
+position. The test checks both the Swing accessible name and the enclosing
+Compose media description. A replacement host without an accessibility context
+still exposes the localized Compose description. Replacing the owner and leaving
+the lab each release the corresponding engine once. The test doubles the decoder
+and preparation deadline, so it needs no network or JavaFX startup.
+
+On a graphical desktop with Java 21, run:
+
+```sh
+SKIKO_RENDER_API=SOFTWARE_COMPAT ./gradlew :desktopApp:test --rerun \
+  -Psetwise.desktopDisplay=true :desktopApp:jacocoTestReport \
+  -Psetwise.clientContractCoverage=true --continue --configuration-cache \
+  --no-build-cache --max-workers=1 --console=plain \
+  '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process
+```
+
+A fresh macOS arm64 export ran all 21 tasks, passing **12/12** tests. The
+Desktop application report measured **161/247 lines and 84/140 outcomes**.
+`DesktopVideoPlayerLab.kt` reached 37/37 and 12/14, including both outcomes
+of the optional Swing name update. Two outcomes at `remember(owner)` remain
+uncovered. Replaying the test execution independently reproduced the XML.
+All 16 Desktop and 95 shared class files matched the [reviewed JAR](#desktop-accessibility-and-network-failure-with-the-font-status-build).
+Combining this suite with that JAR's two passing display sessions measured
+**232/247 and 100/140**. Neither the initial single-test draft nor any earlier
+host session was added to this measurement.
+
+With `JAVA_TOOL_OPTIONS=-Djava.awt.headless=true` in place of `SKIKO_RENDER_API`,
+the same command failed only the display case with `Desktop accessibility
+requires a display`. The JUnit summary rejected that run. Omitting
+`-Psetwise.desktopDisplay=true` in the same headless export passed the 11
+ordinary tests and produced no display-test XML. The [CI host job](../.github/workflows/ci.yml)
+requires that file as well as the full suite summary.
+
+The macOS host validation used the display directly, with the two public fixture
+variables above. The first export check stopped before Gradle on the Windows
+wrapper's LF/CRLF difference. The next export matched `gradlew.bat` against
+its Git blob and checked all other files byte for byte. It ran:
+
+```sh
+SKIKO_RENDER_API=SOFTWARE_COMPAT ./gradlew :shared:testAndroidHostTest \
+  :shared:jvmTest :desktopApp:test :shared:clientContractsJvmReport \
+  :desktopApp:jacocoTestReport -Psetwise.clientContractCoverage=true \
+  -Psetwise.desktopDisplay=true :androidApp:assembleDebug \
+  :desktopApp:packageUberJarForCurrentOS --continue --no-build-cache \
+  --max-workers=1 --stacktrace '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process
+python3 -B .github/scripts/ui_resource_coverage.py jvm
+```
+
+All 96 tasks executed in 2m 30s. All 324 inputs were unchanged. The summary
+confirmed **186 passes** (72 Android host, 102 shared JVM, 12 Desktop), including
+the required display XML. Shared JVM coverage was 780/780 lines and 495/495
+outcomes; resource selection was 424/424 and 218/218. Desktop coverage matched
+the 12-test report above. The JAR matched the reviewed hash and both packages
+contained the six original assets. The APK's archive hash differed, but all 177
+entry payloads and all 107 Android compiler classes matched the prior ordinary
+build. All 135 Python tests and actionlint with `-shellcheck=` passed locally.
+Hosted Ubuntu/Xvfb and OS screen-reader behavior remain unverified.
 
 ### Android packaged resources and device checks
 

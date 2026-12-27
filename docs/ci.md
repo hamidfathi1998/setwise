@@ -14,7 +14,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Workflow and reporting checks | Change whitespace, tracked ignored files, report-reader and documentation tests, [OpenAPI compatibility](openapi/README.md#verification) and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
-| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, separate shared JVM and Desktop application coverage reports, debug APK and current-OS desktop JAR builds on Ubuntu. |
+| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test` including a displayed Swing accessibility check, separate shared JVM and Desktop application coverage reports, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Shared and Web tests in ChromeHeadless, production JS/Wasm builds, bilingual resource and accessibility checks against both bundles, and the isolated native IndexedDB probe. |
 | Android device tests | `:androidDeviceCoverageReport` runs `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest` on the hardware-accelerated API 35 x86_64 emulator. Separate storage write/read instrumentation processes follow; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
@@ -44,8 +44,12 @@ invalid reports, reported failures/errors and skipped tests fail the reporting
 step. The reader writes a job-summary table and failure annotations containing
 test names, not captured test payloads. Its own success/failure paths have unit tests.
 Desktop adapter and Android native-adapter reports are required by their respective
-jobs, alongside the shared reports. The Desktop adapter and bilingual Compose tests
-run without JavaFX startup; they do not establish displayed playback on Ubuntu.
+jobs, alongside the shared reports. The host job uses `xvfb-run -a` and Skiko's
+software renderer. `-Psetwise.desktopDisplay=true` adds the
+[Desktop accessibility test](../desktopApp/src/displayTest/kotlin/ir/hfathi/setwise/video/DesktopAccessibilityTest.kt)
+to the ordinary Desktop suite. Its JUnit file is required separately so a missing
+display test cannot pass on the other host results alone. This exercises a real
+Compose window with Swing components, without JavaFX startup or media playback.
 With `-Psetwise.clientContractCoverage=true`, the host job runs both
 `:shared:clientContractsJvmReport` and `:desktopApp:jacocoTestReport`. It requires
 nonempty XML files and retains both in `android-host-and-jvm-reports`. The shared
