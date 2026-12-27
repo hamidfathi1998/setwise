@@ -153,10 +153,11 @@ class VideoLabResourcesTest {
         var owners = 0
         var disposals = 0
         val languages = mutableListOf<UiLanguage>()
+        val darkThemes = mutableListOf<Boolean>()
         runComposeUiTest {
             setContent {
                 VideoLabApp(initialLanguage = UiLanguage.English, loadCatalog = { catalog },
-                    onLanguageChanged = { languages += it }) { labels, _, back ->
+                    onLanguageChanged = { languages += it }, onDarkThemeChanged = { darkThemes += it }) { labels, _, back ->
                     DisposableEffect(Unit) { owners++; onDispose { disposals++ } }
                     Text(labels.title)
                     Button(onClick = back) { Text(labels.back) }
@@ -169,7 +170,11 @@ class VideoLabResourcesTest {
             onNodeWithText(persian.title).assertIsDisplayed()
             onNodeWithText(persian.appearanceChoice(persian.system)).performScrollTo().performClick()
             onNodeWithText(persian.title).assertIsDisplayed()
+            runOnIdle { assertEquals(false, darkThemes.last()) }
+            onNodeWithText(persian.appearanceChoice(persian.light)).performScrollTo().performClick()
+            onNodeWithText(persian.appearanceChoice(persian.dark)).assertIsDisplayed()
             runOnIdle {
+                assertEquals(listOf(false, true), darkThemes.takeLast(2))
                 assertEquals(1, owners)
                 assertEquals(0, disposals)
                 assertEquals(UiLanguage.Persian, languages.last())

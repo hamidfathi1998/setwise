@@ -53,6 +53,7 @@ fun VideoLabApp(
     loadCatalog: suspend () -> UiCatalog? = { loadBundledCatalog() },
     loadFont: (suspend (BundledUiFont) -> FontFamily)? = null,
     onLanguageChanged: (UiLanguage) -> Unit = {},
+    onDarkThemeChanged: (Boolean) -> Unit = {},
     fontFailure: (@Composable (UiLanguage) -> Unit)? = null,
     platformLab: (@Composable (VideoPlayerLabels, VideoPlayerColors, () -> Unit) -> Unit)? = null,
 ) {
@@ -73,6 +74,7 @@ fun VideoLabApp(
         launch { catalog = loadCatalog(); catalogLoaded = true }
     }
     val dark = when (appearance) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+    SideEffect(dark, onDarkThemeChanged) { onDarkThemeChanged(dark) }
     val scheme = if (dark) darkColorScheme(
         background = Color(0xFF202A35), onBackground = Color(0xFFF4F7FA),
         surface = Color(0xFF34424C), onSurface = Color(0xFFF4F7FA),

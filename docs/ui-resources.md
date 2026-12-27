@@ -67,6 +67,10 @@ resource IDs. Neither resource loading nor player ownership is keyed by language
 theme. Shared fake state and the platform slot remain mounted during lab preference
 changes. Native/platform player disposal remains controlled by their existing owners.
 These lab choices are not the production selection/persistence work in SW-026B.
+The lab also publishes its resolved dark/light value after composition. Android
+uses it for status-bar contrast, including when the app's explicit choice differs
+from the device theme. The navigation surface follows the device appearance to
+match the system's navigation icons.
 
 All 30 normal/emphasized Material typography styles receive the chosen font and
 explicit en/fa locale metadata. Logical layout direction follows the selected
@@ -616,6 +620,27 @@ now measures 124/125 lines and 71/80 outcomes; the lab measures 33/37 and 9/14.
 No prior unit session was added. CI retains the host-only XML; the combined report
 and the initial two failures are separate local evidence.
 
+#### Offline Desktop regression
+
+The updated lab built from `fd78792` plus the system-bar changes produced macOS
+arm64 JAR `4e70ab4055d4d5739fcd109e2f8e62af68b62eeeb4b4562dc5a1f85eed84c182`.
+All 16 Desktop and 95 shared class files matched the JAR entries, as did the six
+catalog, font and license inputs. Each displayed Java 21 run above was repeated
+with outbound IP connections denied to the process using this macOS prefix:
+
+```sh
+sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))' \
+  java -Xmx512m -Duser.language=en -Duser.country=US -cp "$DRIVER:$JAR" DesktopResources "$OUTPUT"
+```
+
+The driver and output locations refer to the local display harness described
+above. A control connected to a listening loopback socket outside the sandbox and
+received `EPERM` inside it. All **18 captures** (ten normal and four per corrupt
+font fixture) matched the earlier PNGs byte for byte. Review confirmed the paused
+position, direction marker, translated errors and readable fallback notices.
+JaCoCo combined only this build's normal displayed run and 11 host tests, again
+measuring **173/247 lines and 82/140 branch outcomes** in the Desktop application.
+
 ### Android packaged resources and device checks
 
 On 2026-12-27 a fresh 320-file export based on `3ab74c3` with the Android decoder,
@@ -653,6 +678,80 @@ the temporary emulator running and installation separate from compilation,
 `adb shell am instrument -w -r -e package ir.hfathi.setwise.resources` with the
 `androidx.test.runner.AndroidJUnitRunner` component in each test package passed
 23 shared and two app cases on the corrected APKs.
+
+The Gradle connected run then passed the same 25 cases on SDK 37.2. It executed
+four of 123 actionable tasks, with the other 119 up-to-date. Both JUnit groups
+had zero failures, errors or skips. The connected command, with the same cache,
+worker, logging and memory flags as the assembly above, was:
+
+```sh
+./gradlew :shared:connectedAndroidDeviceTest :androidApp:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.package=ir.hfathi.setwise.resources \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+```
+
+#### Resolved theme and system bars
+
+Offline inspection on SDK 37.2 exposed black status icons on the dark `#202A35`
+background when the OS was in Light mode. The clock area of each dark capture
+contained 218–270 black pixels and no white pixels. The initial compact run did
+not satisfy the final network-state check; only its pixels are used for diagnosis.
+The wide run confirmed airplane mode, Wi-Fi and mobile data disabled, and no
+default network before and after the captures.
+
+After binding both bars to the resolved theme, a fresh 320-file export based on
+`fd78792` executed **168 Gradle tasks** with no input changes. It used the assembly
+command above with `:shared:testAndroidHostTest :shared:jvmTest :desktopApp:test
+:shared:clientContractsJvmReport :desktopApp:jacocoTestReport
+-Psetwise.clientContractCoverage=true :desktopApp:packageUberJarForCurrentOS
+:shared:compileTestKotlinIosSimulatorArm64` and the two public fixture variables.
+All **184 host tests** passed with zero failures, errors or skips (72 Android host,
+101 shared JVM, 11 Desktop). The full shared JVM report measures **773/773 lines
+and 497/497 branch outcomes**, including `VideoLabApp.kt` at 88/88 and 76/76.
+Desktop host-only totals remain 157/247 and 80/140. iOS test sources compiled.
+The next SDK 37.2 installation timed out after 115 s during a system server
+failure, before any new device tests ran.
+
+The disposable Android 15/API 35 arm64 AOSP emulator passed 23 shared and two
+application cases with the same Gradle command. With the first system-bar change,
+dispatching a configuration event after selecting Dark set light-status-bar
+appearance back to `true`; the new regression failed at that assertion. AndroidX
+retains the original detector for a window, so its callback now reads the most
+recent resolved theme. The same regression then passed for both explicit themes.
+
+The emulator's three-button taskbar kept its OS icon tint even when the app set
+the opposite navigation flags. On the resulting mismatched backgrounds, the
+measured contrasts were **1.681:1** (OS Light/app Dark) and **1.684:1** (OS Dark/app
+Light). Trying AndroidX's default scrim improved the former to 7.801:1, but the
+latter remained 2.071:1. The final opaque navigation surface matches the OS icon
+appearance, while the top clock continues to match the app background.
+
+The final [application suite](../androidApp/src/androidTest/kotlin/ir/hfathi/setwise/resources/AndroidVideoResourcesTest.kt)
+passed all three cases in each OS appearance on API 35 with zero failures, errors
+or skips. The app-only connected command executed 11 of 91 actionable tasks in OS
+Light and two in OS Dark. The installed APK matched SHA-256
+`8ba682b12b59954a8f99a668143390431861e68dba1b8266e778b68d0b5d9c8c`;
+all six bundled resources still matched the source bytes. On the compact device
+with each OS appearance, captures covered System → Light → Dark → System:
+
+| Measured region | Foreground | Background | Contrast |
+| --- | --- | --- | ---: |
+| Clock, app Light | `#616362` | `#F3F7F5` | 5.602:1 |
+| Clock, app Dark | `#FFFFFF` | `#202A35` | 14.543:1 |
+| Navigation buttons, OS Light | `#44464F` | `#FFFFFF` | 9.397:1 |
+| Navigation buttons, OS Dark | `#C5C6D0` | `#000000` | 12.363:1 |
+
+An earlier post-reboot offline attempt timed out at `am start -W` before taking
+screenshots. A new run on the verified APK passed and was visually reviewed at
+720×1560 and 1760×1560 pixels (320 dpi, 1.0 font scale). All **16 offline captures**
+passed the 4.5:1 clock and 3:1 navigation checks. Both sizes preserved the paused
+5000/10000 ms position through the four language/theme combinations, with joined
+Persian, the unmirrored `A -> B` marker, translated errors and retry. Airplane mode,
+disabled Wi-Fi and mobile data, and no active default network were confirmed before
+and after each matrix using `adb shell cmd connectivity airplane-mode`,
+`settings get global` and `dumpsys connectivity`. These are lab screenshots and
+three-button pixel checks on one emulator, not evidence for other device types
+or OS accessibility services.
 
 ### Remaining acceptance gates
 

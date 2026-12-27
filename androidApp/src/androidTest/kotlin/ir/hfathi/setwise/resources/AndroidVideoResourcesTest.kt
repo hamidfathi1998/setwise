@@ -1,5 +1,7 @@
 package ir.hfathi.setwise.resources
 
+import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -9,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.core.view.WindowCompat
 import ir.hfathi.setwise.MainActivity
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -18,6 +22,34 @@ class AndroidVideoResourcesTest {
 
     private fun click(label: String) {
         compose.onNodeWithContentDescription(label).assertIsEnabled().performScrollTo().performClick()
+    }
+
+    private fun assertSystemBars(lightStatusBar: Boolean) = compose.runOnIdle {
+        val window = compose.activity.window
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        assertEquals("status bar", lightStatusBar, controller.isAppearanceLightStatusBars)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nightMode = compose.activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            assertEquals(
+                "navigation bar", nightMode != Configuration.UI_MODE_NIGHT_YES,
+                controller.isAppearanceLightNavigationBars,
+            )
+        }
+    }
+
+    @Test
+    fun configurationDispatchKeepsTheSelectedBarContrast() {
+        openInEnglish()
+        click("Appearance: \u2068System\u2069")
+        for (light in listOf(true, false)) {
+            if (!light) click("Appearance: \u2068Light\u2069")
+            assertSystemBars(lightStatusBar = light)
+            compose.runOnIdle {
+                val decor = compose.activity.window.decorView
+                decor.dispatchConfigurationChanged(Configuration(decor.resources.configuration))
+            }
+            assertSystemBars(lightStatusBar = light)
+        }
     }
 
     private fun openInEnglish() {
@@ -35,6 +67,7 @@ class AndroidVideoResourcesTest {
     fun pausedPositionAndFailureStayOnScreenAcrossLanguageAndThemeChanges() {
         openInEnglish()
         click("Appearance: \u2068System\u2069")
+        assertSystemBars(lightStatusBar = true)
         click("Open video lab")
         click("Prepare sample")
         click("Complete preparation")
@@ -44,6 +77,7 @@ class AndroidVideoResourcesTest {
         compose.onNodeWithText("\u20665000\u2069 / \u206610000\u2069 ms").performScrollTo().assertIsDisplayed()
         click("Language: \u2068English\u2069")
         click("ظاهر: \u2068روشن\u2069")
+        assertSystemBars(lightStatusBar = false)
         compose.onNodeWithText("مکث‌شده").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("\u2066۵۰۰۰\u2069 / \u2066۱۰۰۰۰\u2069 میلی‌ثانیه").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("جهت تصویر: A -> B").assertExists()
@@ -53,6 +87,7 @@ class AndroidVideoResourcesTest {
         compose.onNodeWithText("ویدیو در دسترس نیست؛ دوباره تلاش کنید.").performScrollTo().assertIsDisplayed()
         click("زبان: \u2068فارسی\u2069")
         compose.onNodeWithContentDescription("Appearance: \u2068Dark\u2069").assertExists()
+        assertSystemBars(lightStatusBar = false)
         compose.onNodeWithText("Video unavailable. Retry when ready.").performScrollTo().assertIsDisplayed()
         click("Retry")
         compose.onNodeWithText("Preparing video").performScrollTo().assertIsDisplayed()
