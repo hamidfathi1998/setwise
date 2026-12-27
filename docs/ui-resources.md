@@ -6,6 +6,13 @@ Licensed preferred/fallback fonts are packaged locally. This is not completion o
 SW-026A's all-target rendering or coverage acceptance. No production authentication,
 workout feature or durable language-preference infrastructure is added.
 
+Run the [current sample](../README.md#how-i-keep-the-work-manageable), choose
+**Open video lab**, then **Prepare sample → Complete preparation → Play → Advance
+5 seconds → Pause**. Switch language and appearance. The position should stay at
+5000 of 10000 ms, with Persian digits in Persian and the same `A -> B` orientation.
+See [remaining acceptance gates](#remaining-acceptance-gates) for the measurement
+and accessibility limits.
+
 ## Catalog and API
 
 The [bundled catalog](../shared/src/commonMain/composeResources/files/ui-strings.json)
@@ -1254,16 +1261,48 @@ the three APKs contained no JaCoCo data or agent markers. The installed debug
 APK matched SHA-256 `2802a5805e2df0277ba759e0eefccf837ccfd09a3593514337c17aefd4e93560`.
 Display, font scale, theme and network settings were restored before shutdown.
 
+#### Android language switch during native playback
+
+The [online UI test](../androidApp/src/androidTest/kotlin/ir/hfathi/setwise/video/AndroidPlaybackLanguageTest.kt)
+plays the public HTTPS sample in the installed activity. After the first frame,
+switching to Persian must translate the frame notice and keep the same playing
+engine. The test uses the Persian pause, midpoint and end controls. A missing
+sample must clear the notice, disable midpoint seek and expose Retry. Switching
+back must show the English failure. This network test is outside the offline
+resource package.
+
+On API 35 arm64, 720 × 1560 Light, the [device report command](#android-device-coverage)
+with `--configuration-cache` and no test filter executed 23 of 129 tasks in
+4m 52s. All **86 shared and 21 app cases passed** without skips. The Android
+resource check passed at **425/425 lines and 222/222 outcomes**. Independent
+replay reproduced the full report: **1015/1029 and 615/643**.
+
+The app test APK changed. All 107 production classes, the instrumented app APK
+and the shared test APK matched the [two offline runs](#android-font-status-without-network-access).
+Combining those four offline sessions with this run's two sessions measured
+**1016/1029 and 618/643**. The native lab reached 67/68 and 24/26; the texture
+resize callback, empty ViewModel cleanup and missing Activity paths remain
+uncovered. The ordinary debug APK was restored and its installed hash verified.
+
 ### Remaining acceptance gates
 
-SW-026A remains open. The complete first-party client line/branch gate is not
-established: shared JVM and backend counters pass, Desktop application coverage
-and Android device coverage are partial, and original Kotlin JS/Wasm measurement
-remains blocked by the proven source-mapping limitations. The complete
-Android/Desktop/Web rendering and accessibility matrix and device/simulator
-execution are also not established. The earlier clean-export Wasm HTTPS timeout is
-retained as a failure, followed by the later successful clean exports and the
-diagnostic Wasm suite; none are hidden or substituted for another.
+SW-026A remains open. The shared JVM and backend counters pass. The following
+checks still prevent full acceptance:
+
+- **Native clients:** [Desktop](#desktop-owner-replacement-on-the-first-frame)
+  and [Android](#android-language-switch-during-native-playback) application
+  coverage is partial. The shared resource checks do not replace the full reports.
+- **Web:** The [measurement probe](../.github/probes/coverage/README.md#javascript)
+  mapped eight JS outcomes for ten Kotlin outcomes and no Kotlin line entries
+  in its fixture. Wasm function ranges do not establish Kotlin line or branch totals.
+  [F02 and F03](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria)
+  describe the separate tooling investigations. Passing browser tests cannot
+  supply these missing measurements.
+- **Presentation and runners:** The [Web ARIA findings](#web-landmark-and-production-bundle-regression),
+  OS screen-reader checks, full presentation matrix, hosted Ubuntu/Xvfb run and
+  simulator execution remain open. The earlier clean-export Wasm HTTPS timeout
+  is retained separately from subsequent passing runs.
+
 The Daymark integration remains unavailable; a read-only local database review
 confirmed SW-026A's criteria and backlog status, with predecessor SW-026 still in
 test despite its merged PR #20. No board status or next-card schedule was changed.
