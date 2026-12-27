@@ -824,6 +824,43 @@ entry payloads and all 107 Android compiler classes matched the prior ordinary
 build. All 135 Python tests and actionlint with `-shellcheck=` passed locally.
 Hosted Ubuntu/Xvfb and OS screen-reader behavior remain unverified.
 
+#### Desktop owner replacement on the first frame
+
+The [regression test](../desktopApp/src/test/kotlin/ir/hfathi/setwise/video/DesktopVideoResourcesTest.kt)
+pauses the Compose clock after an invalid URL, replaces the player owner and
+advances one frame. Both the draft and the final test against `5be6208`'s lab
+found the old Persian error after the old player had been disposed. Waiting for
+the replacement flow to emit hid the defect. The [lab](../desktopApp/src/main/kotlin/ir/hfathi/setwise/video/DesktopVideoPlayerLab.kt)
+now keys the controls and Swing surface together by owner. The first frame shows
+the idle message with midpoint seek disabled. Language and appearance changes
+keep the same owner. `VideoPlayerScreen` already releases the player on disposal,
+so the lab no longer registers a second effect.
+
+```sh
+SKIKO_RENDER_API=SOFTWARE_COMPAT ./gradlew :desktopApp:test --rerun \
+  -Psetwise.desktopDisplay=true :desktopApp:packageUberJarForCurrentOS \
+  :desktopApp:jacocoTestReport -Psetwise.clientContractCoverage=true \
+  --continue --configuration-cache --no-build-cache --max-workers=1 --console=plain \
+  '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process
+```
+
+The first corrected run was interrupted after `flattenJars`. A fresh macOS arm64
+export executed all 23 tasks in 28 seconds without changing its 324 inputs. All
+**13 Desktop tests passed**. The JAR (SHA-256
+`d58f321b309dcd48ab51d7d2d9f01b861e88b592595da9ccfca816f1f4707c58`)
+matched all 15 Desktop classes, 95 shared classes and six resource inputs. Under
+[outbound network denial](#offline-desktop-regression), the ten normal captures,
+five network-failure captures and eight Java accessibility dumps were byte-identical
+to the [previous review](#desktop-accessibility-and-network-failure-with-the-font-status-build).
+
+Independent JaCoCo replay reproduced the host XML (apart from the report name):
+**160/246 lines and 80/134 branch outcomes**, including **36/36 and 8/8** in the
+lab. Removing the redundant effect removed its inlined `Effects.kt` entry from
+the compiler output. Only this build's host and two displayed sessions were
+combined: **231/246 and 96/134**. Misses remain in the player (125/125 and
+72/80), JavaFX (57/72 and 15/44) and entry point (13/13 and 1/2).
+
 ### Android packaged resources and device checks
 
 On 2026-12-27 a fresh 320-file export based on `3ab74c3` with the Android decoder,

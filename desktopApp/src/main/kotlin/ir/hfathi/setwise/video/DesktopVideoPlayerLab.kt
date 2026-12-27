@@ -11,7 +11,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,12 +31,12 @@ internal object DesktopVideoSample {
 
 @Composable
 fun DesktopVideoPlayerLab(owner: DesktopVideoPlayerOwner, labels: VideoPlayerLabels,
-    colors: VideoPlayerColors, onBack: () -> Unit) {
-    val player = remember(owner) { owner.obtain() }
+    colors: VideoPlayerColors, onBack: () -> Unit) = key(owner) {
+    // Start the controls and Swing surface with this owner's state on the very first frame.
+    val player = remember { owner.obtain() }
     val state by player.state.collectAsState()
     val component by player.surface.collectAsState()
     val nativeLabels = labels.forPlatform(VideoLabPlatform.Desktop)
-    DisposableEffect(player) { onDispose { player.dispose() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(labels.text(UiText.PublicSampleNotice), color = colors.foreground)
         Text(labels.text(UiText.SintelCredit), color = colors.foreground)

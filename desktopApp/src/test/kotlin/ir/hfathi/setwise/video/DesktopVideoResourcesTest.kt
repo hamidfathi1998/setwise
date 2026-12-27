@@ -1,5 +1,6 @@
 package ir.hfathi.setwise.video
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -56,6 +57,36 @@ class DesktopVideoResourcesTest {
         onNodeWithText("ویدیویی بارگذاری نشده").assertExists()
         onNodeWithContentDescription("بارگذاری نمونهٔ HTTPS").assertIsEnabled()
         onNodeWithContentDescription("ظاهر: \u2068تیره\u2069").assertExists()
+    }
+
+    @Test
+    fun replacingTheOwnerNeverShowsTheOldFailureOnTheFirstFrame() = runComposeUiTest {
+        val owner = mutableStateOf(DesktopVideoPlayerOwner())
+        setContent {
+            VideoLabApp(initialLanguage = UiLanguage.Persian) { labels, colors, back ->
+                DesktopVideoPlayerLab(owner.value, labels, colors, back)
+            }
+        }
+        val open = "باز کردن آزمایش پخش واقعی"
+        waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText(open)).fetchSemanticsNodes().size == 1 }
+        click(open)
+        val first = runOnIdle { owner.value.obtain() }
+        click("آزمایش نشانی نامعتبر")
+        val message = "نشانی معتبر ویدیو با HTTPS وارد کنید."
+        onNodeWithText(message).assertExists()
+
+        // Waiting for the next flow emission would hide a stale error in the replacement UI.
+        mainClock.autoAdvance = false
+        try {
+            runOnIdle { owner.value = DesktopVideoPlayerOwner() }
+            mainClock.advanceTimeByFrame()
+            runOnIdle { assertEquals(VideoPhase.Disposed, first.state.value.phase) }
+            onNodeWithText(message).assertDoesNotExist()
+            onNodeWithText("ویدیویی بارگذاری نشده").assertExists()
+            onNodeWithContentDescription("رفتن به نیمه").assertIsNotEnabled()
+        } finally {
+            mainClock.autoAdvance = true
+        }
     }
 
     @Test
