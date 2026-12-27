@@ -19,6 +19,15 @@ async function pressButton(page, name) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+// Disconnect only after the local distribution has delivered its initial resources.
+async function disconnect(page) {
+  const requests = [];
+  page.on('request', request => requests.push(new URL(request.url()).pathname));
+  await page.context().setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  return requests;
+}
+
 const appearance = {
   en: { light: 'Appearance: \u2068Light\u2069', dark: 'Appearance: \u2068Dark\u2069' },
   fa: { light: 'ظاهر: \u2068روشن\u2069', dark: 'ظاهر: \u2068تیره\u2069' },
@@ -77,7 +86,7 @@ for (const target of ['js', 'wasmJs']) {
   });
 
   for (const viewport of [{ width: 360, height: 860 }, { width: 1280, height: 800 }]) {
-    test(`${target} language and appearance preserve paused playback at ${viewport.width}px`, async ({ page }) => {
+    test(`${target} language and appearance preserve paused playback offline at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto(url);
       await pressButton(page, 'Appearance: \u2068System\u2069');
@@ -88,12 +97,14 @@ for (const target of ['js', 'wasmJs']) {
       await pressButton(page, 'Advance 5 seconds');
       await pressButton(page, 'Pause');
       await capturePaused(page, 'en', 'light');
+      const requests = await disconnect(page);
       await pressButton(page, 'Language: \u2068English\u2069');
       await capturePaused(page, 'fa', 'light');
       await pressButton(page, appearance.fa.light);
       await capturePaused(page, 'fa', 'dark');
       await pressButton(page, 'زبان: \u2068فارسی\u2069');
       await capturePaused(page, 'en', 'dark');
+      expect(requests).toEqual([]);
     });
   }
 
@@ -135,6 +146,11 @@ for (const target of ['js', 'wasmJs']) {
         expect(fallback).toBeDefined();
         expect((await fallback.response())?.status()).toBe(200);
         await page.screenshot({ path: test.info().outputPath('fallback.png') });
+        const requests = await disconnect(page);
+        await pressButton(page, persian ? 'زبان: \u2068فارسی\u2069' : 'Language: \u2068English\u2069');
+        await expect(main.getByText(persian ? 'The preferred font is unavailable.' : 'قلم اصلی در دسترس نیست.')).toBeVisible();
+        await expect(main.getByRole('button', { name: persian ? 'Open video lab' : 'باز کردن آزمایش ویدیو' })).toBeEnabled();
+        expect(requests).toEqual([]);
       });
 
       test('loss of both fonts exposes readable native recovery inside main', async ({ page }) => {

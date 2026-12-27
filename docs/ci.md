@@ -63,7 +63,9 @@ Its native browser assertions are separate from Kotlin JS/Wasm source coverage.
 
 The [Web resource suite](ui-resources.md#web-landmark-and-production-bundle-regression)
 uses the same locked Playwright installation. It serves only the built distributions
-on loopback. The Web job requires its JUnit group even when another probe fails and
+on loopback. After the initial local load, it disconnects the browser context and
+checks language changes with the preferred and fallback fonts without new requests.
+The Web job requires its JUnit group even when another probe fails and
 retains the XML and PNG captures in `web-browser-reports`. The images support manual
 review; CI does not accept them as screenshot baselines.
 

@@ -514,6 +514,31 @@ The audit also reported missing description metadata; the separate audit server
 logged favicon and robots.txt 404s. These are local observations, not OS screen
 reader or hosted CI results. The existing Gradle and bundle-size warnings remain.
 
+#### Offline language changes in both Web targets
+
+The player tests disconnect Chrome **after** the local distribution has delivered
+its resources and playback is paused. They require `navigator.onLine` to be false,
+switch English → Persian → English and Light → Dark, and fail on any new request.
+With a 404 for Vazirmatn, both starting locales must also switch offline after
+Noto Sans Arabic loads. The translated notice and the enabled lab entry must agree.
+
+An export of `fd78792` with the lab theme callback ran the Web command with one worker,
+`'-Dorg.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8'` and
+`-Pkotlin.compiler.execution.strategy=in-process`. The first run **failed**: two
+of 178 tests timed out in `JsHttpProbeTest` (CORS denial and synthetic cookie
+cleanup). Both distributions built, with the six resource files identical to
+their inputs. Running the new Playwright spec with the locked dependencies
+(`npm ci` above with `--offline`) passed **18/18**. Review of all **24 captures**
+confirmed the paused position, joined Persian, orientation marker and readable
+fallback/recovery messages on JS and Wasm.
+
+A separate incremental run used the same Gradle tasks with `--rerun` immediately
+after `:shared:jsTest` and `-Xmx1536m`. It passed all 80 shared JS cases. The
+other three browser suites were up-to-date. The five JUnit groups above then
+reconciled to **196 cases** without failures, errors or skips. The distributions'
+file lists and SHA-256s were unchanged. The original failed reports are retained
+separately; this was not a second clean build.
+
 ### Desktop packaged resources and application coverage
 
 On 2026-12-25 a local Compose semantics driver opened `MainKt.main` from the
