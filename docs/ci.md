@@ -14,7 +14,7 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Workflow and reporting checks | Change whitespace, tracked ignored files, report-reader and documentation tests, [OpenAPI compatibility](openapi/README.md#verification) and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
-| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, a shared JVM coverage report for inspecting the client contracts, debug APK and current-OS desktop JAR builds on Ubuntu. |
+| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, separate shared JVM and Desktop application coverage reports, debug APK and current-OS desktop JAR builds on Ubuntu. |
 | JavaScript and Wasm browsers | Shared and Web tests in ChromeHeadless, production JS/Wasm builds, bilingual resource and accessibility checks against both bundles, and the isolated native IndexedDB probe. |
 | Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
@@ -44,13 +44,14 @@ invalid reports, reported failures/errors and skipped tests fail the reporting
 step. The reader writes a job-summary table and failure annotations containing
 test names, not captured test payloads. Its own success/failure paths have unit tests.
 Desktop adapter and Android native-adapter reports are required by their respective
-jobs, alongside the shared reports. The Desktop boundary tests run without JavaFX
-startup; they do not establish displayed playback on the Ubuntu runner.
-The same host job generates the full shared JVM XML report with
-`-Psetwise.clientContractCoverage=true` and retains it in
-`android-host-and-jvm-reports`. It measures the shared client contracts and
-[HTTP client](api-client.md) alongside existing sources; it does not waive the
-client product coverage blockers.
+jobs, alongside the shared reports. The Desktop adapter and bilingual Compose tests
+run without JavaFX startup; they do not establish displayed playback on Ubuntu.
+With `-Psetwise.clientContractCoverage=true`, the host job runs both
+`:shared:clientContractsJvmReport` and `:desktopApp:jacocoTestReport`. It requires
+nonempty XML files and retains both in `android-host-and-jvm-reports`. The shared
+report includes the [HTTP client](api-client.md). The [Desktop report](ui-resources.md#desktop-packaged-resources-and-application-coverage)
+includes the application entry point and native adapter even when unexecuted.
+Report presence does not establish full client line or branch coverage.
 Android's real MediaPlayer tests require the licensed public HTTPS sample to be
 reachable; a network/decoder failure fails the job and is not silently skipped.
 

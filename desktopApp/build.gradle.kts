@@ -31,8 +31,20 @@ dependencies {
     }
 
     testImplementation(libs.junit)
+    testImplementation(libs.compose.uiTestJunit4)
 
     implementation(libs.compose.uiToolingPreview)
+}
+
+// Keep the application inventory separate from the shared JVM report.
+if (providers.gradleProperty("setwise.clientContractCoverage").map(String::toBoolean).getOrElse(false)) {
+    apply(plugin = "jacoco")
+    extensions.configure<JacocoPluginExtension> { toolVersion = libs.versions.jacoco.get() }
+    tasks.named<JacocoReport>("jacocoTestReport") {
+        dependsOn(tasks.test)
+        reports.xml.required.set(true)
+        reports.html.required.set(true)
+    }
 }
 
 compose.desktop {

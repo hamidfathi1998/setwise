@@ -551,6 +551,43 @@ driver sources, screenshots, execution data and the reconciled XML/HTML are reta
 locally under `build/reports/sw026a-desktop/`. This run does not verify installed
 packages, OS screen readers, other Desktop platforms or real video playback.
 
+#### Repeatable Desktop host checks on 2026-12-27
+
+The [Desktop Compose tests](../desktopApp/src/test/kotlin/ir/hfathi/setwise/video/DesktopVideoResourcesTest.kt)
+exercise the real lab and player owner. They check translated invalid-source errors,
+media descriptions, Retry availability, release and fresh reopening. A failing
+engine factory also verifies both localized decoder failures, no automatic retry
+on language change and no raw exception detail. The first run failed both new
+cases: simulated mouse releases ran outside the Swing event thread. The tests now
+invoke the visible, enabled controls' semantic click actions on the UI thread.
+
+With the two public HTTP fixture variables above, the host CI command is:
+
+```sh
+./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
+  :shared:clientContractsJvmReport :desktopApp:jacocoTestReport \
+  -Psetwise.clientContractCoverage=true \
+  :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
+  --continue --no-build-cache --max-workers=2 --stacktrace
+```
+
+A fresh 319-file export based on `e5524e5` with these Desktop and CI changes
+executed all 96 tasks on macOS arm64 without input changes. The JUnit reader
+confirmed **184 passing tests** (72 Android host, 101 shared JVM, 11 Desktop),
+zero failures, errors or skips. The shared report retained **771/771 lines and
+493/493 branch outcomes**. The 124 Python checks and actionlint 1.7.12 passed
+locally; optional ShellCheck integration was disabled.
+
+The separate `desktopApp/build/reports/jacoco/test/jacocoTestReport.xml` and
+adjacent HTML cover the four application sources, including the unexecuted entry
+point and JavaFX engine: **157/247 lines, 80/140 branch outcomes**. The JAR hash
+matched the displayed build above and all 16 Desktop class files matched its
+entries. Reprocessing the 11-test execution data with the earlier display session
+using JaCoCo 0.8.14 yielded **173/247 lines and 82/140 branch outcomes**. The player
+now measures 124/125 lines and 71/80 outcomes; the lab measures 33/37 and 9/14.
+No prior unit session was added. CI retains the host-only XML; the combined report
+and the initial two failures are separate local evidence.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not
