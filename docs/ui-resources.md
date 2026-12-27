@@ -2,16 +2,16 @@
 
 The current shared, Android, Desktop and browser video labs use these catalogs for
 visible text, accessibility, loading/failure surfaces and platform-specific controls.
-Licensed preferred/fallback fonts are packaged locally. This is not completion of
-SW-026A's all-target rendering or coverage acceptance. No production authentication,
-workout feature or durable language-preference infrastructure is added.
+Licensed preferred/fallback fonts are packaged locally. The [scoped review](#scoped-review)
+passed for these resources. The launcher is still the video lab. Durable language
+preferences belong to SW-026B.
 
 Run the [current sample](../README.md#how-i-keep-the-work-manageable), choose
 **Open video lab**, then **Prepare sample → Complete preparation → Play → Advance
 5 seconds → Pause**. Switch language and appearance. The position should stay at
 5000 of 10000 ms, with Persian digits in Persian and the same `A -> B` orientation.
-See [remaining acceptance gates](#remaining-acceptance-gates) for the measurement
-and accessibility limits.
+See [remaining gates](#remaining-acceptance-gates) for the measurement and
+accessibility limits.
 
 ## Catalog and API
 
@@ -633,6 +633,23 @@ fit in both schemes. Although the computed background was transparent, Chrome
 painted a black or white plate behind the text. The eight captures showed
 **21:1** foreground-to-plate contrast and matched across targets. This is
 browser emulation, not an OS high-contrast or screen-reader test.
+
+#### Language changes on an attached HTML video
+
+The [browser suite](../.github/probes/web-resources/catalog.spec.cjs) intercepts
+one sample request locally and holds it while the player prepares. Switching to
+Persian updates `lang` and `aria-label` on the same `<video>` while preserving
+`dir="ltr"`. Invalid media then removes the element, shows the Persian error and
+enables Retry. Switching back translates the error. Any other external request
+fails the test, including a second request for the sample.
+
+The [Playwright command](#web-landmark-and-production-bundle-regression) passed
+**26/26** cases. All 16 JS and 14 Wasm distribution files matched the
+[reviewed builds](#font-recovery-with-larger-browser-text) by SHA-256 before
+and after execution. The 40 captures matched the prior review. The JUnit reader
+confirmed **204 passes**: 26 from this run and 178 from the retained browser
+suites for those builds, with no errors, failures or skips. This tests DOM
+localization and recovery, not successful media decoding.
 
 ### Desktop packaged resources and application coverage
 
@@ -1284,26 +1301,56 @@ Combining those four offline sessions with this run's two sessions measured
 resize callback, empty ViewModel cleanup and missing Activity paths remain
 uncovered. The ordinary debug APK was restored and its installed hash verified.
 
-### Remaining acceptance gates
+## Scoped review
 
-SW-026A remains open. The shared JVM and backend counters pass. The following
-checks still prevent full acceptance:
+**SW-026A passed local [card review](testing-strategy.md#card-acceptance-and-release)**
+for the current UI. The 63-key [catalog](#catalog-and-api) and existing error
+resources support exactly en/fa. [Input checks](../.github/tests/test_ui_catalog.py)
+and [runtime tests](#verification) cover key parity, typed interpolation, integer
+plurals, code mappings, missing translations, unknown keys and safe recovery.
+The [bundled fonts](#bundled-fonts-and-offline-loading) and mixed-script labels
+were exercised on [Android](#android-font-status-without-network-access),
+[macOS](#offline-desktop-regression) and [Chrome JS and Wasm](#offline-language-changes-in-both-web-targets).
+On Web, offline switching starts after the local resources have loaded.
 
-- **Native clients:** [Desktop](#desktop-owner-replacement-on-the-first-frame)
-  and [Android](#android-language-switch-during-native-playback) application
-  coverage is partial. The shared resource checks do not replace the full reports.
+For the production changes in `git diff -U0 cb9fdbf...1608c45`, the source
+hashes matched the tested inputs. On JVM and Android the review matched each
+changed Kotlin file by package and filename, reconciled JaCoCo line entries with
+file counters and counted outcomes on the new side of each hunk. It also checked
+the surrounding files for misses. The 17 distinct Kotlin files overlap across targets.
+
+| Report | Changed files | Changed executable lines hit | Changed branch outcomes hit |
+| --- | ---: | ---: | ---: |
+| [Shared JVM](#font-recovery-with-larger-browser-text) | 10 | 330/330 | 166/166 |
+| [Desktop app](#desktop-owner-replacement-on-the-first-frame) | 1 | 11/11 | None mapped to the changed lines; 8/8 in the file |
+| [Android device, shared and app](#android-language-switch-during-native-playback) | 12 | 352/352 | 180/180 |
+| [Web JS](#language-changes-on-an-attached-html-video) | 13 | Blocked | Blocked |
+| [Web Wasm](#language-changes-on-an-attached-html-video) | 13 | Blocked | Blocked |
+
+The full [resource selection](#resource-coverage-checks-in-ci) measured 424/424
+lines and 218/218 outcomes on JVM, 425/425 and 222/222 on Android. The only
+reported misses in changed files were in `AndroidVideoPlayerLab.kt`: empty
+ViewModel cleanup, missing Activity and the no-op texture resize callback
+(lines 46, 51 and 110, unchanged from base lines 44, 49 and 108). None selects
+resources. Both [detach outcomes](#player-ownership-during-recreation) and the
+localized frame notice were exercised.
+
+## Remaining acceptance gates
+
+**Merge** requires the [hosted checks](ci.md#trigger-and-checks), including
+Ubuntu/Xvfb and the iOS simulator. Local runs do not establish a hosted result.
+
+**Release** remains blocked:
+
+- **Native clients:** The full Android report still misses 13 lines and 25
+  outcomes; Desktop misses 15 and 38. Keep these in the [F01 native inventory](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria).
 - **Web:** The [measurement probe](../.github/probes/coverage/README.md#javascript)
   mapped eight JS outcomes for ten Kotlin outcomes and no Kotlin line entries
   in its fixture. Wasm function ranges do not establish Kotlin line or branch totals.
   [F02 and F03](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria)
   describe the separate tooling investigations. Passing browser tests cannot
-  supply these missing measurements.
-- **Presentation and runners:** The [Web ARIA findings](#web-landmark-and-production-bundle-regression),
-  OS screen-reader checks, full presentation matrix, hosted Ubuntu/Xvfb run and
-  simulator execution remain open. The earlier clean-export Wasm HTTPS timeout
+  supply these missing measurements. The earlier clean-export Wasm HTTPS timeout
   is retained separately from subsequent passing runs.
-
-The Daymark integration remains unavailable; a read-only local database review
-confirmed SW-026A's criteria and backlog status, with predecessor SW-026 still in
-test despite its merged PR #20. No board status or next-card schedule was changed.
-SW-026B has not been started.
+- **Presentation:** The [Web ARIA findings](#web-landmark-and-production-bundle-regression),
+  OS screen-reader checks and [full presentation matrix](testing-strategy.md#presentation-matrix-and-state-invariants)
+  remain open.

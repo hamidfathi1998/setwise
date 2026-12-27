@@ -1,11 +1,15 @@
 const { test, expect } = require('../browser-storage/node_modules/@playwright/test');
 
+// Only the single request served by the in-process media fixture may target another origin.
+const interceptedMedia = new WeakSet();
+
 test.beforeEach(async ({ page, baseURL }) => {
   await page.route(url => url.origin !== baseURL, route => route.abort());
 });
 
 test.afterEach(async ({ page, baseURL }) => {
-  const external = (await page.requests()).filter(request => new URL(request.url()).origin !== baseURL);
+  const external = (await page.requests()).filter(request =>
+    new URL(request.url()).origin !== baseURL && !interceptedMedia.has(request));
   expect(external.map(request => new URL(request.url()).origin)).toEqual([]);
   expect(await page.pageErrors()).toEqual([]);
 });
@@ -131,6 +135,46 @@ for (const target of ['js', 'wasmJs']) {
     await expect(main.locator('canvas')).toHaveCSS('width', '1280px');
     await expect(button('شبیه‌سازی خطای پخش')).toBeInViewport({ ratio: 1 });
     await expect(button(appearance.fa.dark)).toBeInViewport({ ratio: 1 });
+  });
+
+  test(`${target} language updates the same HTML video while metadata is pending`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route(sample, async route => {
+      interceptedMedia.add(route.request());
+      await pending;
+      await route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': baseURL },
+        contentType: 'video/mp4', body: 'invalid media fixture',
+      });
+    }, { times: 1 });
+
+    const main = page.getByRole('main');
+    const video = main.locator('video');
+    try {
+      await page.goto(url);
+      await pressButton(page, 'Open real playback lab');
+      const [request] = await Promise.all([page.waitForRequest(sample), pressButton(page, 'Load HTTPS sample')]);
+      expect(request.resourceType()).toBe('media');
+      await expect(video).toHaveAttribute('lang', 'en');
+      await expect(video).toHaveAttribute('aria-label', 'Flower sample video; unmirrored picture');
+      const original = await video.elementHandle();
+      await pressButton(page, 'Language: \u2068English\u2069');
+      await expect(main.getByText('در حال آماده‌سازی ویدیو', { exact: true })).toBeVisible();
+      await expect(video).toHaveAttribute('lang', 'fa');
+      await expect(video).toHaveAttribute('aria-label', 'ویدیوی نمونهٔ گل؛ تصویر بدون آینه‌سازی');
+      await expect(video).toHaveAttribute('dir', 'ltr');
+      expect(await video.evaluate((current, first) => current === first, original)).toBe(true);
+    } finally {
+      release();
+    }
+    await expect(main.getByText('این رسانه قابل پخش نیست.', { exact: true })).toBeVisible();
+    await expect(video).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'تلاش دوباره', exact: true })).toBeEnabled();
+    await pressButton(page, 'زبان: \u2068فارسی\u2069');
+    await expect(main.getByText('This media cannot be played.', { exact: true })).toBeVisible();
   });
 
   for (const viewport of [{ width: 360, height: 860 }, { width: 1280, height: 800 }]) {
