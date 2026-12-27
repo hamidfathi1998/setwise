@@ -21,6 +21,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.testRunner)
     androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.compose.uiTestJunit4)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)

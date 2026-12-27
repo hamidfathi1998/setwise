@@ -1,16 +1,44 @@
 package ir.hfathi.setwise.resources
 
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import setwise.shared.generated.resources.Res
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class AndroidUiFontTest {
     @Test
-    fun bothPackagedFontsDecodeWithTheRealAssetManager() = runBlocking {
-        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
-        for (font in BundledUiFont.entries) assertNotNull(loadAndroidUiFont(assets, font))
+    fun bothPackagedFontsResolveDistinctTypefacesAndShapePersianOnAndroid() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val resolver = createFontFamilyResolver(context)
+        val faces = BundledUiFont.entries.map { font ->
+            val family = loadAndroidUiFont(context.assets, font)
+            val face = resolver.resolve(family).value as Typeface
+            assertNotEquals(Typeface.DEFAULT, face, font.name)
+            val paint = Paint(Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = face; textSize = 48f }
+            for (character in "SetWiseگچپژکی0123456789۰۱۲۳۴۵۶۷۸۹") {
+                assertTrue(paint.hasGlyph(character.toString()), "${font.name}: $character")
+            }
+            // A zero-width non-joiner keeps both pehs isolated. The joining form is narrower
+            // in both bundled fonts; measuring in RTL avoids treating the run as Latin text.
+            fun advance(run: String) = paint.getRunAdvance(run, 0, run.length, 0, run.length, true, run.length)
+            val joined = advance("پپ")
+            val separated = advance("پ\u200cپ")
+            assertTrue(joined > 0 && joined < separated, "${font.name}: $joined vs $separated")
+            assertEquals(2 * advance("پ"), separated, 0.1f, font.name)
+            face
+        }
+        assertEquals(BundledUiFont.entries.size, faces.distinct().size)
     }
 
     @Test
@@ -21,5 +49,23 @@ class AndroidUiFontTest {
             loadAndroidUiFont(assets, it)
         }
         assertEquals(BundledUiFont.Fallback, result.source)
+    }
+
+    @OptIn(ExperimentalResourceApi::class)
+    @Test
+    fun unreadableFontBytesCannotMasqueradeAsABundledTypeface() = runBlocking {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        assertFailsWith<IllegalStateException> { decodeAndroidUiFont(assets, "https://example.test/font.ttf") }
+        // An existing non-font asset exercises native decode failure, not a missing file.
+        val invalid = Res.getUri("files/ui-strings.json")
+        assets.open(invalid.removePrefix("file:///android_asset/")).use { assertTrue(it.read() >= 0) }
+        val fallback = loadUiFont { font ->
+            if (font == BundledUiFont.Preferred) decodeAndroidUiFont(assets, invalid)
+            else loadAndroidUiFont(assets, font)
+        }
+        assertEquals(BundledUiFont.Fallback, fallback.source)
+        val system = loadUiFont { decodeAndroidUiFont(assets, invalid) }
+        assertNull(system.source)
+        assertSame(FontFamily.SansSerif, system.family)
     }
 }

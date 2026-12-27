@@ -20,9 +20,14 @@ internal actual fun rememberUiFontLoader(): suspend (BundledUiFont) -> FontFamil
 /** AssetManager decoding works on minSdk 24 without temporary files or API-26-only builders. */
 @OptIn(ExperimentalResourceApi::class)
 internal suspend fun loadAndroidUiFont(assets: AssetManager, font: BundledUiFont): FontFamily =
-    withContext(Dispatchers.IO) {
-        val uri = Res.getUri(font.path)
-        val prefix = "file:///android_asset/"
-        check(uri.startsWith(prefix))
-        FontFamily(Typeface(android.graphics.Typeface.createFromAsset(assets, uri.removePrefix(prefix))))
-    }
+    withContext(Dispatchers.IO) { decodeAndroidUiFont(assets, Res.getUri(font.path)) }
+
+internal fun decodeAndroidUiFont(assets: AssetManager, uri: String): FontFamily {
+    val prefix = "file:///android_asset/"
+    check(uri.startsWith(prefix))
+    val face = android.graphics.Typeface.createFromAsset(assets, uri.removePrefix(prefix))
+    // Android can return DEFAULT for an existing but undecodable file. Let loadUiFont
+    // try the next bundled font rather than silently accepting the system fallback.
+    check(face != android.graphics.Typeface.DEFAULT)
+    return FontFamily(Typeface(face))
+}

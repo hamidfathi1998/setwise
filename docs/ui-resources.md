@@ -92,8 +92,11 @@ and [Noto Sans Arabic](../shared/src/commonMain/composeResources/files/notosansa
 The latter retains “Copyright 2022 The Noto Project Authors”. Do not rename modified
 fonts using reserved names or remove attribution/license copies.
 
-The loader reads and decodes before publishing a font family: Android uses the real
-AssetManager/Typeface API compatible with minSdk 24; Desktop, Web and the preserved
+The loader reads and decodes before publishing a font family. Android uses the
+AssetManager/Typeface API compatible with minSdk 24. For an existing but unreadable
+asset, `Typeface.createFromAsset` can return `Typeface.DEFAULT` instead of throwing.
+The [Android decoder](../shared/src/androidMain/kotlin/ir/hfathi/setwise/resources/UiFont.android.kt)
+rejects that result so it cannot mask a failed decode. Desktop, Web and the preserved
 iOS scaffold share the Skia decoder. Missing/corrupt preferred bytes try the bundled
 fallback. If both fail, the UI uses platform SansSerif; a localized fallback notice
 is shown whenever the preferred font is unavailable on native clients. Web cannot
@@ -587,6 +590,44 @@ using JaCoCo 0.8.14 yielded **173/247 lines and 82/140 branch outcomes**. The pl
 now measures 124/125 lines and 71/80 outcomes; the lab measures 33/37 and 9/14.
 No prior unit session was added. CI retains the host-only XML; the combined report
 and the initial two failures are separate local evidence.
+
+### Android packaged resources and device checks
+
+On 2026-12-27 a fresh 320-file export based on `3ab74c3` with the Android decoder,
+device tests and Compose test dependency executed 121 tasks without input changes:
+
+```sh
+./gradlew :shared:assembleAndroidDeviceTest :androidApp:assembleDebug \
+  :androidApp:assembleDebugAndroidTest --continue --no-build-cache \
+  --no-configuration-cache --max-workers=1 --console=plain \
+  '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process
+```
+
+Both APKs carrying resources (debug app and shared instrumentation) contained the
+original two catalogs, two fonts and both licenses byte for byte. The installed
+debug APK matched SHA-256 `a848bb0f3e7e4752a8ce176076a0c06b15d6d0f25fe3a8d3e382a3bb19c20aa5`.
+The tests ran on an Android 17 arm64 emulator reporting SDK 37.2.
+
+- The [font regression](../shared/src/androidDeviceTest/kotlin/ir/hfathi/setwise/resources/AndroidUiFontTest.kt)
+  passed the existing packaged JSON asset to Android's native decoder. Before the
+  fix, the preferred font was reported as loaded. After the fix, the same input
+  selected the bundled fallback, then SansSerif when both reads returned non-font
+  bytes. Compose resolved two distinct non-default typefaces. Both contained the
+  tested Latin, Persian and digit glyphs; joined pehs had a shorter RTL advance
+  than the two isolated pehs separated by a zero-width non-joiner.
+- The [Compose tests](../androidApp/src/androidTest/kotlin/ir/hfathi/setwise/resources/AndroidVideoResourcesTest.kt)
+  exercised the installed activity, paused position through language and appearance
+  changes, localized failure and retry, native surface descriptions, release and a
+  fresh player on reopening. These cases do not request remote video.
+
+Earlier runs are separate failures: a locked Genymotion API 35 device reported
+zero tests. The first SDK 37.2 run passed 22 shared cases but timed out after 550 s
+with an empty app XML; a direct app attempt also timed out after 245 s. With only
+the temporary emulator running and installation separate from compilation,
+`adb shell am instrument -w -r -e package ir.hfathi.setwise.resources` with the
+`androidx.test.runner.AndroidJUnitRunner` component in each test package passed
+23 shared and two app cases on the corrected APKs.
 
 ### Remaining acceptance gates
 
