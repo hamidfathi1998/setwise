@@ -1,5 +1,6 @@
 package ir.hfathi.setwise.video
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.SurfaceTexture
@@ -54,7 +55,7 @@ fun AndroidVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, 
     val frameRendered by player.frameRendered.collectAsState()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     DisposableEffect(player, activity) {
-        onDispose { if (!activity.isChangingConfigurations) player.dispose() }
+        onDispose { releaseAfterDetach(activity, player) }
     }
     val nativeLabels = labels.forPlatform(VideoLabPlatform.Android)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,6 +85,10 @@ fun AndroidVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, 
             }
         }
     }
+}
+
+private fun releaseAfterDetach(activity: Activity, player: AndroidVideoPlayer) {
+    if (!activity.isChangingConfigurations) player.dispose()
 }
 
 /** Surface lifetime belongs to its View; the player does not retain an Activity or View. */

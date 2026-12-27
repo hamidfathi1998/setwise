@@ -42,8 +42,8 @@ fun VideoPlayerScreen(
 ) {
     val state by player.state.collectAsState()
     // A platform owner retaining a player over configuration changes owns final cleanup.
-    DisposableEffect(player, releaseOnDispose) {
-        onDispose { if (releaseOnDispose) player.onNavigateAway() }
+    if (releaseOnDispose) {
+        DisposableEffect(player) { onDispose { player.onNavigateAway() } }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.onBackground() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

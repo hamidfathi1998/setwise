@@ -753,11 +753,45 @@ and after each matrix using `adb shell cmd connectivity airplane-mode`,
 three-button pixel checks on one emulator, not evidence for other device types
 or OS accessibility services.
 
+#### Player ownership during recreation
+
+Bytecode review found two handwritten conditions that the previous JaCoCo totals
+did not measure. Kotlin inlined both `onDispose` lambdas into `Effects.kt` with
+zero counters. The shared screen now registers a disposal effect only for a
+screen-owned player. Android checks `isChangingConfigurations` in a regular
+function at detach time. `javap -p -c -l` shows the decisions in
+`VideoPlayerScreen.kt:45` and `AndroidVideoPlayerLab.kt:91`, with no conditional
+left inside either generated `dispose()` method.
+
+The new Android regression selects Dark and Persian and retains the native player
+and its localized invalid-source error across a real `ActivityScenario.recreate()`.
+Replacing the content view without finishing the Activity then releases the
+player. All four application resource cases passed on API 35. The existing JVM
+ownership tests exercise replacing players, changing owners and removing the
+screen. The host command above passed **72 Android host, 101 shared JVM and 11
+Desktop tests** after the change; iOS simulator test sources also compiled.
+JaCoCo now reports **774/774 lines and 491/491 outcomes** on shared JVM, including
+`VideoPlayerScreen.kt` at 59/59 and 34/34. Only line 45 changed the branch total:
+the old two-key effect had eight reported outcomes on that line; the ownership
+condition now has two. No source or branch exclusions were added.
+
+An isolated Android coverage run used the connected command above via
+`:androidDeviceCoverageReport -Psetwise.androidDeviceCoverage=true` with the same
+resource package filter. All **23 shared and four application cases** passed.
+Replaying the two execution files against the original compiler output reproduced
+the combined XML counters (635/1023 lines, 269/639 outcomes) and both decisions
+had two covered outcomes. The 94 shared and 13 app class files matched the
+ordinary build byte for byte before instrumentation. With the additional runner
+argument `-Pandroid.testInstrumentationRunnerArguments.notClass=ir.hfathi.setwise.resources.AndroidVideoResourcesTest#activityRecreationKeepsTheLocalizedNativePlayerUntilItsCompositionIsRemoved`,
+the other 26 cases still passed and line 91 remained executed, but its second
+outcome was missed. These filtered runs establish the lifecycle measurement,
+not full Android coverage.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not
 established: shared JVM and backend counters pass, Desktop application coverage
-is partial, Android device coverage is absent, and original Kotlin JS/Wasm measurement
+and Android device coverage are partial, and original Kotlin JS/Wasm measurement
 remains blocked by the proven source-mapping limitations. The complete
 Android/Desktop/Web rendering and accessibility matrix and device/simulator
 execution are also not established. The earlier clean-export Wasm HTTPS timeout is

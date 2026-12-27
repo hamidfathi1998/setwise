@@ -2,6 +2,7 @@ package ir.hfathi.setwise.resources
 
 import android.content.res.Configuration
 import android.os.Build
+import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -12,8 +13,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import ir.hfathi.setwise.MainActivity
+import ir.hfathi.setwise.video.AndroidVideoPlayerViewModel
+import ir.hfathi.setwise.video.VideoFailure
+import ir.hfathi.setwise.video.VideoPhase
+import ir.hfathi.setwise.video.VideoState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 
@@ -110,5 +118,39 @@ class AndroidVideoResourcesTest {
         click("باز کردن آزمایش پخش واقعی")
         compose.onNodeWithText("ویدیویی بارگذاری نشده").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("بارگذاری نمونهٔ HTTPS").assertIsEnabled()
+    }
+
+    @Test
+    fun activityRecreationKeepsTheLocalizedNativePlayerUntilItsCompositionIsRemoved() {
+        openInEnglish()
+        click("Appearance: \u2068System\u2069")
+        click("Appearance: \u2068Light\u2069")
+        click("Open real playback lab")
+        val originalActivity = compose.activity
+        val player = compose.runOnIdle {
+            ViewModelProvider(originalActivity)[AndroidVideoPlayerViewModel::class.java].obtain().also {
+                it.prepare("invalid") // Typed failure with no network or decoder dependency.
+            }
+        }
+        click("Language: \u2068English\u2069")
+        val failure = "نشانی معتبر ویدیو با HTTPS وارد کنید."
+        compose.onNodeWithText(failure).performScrollTo().assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodes(hasContentDescription("زبان: \u2068فارسی\u2069")).fetchSemanticsNodes().size == 1
+        }
+        compose.onNodeWithText(failure).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("ظاهر: \u2068تیره\u2069").assertExists()
+        assertSystemBars(lightStatusBar = false)
+        compose.runOnIdle {
+            val recreatedActivity = compose.activity
+            assertNotSame(originalActivity, recreatedActivity)
+            assertSame(player, ViewModelProvider(recreatedActivity)[AndroidVideoPlayerViewModel::class.java].obtain())
+            assertEquals(VideoState(VideoPhase.Error, failure = VideoFailure.InvalidSource), player.state.value)
+            // Detach the lab while retaining the Activity and its ViewModel store.
+            recreatedActivity.setContentView(View(recreatedActivity))
+        }
+        assertEquals(VideoState(VideoPhase.Disposed), player.state.value)
     }
 }
