@@ -102,6 +102,8 @@ On 2026-12-25, the full unfiltered shared JVM report reached **771/771 lines and
 accessors. The positive counters are tied to commit `8e6224e` and a clean
 316-file source export; the reports and input manifest are retained locally under
 the ignored `build/reports/sw026a-default-arguments/` directory. This closes the
-measured shared JVM source inventory only. Desktop application sources and Android
-device execution still lack coverage evidence, and browser tests establish behavior
-only: the missing original Kotlin JS/Wasm line/branch measurement remains a blocker.
+measured shared JVM source inventory only. The separate [Desktop application
+report](ui-resources.md#desktop-packaged-resources-and-application-coverage) includes
+the entry point, player, JavaFX bridge and lab, with misses still visible. Android
+device coverage and original Kotlin JS/Wasm line and branch measurements remain
+blocked. Browser behavior tests do not supply those counters.

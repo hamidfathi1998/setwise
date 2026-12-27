@@ -511,11 +511,51 @@ The audit also reported missing description metadata; the separate audit server
 logged favicon and robots.txt 404s. These are local observations, not OS screen
 reader or hosted CI results. The existing Gradle and bundle-size warnings remain.
 
+### Desktop packaged resources and application coverage
+
+On 2026-12-25 a local Compose semantics driver opened `MainKt.main` from the
+macOS arm64 development JAR built in the `8e6224e` clean export. Its SHA-256 was
+`da39a8d0e66a24a2ce05fcb9fecd487e5fbde6b01c0ebf8e75ca4ce0ecf6bbd9`. All 16
+Desktop and 95 shared JVM class files matched the corresponding JAR entries byte
+for byte. The driver ran outside the JAR on Java 21 with a real display.
+
+- Eight captures at 430 × 832 and 1000 × 832 covered English/Persian and Light/Dark.
+  The simulation stayed paused at 5000/10000 ms through language, theme and size
+  changes. Review showed joined Persian, localized digits, wrapped controls and
+  an unmirrored `A -> B`. Two more states in the Desktop lab showed the localized
+  invalid-HTTPS message with Retry disabled in English/light and Persian/dark.
+- Two separate classpath fixtures shadowed the preferred TTF, then both TTFs, with
+  three corrupt bytes each. The driver verified the resource origins before launch.
+  Eight 430 × 832 captures showed a readable localized fallback notice and enabled
+  lab entry for both languages and themes. These runs were outside the coverage
+  sessions. They did not alter the packaged fonts.
+
+JaCoCo 0.8.14 combined the nine passing `DesktopVideoPlayerTest` cases and the
+ten-state displayed run against the same application classes. The initial inventory
+check rejected `Effects.kt`. `javap -v` traced it to Compose's inlined
+`DisposableEffectScope.onDispose` at `DesktopVideoPlayerLab.kt:40`; the reconciled
+XML retained the zero-counter entry and was byte-identical to the first XML. Of 16
+compiled classes, 15 have report entries and `JavaFxVideoEngine$WhenMappings` is
+a verified synthetic enum table. No handwritten code was filtered.
+
+| Desktop application source | Lines | Branch outcomes |
+| --- | ---: | ---: |
+| `main.kt` | 13/13 | 1/2 |
+| `DesktopVideoPlayer.kt` | 122/125 | 71/80 |
+| `DesktopVideoPlayerLab.kt` | 33/37 | 8/14 |
+| `JavaFxVideoEngine.kt` | 3/72 | 1/44 |
+| **Application only** | **171/247** | **81/140** |
+
+The simulation and invalid URL did not start a native decoder. Exact Java commands,
+driver sources, screenshots, execution data and the reconciled XML/HTML are retained
+locally under `build/reports/sw026a-desktop/`. This run does not verify installed
+packages, OS screen readers, other Desktop platforms or real video playback.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not
-established: shared JVM and backend counters pass, but Desktop application and
-Android device source coverage are absent, and original Kotlin JS/Wasm measurement
+established: shared JVM and backend counters pass, Desktop application coverage
+is partial, Android device coverage is absent, and original Kotlin JS/Wasm measurement
 remains blocked by the proven source-mapping limitations. The complete
 Android/Desktop/Web rendering and accessibility matrix and device/simulator
 execution are also not established. The earlier clean-export Wasm HTTPS timeout is
