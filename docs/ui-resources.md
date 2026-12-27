@@ -900,6 +900,85 @@ contained neither `$jacocoData` nor `org/jacoco/agent`. Both resource-bearing
 APKs again contained the six original files exactly once. The installed debug
 app matched SHA-256 `13a04ddef68e48171420f05a6f3f9a9f69fb93fa1a38ebb82b2aa2ec4b87ea30`.
 
+### Keyboard focus and large text
+
+The previous keyboard indication tinted the entire button. On API 35 the change
+at its boundary was below the [3:1 target](design/visual-spec.md#semantic-token-candidates),
+and Light text fell below 4.5:1. The lab now uses Material 3's inset focus ring
+in the existing action and on-action colors. The ring stays inside the button
+when keyboard traversal scrolls it flush with the bottom of the viewport.
+
+The unfiltered [device command](#android-device-coverage) with `--configuration-cache`
+passed **86 shared and 20 app tests** on the compact Light emulator. Independent
+replay of the two sessions matched the new report: **1007/1028 lines, 607/639
+outcomes** overall, including **971/992 handwritten lines**. The six resource
+files still measured 223/223 lines and 98/98 outcomes. The three shared UI consumers
+measured 201/201 and 120/120, including `VideoLabApp.kt` at 93/93 and 76/76.
+The earlier wide run uses different classes and is not combined with this one.
+
+The [ordinary assembly](#android-packaged-resources-and-device-checks) reproduced
+all 107 compiler classes and the six packaged assets. The installed debug APK
+matched SHA-256 `bb15a01ed2dd7e8e17697bcf9159231e39462a88fa3a717243f1ccd9ba074f53`.
+On the disposable 720 × 1560 emulator at 320 dpi, `adb shell settings put system
+font_scale 2.0` and `adb shell input keyevent KEYCODE_TAB` / `KEYCODE_ENTER`
+exercised the language, appearance and simulated player controls. The original
+1.0 scale was restored. An initial pre-fix driver assertion looked for an offscreen
+label; the corrected check scrolls it into view before comparing the paused state.
+
+| API 35, 200% text | Boundary change before → after | Focused text contrast before → after |
+| --- | ---: | ---: |
+| Light, English language and Persian appearance buttons | 1.216:1 → 5.427:1 | 4.463:1 → 5.427:1 |
+| Dark, Persian open button | 1.179:1 → 7.139:1 | 6.053:1 → 7.139:1 |
+
+For each unchanged button rectangle from `uiautomator dump`, `adb exec-out screencap -p`
+provided the before/after pixels. Comparing the dominant color across the central
+40 pixels of each row found four rows above 3:1 at **each** edge after the fix,
+zero before. Text contrast uses the two most frequent colors inside the label
+bounds, excluding the ring. Review of 18 captures confirmed Persian wrapping, the
+LTR marker and the same paused 0/10000 ms position after switching back to English.
+
+The [JVM Compose regression](../shared/src/jvmTest/kotlin/ir/hfathi/setwise/resources/VideoLabResourcesTest.kt)
+first reproduced the defect on the old UI: the strongest change at the top center
+was only 1.043:1. The final test requires **two rows per edge** with at least 3:1
+change across the middle third of the button. It uses Tab and Enter in both
+languages and both explicit themes. The host run used the Gradle invocation from
+[the system-bar checks](#resolved-theme-and-system-bars) with only the shared
+device test APK selected for Android assembly. All **185 tests** passed (72 Android
+host, 102 shared JVM, 11 Desktop). The full shared JVM report measured **779/779
+lines and 491/491 outcomes**, including all 743 handwritten lines. The iOS simulator
+test sources compiled. Desktop host-only coverage measured 157/247 and 80/140.
+
+The macOS arm64 JAR (`b503814f82f4a65b9d1fccfca0123507de83976cfc3ba8b240d659f791c15516`)
+matched all 16 Desktop and 95 shared compiler classes and the six resource inputs.
+All 18 [offline Desktop captures](#offline-desktop-regression) matched the prior
+review byte for byte, including both corrupt-font fixtures. Combining only this
+build's host and normal displayed runs measured 173/247 lines and 82/140 outcomes
+in the application.
+
+An earlier [Web run](#web-landmark-and-production-bundle-regression) timed out at
+970 seconds after three shared JS HTTPS probe failures. The shared Wasm suite had
+passed 80/80. A separate incremental build with the focus change used the same
+[one-worker settings](#offline-language-changes-in-both-web-targets). Gradle
+finished in 378 seconds (47 tasks executed, 82 up-to-date). All four browser
+suites executed, both distributions rebuilt, and the five JUnit groups passed
+**196/196** including 18 Playwright tests. Each bundle contained the original
+HTML, CSS, catalogs, fonts and licenses. No exported input changed.
+
+Of 24 reviewed Web captures, 20 matched the previous review byte for byte. The
+four compact differences were confined to recently clicked buttons and their
+antialiased edges. Repeating the 360 px pointer sequence with nine consecutive
+captures per paused state showed the transient feedback fading. The last two
+frames matched in every state, and JS and Wasm settled on identical PNGs for
+all four language/theme pairs.
+
+In a separate Chrome check at 360 × 780 CSS pixels and device scale 2, the
+browser went offline after initial load. Tab entered the canvas and focused the
+English language button; Enter switched to Persian. Tab then focused appearance
+and Enter selected Light. Comparing the same button bounds before and after Tab
+under both system themes gave **5.427:1** in Light and **7.139:1** in Dark across
+the middle third of at least two device-pixel rows on each edge, in all eight
+JS/Wasm captures. No further requests or page exceptions occurred.
+
 ### Remaining acceptance gates
 
 SW-026A remains open. The complete first-party client line/branch gate is not

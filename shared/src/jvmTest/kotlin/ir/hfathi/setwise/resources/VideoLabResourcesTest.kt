@@ -6,14 +6,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalProvidableLocaleList
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
@@ -26,11 +36,56 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Executes the real shared controls and resource effects in the Desktop Compose renderer. */
 @OptIn(ExperimentalTestApi::class)
 class VideoLabResourcesTest {
     private fun catalog(): UiCatalog = runBlocking { checkNotNull(loadBundledCatalog()) }
+
+    @Test
+    fun tabShowsAContrastingFocusBoundaryOnLocalizedControlsInBothThemes() {
+        val catalog = catalog()
+        val english = VideoPlayerLabels(catalog, UiLanguage.English)
+        val persian = VideoPlayerLabels(catalog, UiLanguage.Persian)
+        runComposeUiTest {
+            setContent { VideoLabApp(initialLanguage = UiLanguage.English, loadCatalog = { catalog }) }
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(hasText(english.open)).fetchSemanticsNodes().size == 1 }
+            for (labels in listOf(english, persian)) {
+                onNodeWithText(labels.appearanceChoice(labels.system)).performClick()
+                val language = onNodeWithText(labels.languageChoice)
+                for (theme in listOf(labels.light, labels.dark)) {
+                    val appearance = onNodeWithText(labels.appearanceChoice(theme))
+                    language.requestFocus().assertIsFocused()
+                    val before = appearance.assertIsNotFocused().captureToImage().toPixelMap()
+                    language.performKeyInput { pressKey(Key.Tab) }
+                    language.assertIsNotFocused()
+                    val focused = appearance.assertIsFocused().captureToImage().toPixelMap()
+                    assertFocusBoundary(before, focused)
+                    appearance.performKeyInput { pressKey(Key.Enter) }
+                }
+                onNodeWithText(labels.appearanceChoice(labels.system)).assertIsDisplayed()
+                if (labels === english) language.performClick()
+            }
+        }
+    }
+
+    private fun assertFocusBoundary(before: PixelMap, focused: PixelMap) {
+        assertEquals(before.width, focused.width)
+        assertEquals(before.height, focused.height)
+        // Compare the same pixels on both edges, away from the label and rounded corners.
+        val middle = before.width / 3 until 2 * before.width / 3
+        for (edge in listOf(0 until before.height / 4, 3 * before.height / 4 until before.height)) {
+            val contrastingRows = edge.count { y ->
+                middle.all { x ->
+                    val a = before[x, y].luminance() + 0.05f
+                    val b = focused[x, y].luminance() + 0.05f
+                    maxOf(a, b) / minOf(a, b) >= 3f
+                }
+            }
+            assertTrue(contrastingRows >= 2, "Only $contrastingRows rows on edge $edge reached 3:1 focus contrast")
+        }
+    }
 
     @Test
     fun languageAndAppearanceChangesKeepTheActivePlayerRoutePhaseAndPosition() {
