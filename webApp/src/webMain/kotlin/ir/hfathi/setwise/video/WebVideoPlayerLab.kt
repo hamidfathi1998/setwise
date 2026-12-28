@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.HtmlElementView
+import ir.hfathi.setwise.resources.UiText
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
@@ -38,11 +39,7 @@ fun WebVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, onBa
     val player = remember { WebVideoPlayer() }
     val state by player.state.collectAsState()
     val media by player.surface.collectAsState()
-    val fa = labels == VideoPlayerLabels.Persian
-    val nativeLabels = labels.copy(
-        title = if (fa) "آزمایش پخش واقعی مرورگر" else "Browser playback lab",
-        mediaDescription = if (fa) "ویدیوی نمونهٔ گل؛ تصویر بدون آینه‌سازی" else "Flower sample video; unmirrored picture",
-    )
+    val nativeLabels = labels.forPlatform(VideoLabPlatform.Browser)
     DisposableEffect(player) {
         val visibility: (Event) -> Unit = { if (isPageHidden()) player.pause() }
         val pageHide: (Event) -> Unit = { player.pause() }
@@ -55,8 +52,8 @@ fun WebVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, onBa
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (fa) "پخش واقعی نمونهٔ عمومی؛ محتوای تمرینی نیست." else "Real public sample playback; not workout content.", color = colors.foreground)
-        Text("Flower | MDN interactive examples | CC0 1.0", color = colors.foreground)
+        Text(labels.text(UiText.PublicSampleNotice), color = colors.foreground)
+        Text(labels.text(UiText.FlowerCredit), color = colors.foreground)
         VideoPlayerScreen(player, nativeLabels, colors, onBack) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 HtmlElementView(
@@ -70,6 +67,7 @@ fun WebVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, onBa
                             current?.let { host.appendChild(it) }
                         }
                         current?.setAttribute("aria-label", nativeLabels.mediaDescription)
+                        current?.setAttribute("lang", labels.language.tag)
                     },
                     onRelease = { player.dispose() },
                 )
@@ -78,13 +76,13 @@ fun WebVideoPlayerLab(labels: VideoPlayerLabels, colors: VideoPlayerColors, onBa
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val alive = state.phase != VideoPhase.Disposed
             val ready = state.phase in setOf(VideoPhase.Paused, VideoPhase.Playing, VideoPhase.Ended)
-            LabButton(if (fa) "بارگذاری نمونهٔ HTTPS" else "Load HTTPS sample", alive, colors) { player.prepare(SAMPLE_URL) }
-            LabButton(if (fa) "رفتن به نیمه" else "Seek to midpoint", ready, colors) { player.seekTo(state.durationMs / 2) }
-            LabButton(if (fa) "رفتن به پایان" else "Seek to end", ready, colors) { player.seekTo(state.durationMs) }
-            LabButton(if (fa) "آزمایش نشانی نامعتبر" else "Test invalid URL", alive, colors) { player.prepare("invalid") }
-            LabButton(if (fa) "آزمایش رد شدن CORS" else "Test CORS denial", alive, colors) { player.prepare(CORS_DENIED_URL) }
-            LabButton(if (fa) "آزمایش پاسخ پشتیبانی‌نشده" else "Test unsupported response", alive, colors) { player.prepare(UNSUPPORTED_URL) }
-            LabButton(if (fa) "آزمایش خطای شبکه" else "Test network error", alive, colors) { player.prepare(MISSING_URL) }
+            LabButton(labels.text(UiText.VideoLoadHttps), alive, colors) { player.prepare(SAMPLE_URL) }
+            LabButton(labels.text(UiText.VideoMidpoint), ready, colors) { player.seekTo(state.durationMs / 2) }
+            LabButton(labels.text(UiText.VideoEnd), ready, colors) { player.seekTo(state.durationMs) }
+            LabButton(labels.text(UiText.VideoTestInvalidUrl), alive, colors) { player.prepare("invalid") }
+            LabButton(labels.text(UiText.VideoTestCors), alive, colors) { player.prepare(CORS_DENIED_URL) }
+            LabButton(labels.text(UiText.VideoTestUnsupportedResponse), alive, colors) { player.prepare(UNSUPPORTED_URL) }
+            LabButton(labels.text(UiText.VideoTestNetwork), alive, colors) { player.prepare(MISSING_URL) }
         }
     }
 }

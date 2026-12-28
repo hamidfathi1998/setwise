@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import ir.hfathi.setwise.resources.UiText
 
 data class VideoPlayerColors(val surface: Color, val foreground: Color, val action: Color, val onAction: Color)
 
@@ -41,8 +42,8 @@ fun VideoPlayerScreen(
 ) {
     val state by player.state.collectAsState()
     // A platform owner retaining a player over configuration changes owns final cleanup.
-    DisposableEffect(player, releaseOnDispose) {
-        onDispose { if (releaseOnDispose) player.onNavigateAway() }
+    if (releaseOnDispose) {
+        DisposableEffect(player) { onDispose { player.onNavigateAway() } }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.onBackground() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -57,7 +58,7 @@ fun VideoPlayerScreen(
             color = colors.foreground)
         state.failure?.let { Text(labels.failures.getValue(it), color = colors.foreground) }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text("${state.positionMs} / ${state.durationMs} ${labels.milliseconds}", color = colors.foreground)
+            Text(labels.position(state.positionMs, state.durationMs), color = colors.foreground)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerButton(labels.play, state.phase == VideoPhase.Paused || state.phase == VideoPhase.Ended, colors, player::play)
@@ -87,7 +88,7 @@ fun VideoPlayerFeasibilityScreen(player: FakeVideoPlayer, labels: VideoPlayerLab
     val state by player.state.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(labels.simulation, color = colors.foreground)
-        VideoPlayerScreen(player, labels, colors, onBack) { Text("A -> B") }
+        VideoPlayerScreen(player, labels, colors, onBack) { Text(labels.text(UiText.VideoMarker)) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlayerButton(labels.prepare, state.phase != VideoPhase.Disposed, colors) {
                 player.prepare("https://media.example.test/sample.mp4")

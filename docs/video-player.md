@@ -67,7 +67,7 @@ advance the manual clock, simulate failure, retry or release. Back disposes the
 current player. Reopening creates Idle, not a revived disposed instance. Manual fake
 completion and failure buttons are development tools, not a video playback promise.
 
-`VideoPlayerScreen` accepts the port, a complete `VideoPlayerLabels` bundle, semantic
+`VideoPlayerScreen` accepts the port, a catalog-backed `VideoPlayerLabels` projection, semantic
 `VideoPlayerColors`, a back callback and a composable media surface. The media slot
 always uses LTR without a scale/rotation transform; surrounding controls follow the
 chosen UI direction. Its ASCII `A -> B` marker makes orientation review observable
@@ -75,23 +75,31 @@ using glyphs present in the bundled font. Time
 values also remain LTR. State announcements use a polite live region rather than
 announcing every position change; buttons use their localized visible names.
 
-The lab provides English/Persian copy for every phase, failure and action, and rejects
-missing/blank required copy. Its small injectable copy bundle is scoped to this lab;
-the full resource catalogue and preference infrastructure remain SW-026A onward.
+The lab provides English/Persian copy for every phase, failure and action through the
+validated [shared UI catalogs](ui-resources.md), including the Android, Desktop and
+browser-specific controls and media descriptions. Invalid catalogs render only the
+selected-language bootstrap failure surface, never a partially translated player.
 Language and System/Light/Dark lab settings are independent in-memory choices, so
 changing them preserves player identity, phase and position. They intentionally do
 not claim persistence across process death. `ON_STOP` pauses; leaving the composable
 releases through `DisposableEffect`. Actual OS lifecycle/resource behavior still
 requires each real native/browser adapter.
 
-The bundled, unmodified Vazirmatn test font reuses the verified SW-007 font asset:
+The bundled, unmodified Vazirmatn font reuses the verified SW-007 font asset:
 
 - Source: `google/fonts`, Git blob `b02ceb054d5f1f9ac563e79248ce1bf8e35d60ca`.
 - SHA-256: `696249a2c74b39ffdef55de4df2809c5b639d3ff80d618d8160a095d2fd49dca`.
 - License/copyright: [SIL OFL 1.1](../shared/src/commonMain/composeResources/files/vazirmatn-OFL.txt);
   packaged alongside the font, with trailing whitespace removed from the license.
-  Web startup disables Compose's automatic external fallback-font downloads. Both
-  languages use the bundled font; no remote font service or media asset is used.
+  Web startup disables Compose's automatic external fallback-font downloads.
+
+SW-026A adds bundled Noto Sans Arabic as the offline Persian/Latin fallback. Fonts
+are decoded before use; a missing or corrupt preferred font tries that local fallback,
+with a localized notice. If both fonts fail, Web shows a selected-language native
+HTML recovery message rather than unreadable canvas controls. See
+[font provenance and verification](ui-resources.md#bundled-fonts-and-offline-loading)
+for hashes, licenses and failure-test boundaries. Every Material typography style has
+the selected font and language metadata. The fake lab uses no remote media asset.
 
 The lab keeps the charcoal/emerald direction and readable light tokens. It preserves
 all supplied PNG assets; the media placeholder is text, not a redrawn logo.

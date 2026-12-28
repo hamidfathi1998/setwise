@@ -141,12 +141,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - name: Run host tests and build the apps
+      - name: Run host tests with a Desktop display and build the apps
+        env:
+          SKIKO_RENDER_API: SOFTWARE_COMPAT
         run: |
-          ./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
-            :shared:clientContractsJvmReport -Psetwise.clientContractCoverage=true \
+          xvfb-run -a ./gradlew :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test \
+            :shared:clientContractsJvmReport :desktopApp:jacocoTestReport \
+            -Psetwise.clientContractCoverage=true -Psetwise.desktopDisplay=true \
             :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS \
             --continue --no-build-cache --max-workers=2 --stacktrace
+          test -s desktopApp/build/test-results/test/TEST-ir.hfathi.setwise.video.DesktopAccessibilityTest.xml
+          test -s desktopApp/build/reports/jacoco/test/jacocoTestReport.xml
+      - name: Check shared UI resource coverage on the JVM
+        run: python3 -B .github/scripts/ui_resource_coverage.py jvm
       - name: Summarize test results
         if: always()
         run: |
@@ -165,6 +172,7 @@ jobs:
             shared/build/reports/tests/jvmTest/
             desktopApp/build/test-results/test/
             desktopApp/build/reports/tests/test/
+            desktopApp/build/reports/jacoco/test/jacocoTestReport.xml
             shared/build/reports/client-contracts/jvm/report.xml
           if-no-files-found: ignore
           retention-days: 14
@@ -188,17 +196,23 @@ jobs:
           ./gradlew :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest \
             :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution \
             --continue --no-build-cache --max-workers=2 --stacktrace
-      - name: Run the native browser storage feasibility probe
+      - name: Install locked Playwright for browser probes
+        id: playwright
         run: |
           node --version
           npm ci --prefix .github/probes/browser-storage --ignore-scripts --no-audit --no-fund
-          node .github/scripts/browser_storage_probe.cjs "$RUNNER_TEMP/setwise-browser-storage"
+      - name: Run the native browser storage feasibility probe
+        run: node .github/scripts/browser_storage_probe.cjs "$RUNNER_TEMP/setwise-browser-storage"
+      - name: Check bilingual resources in both production distributions
+        if: ${{ !cancelled() && steps.playwright.outcome == 'success' }}
+        run: .github/probes/browser-storage/node_modules/.bin/playwright test --config=.github/probes/web-resources/playwright.config.cjs
       - name: Summarize test results
         if: always()
         run: |
           python3 .github/scripts/test_summary.py --label 'JavaScript and Wasm browsers' \
             shared/build/test-results/jsBrowserTest shared/build/test-results/wasmJsBrowserTest \
             webApp/build/test-results/jsBrowserTest webApp/build/test-results/wasmJsBrowserTest \
+            webApp/build/test-results/web-resources \
             "$RUNNER_TEMP/setwise-browser-storage"
       - name: Save test reports even after failure
         if: always()
@@ -212,6 +226,8 @@ jobs:
             shared/build/reports/tests/wasmJsBrowserTest/
             webApp/build/test-results/jsBrowserTest/
             webApp/build/test-results/wasmJsBrowserTest/
+            webApp/build/test-results/web-resources/
+            webApp/build/reports/web-resources/**/*.png
             webApp/build/reports/tests/jsBrowserTest/
             webApp/build/reports/tests/wasmJsBrowserTest/
             ${{ runner.temp }}/setwise-browser-storage/result.json
@@ -239,8 +255,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew :shared:connectedAndroidDeviceTest :androidApp:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --continue --no-build-cache --max-workers=2 --stacktrace
+            ./gradlew :androidDeviceCoverageReport -Psetwise.androidDeviceCoverage=true -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --continue --no-build-cache --max-workers=2 --stacktrace
             python3 -B .github/scripts/android_storage_process_probe.py --adb "$ANDROID_HOME/platform-tools/adb" --serial emulator-5554 --output "$RUNNER_TEMP/setwise-native-storage"
+      - name: Check shared UI resource coverage on the Android device
+        run: python3 -B .github/scripts/ui_resource_coverage.py android
       - name: Summarize test results
         if: always()
         run: |
@@ -254,6 +272,7 @@ jobs:
         with:
           name: android-device-reports
           path: |
+            build/reports/android-device/report.xml
             shared/build/outputs/androidTest-results/connected/
             shared/build/reports/androidTests/connected/
             androidApp/build/outputs/androidTest-results/connected/

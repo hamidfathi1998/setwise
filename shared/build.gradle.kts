@@ -9,9 +9,10 @@ plugins {
 }
 
 val coverageProof = providers.gradleProperty("setwise.coverageProof").map(String::toBoolean).getOrElse(false)
+val deviceCoverage = providers.gradleProperty("setwise.androidDeviceCoverage").map(String::toBoolean).getOrElse(false)
 val coveragePhase = providers.gradleProperty("setwise.coveragePhase").orElse("positive")
 val clientContractCoverage = providers.gradleProperty("setwise.clientContractCoverage").map(String::toBoolean).getOrElse(false)
-require(!(coverageProof && clientContractCoverage)) { "Run coverage fixtures and client contracts independently" }
+require(!(coverageProof && (clientContractCoverage || deviceCoverage))) { "Run coverage fixtures separately from product coverage" }
 
 kotlin {
     listOf(
@@ -41,10 +42,8 @@ kotlin {
             }
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
-        if (coverageProof) {
-            testNamespace = "ir.hfathi.setwise.coverageproof"
-            testCoverage.jacocoVersion = libs.versions.jacoco.get()
-        }
+        if (coverageProof) testNamespace = "ir.hfathi.setwise.coverageproof"
+        if (coverageProof || deviceCoverage) testCoverage.jacocoVersion = libs.versions.jacoco.get()
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
@@ -59,15 +58,20 @@ kotlin {
         }.configure {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             instrumentationRunnerArguments["sw014BaseUrl"] = providers.environmentVariable("SETWISE_HTTP_PROBE_BASE").orElse("").get()
+            if (coverageProof || deviceCoverage) enableCoverage = true
             if (coverageProof) {
-                enableCoverage = true
                 instrumentationRunnerArguments["class"] = if (coveragePhase.get() == "negative")
                     "ir.hfathi.setwise.coverageproof.CoverageFixtureTest#coversMostOutcomes"
                 else "ir.hfathi.setwise.coverageproof.CoverageFixtureTest,ir.hfathi.setwise.coverageproof.RenderFixtureTest"
             }
         }
     }
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        // One native-font decoder for all Skia-backed clients; keep the default target hierarchy.
+        listOf("jvmMain", "iosMain", "webMain").forEach {
+            getByName(it).kotlin.srcDir("src/skiaMain/kotlin")
+        }
         if (coverageProof) {
             commonMain { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonMain")) }
             commonTest { kotlin.srcDir(rootProject.file(".github/probes/coverage/fixtures/commonTest")) }
@@ -97,6 +101,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.sqlite.jdbc)
+            implementation(libs.compose.uiTestJunit4)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
@@ -119,7 +124,7 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
-    if (coverageProof) {
+    if (coverageProof || deviceCoverage) {
         // The KMP test target APK also contains instrumented AndroidX startup classes.
         // Its offline runtime must be available before the test APK's classloader starts.
         androidRuntimeClasspath("org.jacoco:org.jacoco.agent:${libs.versions.jacoco.get()}:runtime")

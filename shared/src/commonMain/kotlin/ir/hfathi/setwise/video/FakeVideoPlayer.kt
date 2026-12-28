@@ -71,7 +71,7 @@ class FakeVideoPlayer : VideoPlayerPort {
     }
 
     fun fail(id: Long, failure: VideoFailure = VideoFailure.Unavailable) {
-        if (id != preparationId || source == null || state.value.phase == VideoPhase.Disposed) return
+        if (id != preparationId || source == null) return
         mutableState.value = VideoState(VideoPhase.Error, failure = failure)
     }
 

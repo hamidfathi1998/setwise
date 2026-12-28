@@ -8,11 +8,14 @@ import re
 import xml.etree.ElementTree as ET
 
 
+# The Skia decoder is added as a source directory to both JVM and Web source sets.
+SKIA = ["shared/src/commonMain/kotlin", "shared/src/skiaMain/kotlin"]
+WEB = [*SKIA, "shared/src/webMain/kotlin", "webApp/src/webMain"]
 ROOTS = {
-    "jvm": ["shared/src/commonMain/kotlin", "shared/src/jvmMain/kotlin", "desktopApp/src/main/kotlin"],
+    "jvm": [*SKIA, "shared/src/jvmMain/kotlin", "desktopApp/src/main/kotlin"],
     "android": ["shared/src/commonMain/kotlin", "shared/src/androidMain/kotlin", "androidApp/src/main/kotlin"],
-    "js": ["shared/src/commonMain/kotlin", "shared/src/jsMain/kotlin", "webApp/src/webMain", "webApp/src/jsMain"],
-    "wasm": ["shared/src/commonMain/kotlin", "shared/src/wasmJsMain/kotlin", "webApp/src/webMain", "webApp/src/wasmJsMain"],
+    "js": [*WEB, "shared/src/jsMain/kotlin", "webApp/src/jsMain"],
+    "wasm": [*WEB, "shared/src/wasmJsMain/kotlin", "webApp/src/wasmJsMain"],
 }
 
 

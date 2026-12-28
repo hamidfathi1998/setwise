@@ -14,9 +14,9 @@ leave the required gate waiting forever. New commits cancel superseded runs.
 | Workflow and reporting checks | Change whitespace, tracked ignored files, report-reader and documentation tests, [OpenAPI compatibility](openapi/README.md#verification) and pinned actionlint validation. |
 | PostgreSQL migrations | ShellCheck plus a real isolated Docker Compose database: migrations/retries/rollback, permissions, private networking, persistence and failure recovery; no backend database connection. |
 | Backend JVM | Real CIO startup, shutdown and configuration tests, full line and branch coverage across all backend JVM modules, standalone distribution and `:backend:integrationTest` with isolated Testcontainers PostgreSQL. |
-| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test`, a shared JVM coverage report for inspecting the client contracts, debug APK and current-OS desktop JAR builds on Ubuntu. |
-| JavaScript and Wasm browsers | Both browser test tasks in ChromeHeadless, both production Web distributions, and the isolated native IndexedDB feasibility probe. |
-| Android device tests | `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest`, followed by separate storage write/read instrumentation processes on the hardware-accelerated API 35 x86_64 emulator; compile SDK remains 37.1. |
+| Android host and Desktop JVM | `:shared:testAndroidHostTest`, `:shared:jvmTest`, `:desktopApp:test` including a displayed Swing accessibility check, separate shared JVM and Desktop application coverage reports, debug APK and current-OS desktop JAR builds on Ubuntu. |
+| JavaScript and Wasm browsers | Shared and Web tests in ChromeHeadless, production JS/Wasm builds, bilingual resource and accessibility checks against both bundles, and the isolated native IndexedDB probe. |
+| Android device tests | `:androidDeviceCoverageReport` runs `:shared:connectedAndroidDeviceTest` and `:androidApp:connectedDebugAndroidTest` on the hardware-accelerated API 35 x86_64 emulator. Separate storage write/read instrumentation processes follow; compile SDK remains 37.1. |
 | iOS simulator tests | `:shared:iosSimulatorArm64Test` on the standard ARM64 `macos-26` runner with full Xcode. |
 | **Required checks** | Fails unless every preceding job succeeds; failures, cancellations and skipped jobs do not become green. |
 
@@ -44,21 +44,64 @@ invalid reports, reported failures/errors and skipped tests fail the reporting
 step. The reader writes a job-summary table and failure annotations containing
 test names, not captured test payloads. Its own success/failure paths have unit tests.
 Desktop adapter and Android native-adapter reports are required by their respective
-jobs, alongside the shared reports. The Desktop boundary tests run without JavaFX
-startup; they do not establish displayed playback on the Ubuntu runner.
-The same host job generates the full shared JVM XML report with
-`-Psetwise.clientContractCoverage=true` and retains it in
-`android-host-and-jvm-reports`. It measures the shared client contracts and
-[HTTP client](api-client.md) alongside existing sources; it does not waive the
-client product coverage blockers.
+jobs, alongside the shared reports. The host job uses `xvfb-run -a` and Skiko's
+software renderer. `-Psetwise.desktopDisplay=true` adds the
+[Desktop accessibility test](../desktopApp/src/displayTest/kotlin/ir/hfathi/setwise/video/DesktopAccessibilityTest.kt)
+to the ordinary Desktop suite. Its JUnit file is required separately so a missing
+display test cannot pass on the other host results alone. This exercises a real
+Compose window with Swing components, without JavaFX startup or media playback.
+With `-Psetwise.clientContractCoverage=true`, the host job runs both
+`:shared:clientContractsJvmReport` and `:desktopApp:jacocoTestReport`. It requires
+nonempty XML files and retains both in `android-host-and-jvm-reports`. The shared
+report includes the [HTTP client](api-client.md). The [Desktop report](ui-resources.md#desktop-packaged-resources-and-application-coverage)
+includes the application entry point and native adapter even when unexecuted.
+Report presence does not establish full client line or branch coverage.
+
+The device job sets `-Psetwise.androidDeviceCoverage=true`. The [combined Android
+report](ui-resources.md#android-device-coverage) uses both connected test tasks'
+execution files against the original Kotlin classes, so calls from the Activity
+also count toward shared UI coverage. Missing or empty data from either suite fails
+the build. CI requires `build/reports/android-device/report.xml` and retains it in
+`android-device-reports` with the test results. This measures device execution;
+the separate storage processes and Android host tests are not added to the counters.
 Android's real MediaPlayer tests require the licensed public HTTPS sample to be
 reachable; a network/decoder failure fails the job and is not silently skipped.
+
+After successful builds the host and device jobs run the [UI resource check](../.github/scripts/ui_resource_coverage.py)
+against their own unfiltered reports. To check a local build, run the matching
+command after the [JVM host](ui-resources.md#repeatable-desktop-host-checks-on-2026-12-27)
+or [Android device](ui-resources.md#android-device-coverage) command:
+
+```sh
+python3 -B .github/scripts/ui_resource_coverage.py jvm
+python3 -B .github/scripts/ui_resource_coverage.py android
+```
+
+Each check inventories the shared `resources` package, including the target's
+font decoder, plus `VideoLabApp`, `VideoPlayerLabels` and `VideoPlayerScreen`.
+It requires the expected sessions, unique source mappings and zero missed lines or
+branch outcomes in the source and class counters. Per-line hits must reconcile
+with the source totals. Class branch totals must match exactly; different classes
+can contribute to the same Kotlin line. Only the
+reviewed, hash-pinned `UiTypography.kt` mapping may lack a branch counter. A source
+newer than its XML fails the check; run it in the same checkout as the build.
+The check relies on CI's fresh checkout and successful test steps for provenance.
+Full reports retain the remaining entry point and adapter misses. This check
+does not certify the complete client or measure Kotlin JS/Wasm.
 
 The [browser storage probe](browser-storage.md) installs its exact test-only NPM
 lockfile with lifecycle scripts disabled and uses the runner's installed Chrome with
 the sandbox enabled. Its external profile is not uploaded; JSON and JUnit results
 are retained and the existing report reader requires the probe's executed cases.
 Its native browser assertions are separate from Kotlin JS/Wasm source coverage.
+
+The [Web resource suite](ui-resources.md#web-landmark-and-production-bundle-regression)
+uses the same locked Playwright installation. It serves only the built distributions
+on loopback. After the initial local load, it disconnects the browser context and
+checks language changes with the preferred and fallback fonts without new requests.
+The Web job requires its JUnit group even when another probe fails and
+retains the XML and PNG captures in `web-browser-reports`. The images support manual
+review; CI does not accept them as screenshot baselines.
 
 The [native storage probe](native-storage.md) uses test-only JDBC on the JVM and
 framework SQLite in Android's dedicated shared test package. The JVM test suite
@@ -151,7 +194,7 @@ does not enforce the merge policy.
   untrusted PRs. Fork workflows may require the maintainer's approval to start.
 - Standard runners can consume billable minutes for private repositories. Review
   the account's budget before running them; this change does not dispatch a run.
-- Native installers, all Desktop OS variants, signed iOS apps, UI/E2E suites,
+- Native installers, all Desktop OS variants, signed iOS apps, full product UI/E2E suites,
   production database adapters and complete product coverage gates are separate work. Add them
   to this gate as their implementation and runners become available; do not claim
   unimplemented UI or database tests already run.
@@ -163,8 +206,8 @@ approved and implemented, delivery can build a specific verified commit, run sta
 smoke checks, require explicit production approval, then monitor/roll back the release.
 Those deployment steps, credentials and environments do not exist in this workflow.
 
-The current application tests remain scaffold examples. A successful hosted run will not
-establish the planned 100% first-party line/branch coverage or release readiness.
+The scoped client and browser checks do not establish 100% first-party line/branch
+coverage or release readiness.
 The [testing strategy](testing-strategy.md) defines that separate measurement proof,
 the exact first-party denominator and fail-closed release gates; this workflow does
 not yet implement them.

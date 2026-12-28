@@ -17,7 +17,7 @@ tasks.register('clientContractsJvmReport', JacocoReport) { report ->
     report.dependsOn('jvmTest')
     report.executionData(layout.buildDirectory.file('jacoco/jvmTest.exec'))
     report.classDirectories.setFrom(layout.buildDirectory.dir('classes/kotlin/jvm/main'))
-    report.sourceDirectories.setFrom(files('src/commonMain/kotlin', 'src/jvmMain/kotlin'))
+    report.sourceDirectories.setFrom(files('src/commonMain/kotlin', 'src/jvmMain/kotlin', 'src/skiaMain/kotlin'))
     report.reports.xml.required.set(true)
     report.reports.html.required.set(true)
     report.reports.xml.outputLocation.set(layout.buildDirectory.file('reports/client-contracts/jvm/report.xml'))
