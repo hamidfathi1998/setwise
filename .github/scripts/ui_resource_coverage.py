@@ -26,7 +26,7 @@ def selection(repo, target):
                if key.startswith(RESOURCES) or key in CONSUMERS}
     decoder = "UiFont.android.kt" if target == "android" else "UiFont.skia.kt"
     required = CONSUMERS | {RESOURCES + name for name in (
-        "BundledCatalog.kt", "UiCatalog.kt", "UiFont.kt", "UiText.kt", "UiTypography.kt", decoder,
+        "AppLanguage.kt", "BundledCatalog.kt", "UiCatalog.kt", "UiFont.kt", "UiText.kt", "UiTypography.kt", decoder,
     )}
     missing = required - sources.keys()
     if missing:

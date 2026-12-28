@@ -10,7 +10,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- Android can dispatch screenLayout together with a change of language and direction. -->
         <activity
+            android:configChanges="locale|layoutDirection|screenLayout"
             android:exported="true"
             android:name=".MainActivity">
             <intent-filter>

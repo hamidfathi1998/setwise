@@ -1,6 +1,6 @@
 package ir.hfathi.setwise.resources
 
-/** Supported catalog languages, not a locale resolver or a persisted preference. */
+/** The only supported languages and their canonical storage values. */
 enum class UiLanguage(val tag: String) { English("en"), Persian("fa") }
 
 enum class ArgumentType { Text, Count }
@@ -20,6 +20,9 @@ enum class UiText(
     Dark("preferences.dark"),
     System("preferences.system"),
     LanguageChoice("preferences.language_choice", mapOf("language" to ArgumentType.Text)),
+    LanguageReadFailure("preferences.language_read_failure"),
+    LanguageSaveFailure("preferences.language_save_failure"),
+    RetryLanguageSave("preferences.retry_language_save"),
     AppearanceChoice("preferences.appearance_choice", mapOf("appearance" to ArgumentType.Text)),
     Loading("state.loading"),
     Empty("state.empty"),

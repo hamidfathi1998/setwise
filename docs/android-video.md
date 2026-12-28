@@ -43,13 +43,16 @@ The landscape media width is bounded so the scrollable lab controls remain reach
   Binding a new surface to a prepared player explicitly seeks to its current position
   to render a fresh frame without autoplay or a replacement media request. This avoids
   the stale green frame observed after rotation on the selected emulator.
-  Language/theme/route choices use Compose saved lab state across Activity recreation.
+  Compose saves the appearance and real-lab route across Activity recreation. A
+  separate ViewModel owns the [language choice](ui-resources.md#language-preferences).
+  The Activity handles locale, layout direction and accompanying screen layout
+  changes together so a language switch keeps the current lab mounted.
 - Navigation, non-configuration composition removal and ViewModel clearing release
   resources. Repeated release is harmless and terminal. Reopening owns a new Idle
   player. While the app is merely backgrounded, playback pauses and the lab retains
   its resources until exit/destruction; no service or background-playback claim exists.
-- Preferences and playback recovery across process death are not production features
-  delivered by this spike. No signed private URL is placed in saved state or an Intent.
+- A committed language choice survives process death. Playback recovery and durable
+  appearance do not. No signed private URL is placed in saved state or an Intent.
 
 `VideoPlayerScreen(releaseOnDispose = false)` is used only where this platform owner
 performs cleanup. Its default remains release-on-exit for the shared fake. Merely

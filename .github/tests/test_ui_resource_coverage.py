@@ -59,6 +59,12 @@ class ResourceCoverageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Absent.*New.kt"):
             self.check()
 
+    def test_language_controller_is_required_even_if_its_source_is_missing(self):
+        self.paths["AppLanguage.kt"].unlink()
+        for target in ("jvm", "android"):
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, "Missing resource sources: .*AppLanguage.kt"):
+                coverage.selection(self.repo, target)
+
     def test_full_lines_do_not_hide_a_missed_ui_branch(self):
         row = self.report.find(".//sourcefile[@name='VideoLabApp.kt']")
         row.find("line").attrib.update(cb="1", mb="1")

@@ -77,8 +77,8 @@ python3 -B .github/scripts/ui_resource_coverage.py jvm
 python3 -B .github/scripts/ui_resource_coverage.py android
 ```
 
-Each check inventories the shared `resources` package, including the target's
-font decoder, plus `VideoLabApp`, `VideoPlayerLabels` and `VideoPlayerScreen`.
+Each check inventories the shared `resources` package, including `AppLanguage`
+and the target's font decoder, plus `VideoLabApp`, `VideoPlayerLabels` and `VideoPlayerScreen`.
 It requires the expected sessions, unique source mappings and zero missed lines or
 branch outcomes in the source and class counters. Per-line hits must reconcile
 with the source totals. Class branch totals must match exactly; different classes
@@ -97,7 +97,9 @@ Its native browser assertions are separate from Kotlin JS/Wasm source coverage.
 
 The [Web resource suite](ui-resources.md#web-landmark-and-production-bundle-regression)
 uses the same locked Playwright installation. It serves only the built distributions
-on loopback. After the initial local load, it disconnects the browser context and
+on loopback. It exercises the [application language store](ui-resources.md#language-preferences)
+across reloads, JS/Wasm switches, storage failures and retries. In the offline
+cases, after the initial local load, it disconnects the browser context and
 checks language changes with the preferred and fallback fonts without new requests.
 The Web job requires its JUnit group even when another probe fails and
 retains the XML and PNG captures in `web-browser-reports`. The images support manual

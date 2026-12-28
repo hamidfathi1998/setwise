@@ -28,19 +28,23 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import ir.hfathi.setwise.resources.ResourceBootstrap
+import ir.hfathi.setwise.resources.AppLanguage
 import ir.hfathi.setwise.resources.BundledUiFont
+import ir.hfathi.setwise.resources.ResourceBootstrap
 import ir.hfathi.setwise.resources.UiCatalog
 import ir.hfathi.setwise.resources.UiFont
 import ir.hfathi.setwise.resources.UiLanguage
@@ -51,10 +55,12 @@ import ir.hfathi.setwise.resources.rememberUiFontLoader
 import ir.hfathi.setwise.resources.uiTypography
 import kotlinx.coroutines.launch
 
-/** Development lab only. Durable application preferences remain separate planned work. */
+/** Development lab; release hosts supply their own language preference owner. */
 @Composable
 fun VideoLabApp(
     initialLanguage: UiLanguage? = null,
+    appLanguage: AppLanguage? = null,
+    systemTag: String = LocalLocale.current.toLanguageTag(),
     loadCatalog: suspend () -> UiCatalog? = { loadBundledCatalog() },
     loadFont: (suspend (BundledUiFont) -> FontFamily)? = null,
     onLanguageChanged: (UiLanguage) -> Unit = {},
@@ -62,12 +68,15 @@ fun VideoLabApp(
     fontStatus: (@Composable (language: UiLanguage, failed: Boolean) -> Unit)? = null,
     platformLab: (@Composable (VideoPlayerLabels, VideoPlayerColors, () -> Unit) -> Unit)? = null,
 ) {
-    val systemLanguage = LocalLocale.current.language
-    var persian by rememberSaveable { mutableStateOf(initialLanguage?.let { it == UiLanguage.Persian } ?: (systemLanguage == "fa")) }
+    val scope = rememberCoroutineScope()
+    val preferences = appLanguage ?: remember { AppLanguage(scope, initial = initialLanguage) }
+    LaunchedEffect(preferences) { preferences.restore() }
+    val choice = preferences.choice ?: return
+    val language = choice.resolve(systemTag)
+    val persian = language == UiLanguage.Persian
     var appearance by rememberSaveable { mutableStateOf(0) } // System, Light, Dark; lab state only.
     var platformOpen by rememberSaveable { mutableStateOf(false) }
     var player by remember { mutableStateOf<FakeVideoPlayer?>(null) }
-    val language = if (persian) UiLanguage.Persian else UiLanguage.English
     SideEffect { onLanguageChanged(language) }
     var catalog by remember { mutableStateOf<UiCatalog?>(null) }
     var catalogLoaded by remember { mutableStateOf(false) }
@@ -132,9 +141,18 @@ fun VideoLabApp(
                     Text(labels.text(UiText.FontFallbackNotice), color = scheme.onBackground)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlayerButton(labels.languageChoice, true, colors) { persian = !persian }
+                    PlayerButton(labels.languageChoice, true, colors) {
+                        preferences.select(if (persian) UiLanguage.English else UiLanguage.Persian)
+                    }
                     val name = when (appearance) { 1 -> labels.light; 2 -> labels.dark; else -> labels.system }
                     PlayerButton(labels.appearanceChoice(name), true, colors) { appearance = (appearance + 1) % 3 }
+                }
+                choice.warning?.let { warning ->
+                    Text(labels.text(warning), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = scheme.onBackground)
+                    if (warning == UiText.LanguageSaveFailure) {
+                        PlayerButton(labels.text(UiText.RetryLanguageSave), true, colors) { preferences.select(language) }
+                    }
                 }
                 // Text's color follows the resolved theme even outside a Material Surface.
                 CompositionLocalProvider(

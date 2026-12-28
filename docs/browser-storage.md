@@ -62,9 +62,10 @@ Normal restart is not abrupt power-loss recovery. Private contexts are known tes
 contexts, not evidence that the application can reliably detect private browsing.
 
 The fixture's account identifiers and payloads are synthetic. Data partitioning is
-not server authorization. Preferences are persisted only in this test schema; the
-application's existing temporary lab preferences remain unchanged. Neither semantic
-DOM nodes nor browser storage assertions certify actual production UI/accessibility.
+not server authorization. The later [application language store](ui-resources.md#language-preferences)
+uses its own database and a device-local choice shared by JS and Wasm on the same
+origin. The probe never reads or changes that choice. Neither semantic DOM nodes
+nor browser storage assertions certify actual production UI/accessibility.
 
 ## Evidence and release boundaries
 
