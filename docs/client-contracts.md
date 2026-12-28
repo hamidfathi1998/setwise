@@ -23,8 +23,9 @@ For display, look up `api-errors.json[error.resourceGroup][error.name][language]
 in the [bilingual resource](../shared/src/commonMain/composeResources/files/api-errors.json).
 Server codes use `errors`; NETWORK, TIMEOUT, INVALID_RESPONSE and UNKNOWN use
 `clientErrors`. The state holds the same code across language/theme changes.
-Resource loading, persisted language selection and screen integration remain their
-own tasks. Never persist translated text, raw backend messages, exception causes,
+The [UI catalog](ui-resources.md#catalog-and-api) maps that code to copy in the
+[selected language](ui-resources.md#language-preferences) at display time.
+Never persist translated text, raw backend messages, exception causes,
 headers, URLs or response bodies in an error state.
 
 NETWORK and TIMEOUT do not prove whether a mutation committed. The copy says the

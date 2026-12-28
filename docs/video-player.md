@@ -79,9 +79,10 @@ The lab provides English/Persian copy for every phase, failure and action throug
 validated [shared UI catalogs](ui-resources.md), including the Android, Desktop and
 browser-specific controls and media descriptions. Invalid catalogs render only the
 selected-language bootstrap failure surface, never a partially translated player.
-Language and System/Light/Dark lab settings are independent in-memory choices, so
-changing them preserves player identity, phase and position. They intentionally do
-not claim persistence across process death. `ON_STOP` pauses; leaving the composable
+Changing language or appearance preserves player identity, phase and position.
+Android, Desktop and Web restore the [saved language](ui-resources.md#language-preferences)
+before the first localized content. The System/Light/Dark choice and playback
+position are temporary. `ON_STOP` pauses; leaving the composable
 releases through `DisposableEffect`. Actual OS lifecycle/resource behavior still
 requires each real native/browser adapter.
 
@@ -179,8 +180,9 @@ Evidence, drivers and raw reports are under
 `SetWise-task-artifacts/SW-008/resume-20261207T133317Z/` outside the repository.
 This is macOS/selected-emulator/Chrome feasibility evidence, not iOS, native
 installer, real-decoder, OS screen-reader, keyboard or high-speed-input certification.
-Lab preferences remain in memory; production persistence belongs to its dedicated
-cards. Documentation validation uses
+The SW-008 run used in-memory preferences. See the later
+[language restart checks](ui-resources.md#sw-026b-language-verification).
+Documentation validation uses
 `python3 -B -m unittest discover -s .github/tests -p 'test_*.py' -v` and
 `git diff --check`; it does not measure executable coverage.
 

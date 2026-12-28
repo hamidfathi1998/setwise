@@ -1376,10 +1376,11 @@ localized frame notice were exercised.
 
 ### SW-026B language verification
 
-**Local result:** the [R1-13](product-v1.md#r1-13--english-and-persian) preference
-checks passed on the current Android, Desktop and Web labs. The unfiltered
-Android run remains blocked on public HTTPS playback. Merge still requires
-the [hosted checks](ci.md#trigger-and-checks).
+**SW-026B passed local [card review](testing-strategy.md#card-acceptance-and-release)**
+for the [R1-13](product-v1.md#r1-13--english-and-persian) language preference in
+the current Android, Desktop and Web labs. The final unfiltered Android run
+passed all 116 tests, including real HTTPS playback. Merge still requires the
+[hosted checks](ci.md#trigger-and-checks).
 
 The [controller tests](../shared/src/commonTest/kotlin/ir/hfathi/setwise/resources/AppLanguageTest.kt)
 cover locale syntax, absent, invalid and denied reads, overrides, restart, concurrent
@@ -1435,8 +1436,20 @@ point. The first exercised the [display matrix](#offline-desktop-regression) at
 430 and 1000 px and ended in Persian. The second opened in Persian with an English
 JVM default and chose English. The third opened in English with a Persian default.
 The host-only Desktop report measured 177/270 and 80/134. Adding those three
-matching processes measured **200/270 and 82/134**. This offline run did not
-exercise remote JavaFX playback. Earlier player sessions are not added to it.
+matching processes measured 200/270 and 82/134.
+
+Two more offline JVMs used the same JAR and a separate temporary home. A
+[network denial](#offline-desktop-regression) made JavaFX playback fail. Replacing
+the language file with a directory also made saving Persian fail. After removing
+the directory, the driver invoked the two Persian actions through Swing's
+accessibility tree. **Retry** restarted preparation, left the language warning
+visible and wrote no file. **Retry saving language** wrote `fa` and cleared only
+that warning. The media error and Dark choice remained. A new English-default JVM
+opened in Persian. The separate appearance file was unchanged.
+
+JaCoCo replay of these six matching Desktop sessions measured **255/270 lines
+and 96/134 outcomes**. The misses are in the existing JavaFX engine, player and
+window close handler. These runs tested network failure, not successful decoding.
 
 Compared with `23670b4`, changed executable lines and branch outcomes in the
 shared JVM report were **65/65 and 46/46**. Desktop covered **25/25** changed
@@ -1454,12 +1467,19 @@ ChromeHeadless passed 84 shared JS, 86 shared Wasm and nine Web app
 tests per target. The build was interrupted during distribution assembly after
 the four suites executed. The successful build reused their byte-identical JUnit
 reports with the same inputs. These count once. The [production browser suite](../.github/probes/web-resources/catalog.spec.cjs)
-passed **38/38**, including six preference cases per target. They check initial
+passed **40/40**, including seven preference cases per target. They check initial
 language and direction, cross-target reloads, invalid values, denied access,
-schema rollback, abort after a successful request, timeout and retry. The
-offline playback captures at 360 and 1280 px show 5000/10000 ms in both languages
-and both themes. This exercises the [F09](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria)
+schema rollback, abort after a successful request, timeout and retry. This
+exercises the [F09](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria)
 IndexedDB bindings for this preference on Chrome.
+
+One case per target combines an aborted language write with an HTML video error.
+Only an explicit load or playback retry permits a single locally intercepted
+media request. Retrying playback leaves the Persian warning visible and the
+language key absent. Retrying the save commits `fa` without reloading the video
+or clearing its error. All 30 distribution files and 40 screenshots matched
+the previous 38-case run byte for byte. The offline playback captures at 360
+and 1280 px show 5000/10000 ms in both languages and both themes.
 
 Three separate Chrome processes shared one temporary profile and loopback origin.
 JS started in Persian (`fa-Arab-IR`) and saved English. Wasm started in English
@@ -1524,9 +1544,27 @@ successive device range reads of the video took 18.5 seconds in total. A separat
 HTTP probe took 20.6 seconds. No diagnostic or failed run contributed to the
 passing coverage counts.
 
-Finally, rebuilding and reinstalling the ordinary debug APK restored the saved
-English choice. Its ZIP entry order differed from the earlier smoke build; all
-179 entries had identical contents.
+After transfer times improved, the **unfiltered** command above ran against
+`b5dcac5` on the same API 35 emulator in 2m 50s. All **92 shared and 24 app
+tests passed** with no skips. The case names matched the original 116, including
+the real frame/language switch, retry with a replacement source and seek/replay.
+The sample, assertions and preparation deadline were unchanged. The resource
+check passed at **486/486 lines and 260/260 outcomes**. Independent replay of
+the two fresh execution files reproduced the full report: **1105/1119 lines
+and 655/683 outcomes**.
+
+The online run matched both offline runs by input, compiler output and all
+three installed APK hashes. Replaying just those six successful sessions gave
+**1106/1119 lines and 658/683 outcomes**, including 1070/1083 handwritten lines.
+All 31 handwritten source paths were present. All five changed files had zero
+misses. The remaining misses are in six files identical to `23670b4`: the
+framework video engine, Android player and lab, `Greeting.kt`, `GreetingUtil.kt`
+and `Platform.android.kt`.
+
+Rebuilding and reinstalling the ordinary debug APK restored the saved English
+choice. Its ZIP entry order differed from the earlier smoke build; all 179
+entries had identical contents. After the successful online run, the installed
+ordinary APK again matched that restart build byte for byte.
 
 ## Remaining acceptance gates
 
@@ -1535,9 +1573,9 @@ Ubuntu/Xvfb and the iOS simulator. Local runs do not establish a hosted result.
 
 **Release** remains blocked:
 
-- **Native clients:** The SW-026A reports missed 13 lines and 25 outcomes on
-  Android, 15 and 38 on Desktop. The [language runs](#sw-026b-language-verification)
-  have their own measurements. Keep native misses in the [F01 inventory](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria).
+- **Native clients:** The [SW-026B runs](#sw-026b-language-verification) missed
+  13 lines and 25 outcomes on Android, 15 and 38 on Desktop. Keep these misses
+  in the [F01 inventory](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria).
 - **Web:** The [measurement probe](../.github/probes/coverage/README.md#javascript)
   mapped eight JS outcomes for ten Kotlin outcomes and no Kotlin line entries
   in its fixture. Wasm function ranges do not establish Kotlin line or branch totals.

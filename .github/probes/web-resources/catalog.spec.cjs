@@ -1,6 +1,6 @@
 const { test, expect } = require('../browser-storage/node_modules/@playwright/test');
 
-// Only the single request served by the in-process media fixture may target another origin.
+// Only requests served by the in-process media fixture may target another origin.
 const interceptedMedia = new WeakSet();
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -54,6 +54,40 @@ async function preference(page, key, value) {
       open.result.close();
     };
   }), { key, value });
+}
+
+async function abortNextWrite(page) {
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = original;
+      const request = original.apply(this, args);
+      request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    };
+  });
+}
+
+// Each explicit load or retry permits exactly one local response. Hold it for any in-flight checks.
+async function requestInvalidSample(page, baseURL, button, whilePreparing) {
+  const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route(sample, async route => {
+    interceptedMedia.add(route.request());
+    await pending;
+    await route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': baseURL },
+      contentType: 'video/mp4', body: 'invalid media fixture',
+    });
+  }, { times: 1 });
+  try {
+    const [request] = await Promise.all([page.waitForRequest(sample), pressButton(page, button)]);
+    expect(request.resourceType()).toBe('media');
+    if (whilePreparing) await whilePreparing();
+  } finally {
+    release();
+  }
 }
 
 async function capturePaused(page, language, theme) {
@@ -174,15 +208,7 @@ for (const target of ['js', 'wasmJs']) {
     await preference(page, 'language', 'fa');
     await page.goto(url);
     await expect(page.getByRole('button', { name: languages.fa })).toBeVisible();
-    await page.evaluate(() => {
-      const original = IDBObjectStore.prototype.put;
-      IDBObjectStore.prototype.put = function (...args) {
-        IDBObjectStore.prototype.put = original;
-        const request = original.apply(this, args);
-        request.addEventListener('success', () => this.transaction.abort());
-        return request;
-      };
-    });
+    await abortNextWrite(page);
     await pressButton(page, languages.fa);
     await expect(page.getByText('Couldn’t save this language.', { exact: false })).toBeVisible();
     expect(await preference(page, 'language')).toBe('fa');
@@ -299,25 +325,11 @@ for (const target of ['js', 'wasmJs']) {
 
   test(`${target} language updates the same HTML video while metadata is pending`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
-    const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
-    let release;
-    const pending = new Promise(resolve => { release = resolve; });
-    await page.route(sample, async route => {
-      interceptedMedia.add(route.request());
-      await pending;
-      await route.fulfill({
-        headers: { 'Access-Control-Allow-Origin': baseURL },
-        contentType: 'video/mp4', body: 'invalid media fixture',
-      });
-    }, { times: 1 });
-
     const main = page.getByRole('main');
     const video = main.locator('video');
-    try {
-      await page.goto(url);
-      await pressButton(page, 'Open real playback lab');
-      const [request] = await Promise.all([page.waitForRequest(sample), pressButton(page, 'Load HTTPS sample')]);
-      expect(request.resourceType()).toBe('media');
+    await page.goto(url);
+    await pressButton(page, 'Open real playback lab');
+    await requestInvalidSample(page, baseURL, 'Load HTTPS sample', async () => {
       await expect(video).toHaveAttribute('lang', 'en');
       await expect(video).toHaveAttribute('aria-label', 'Flower sample video; unmirrored picture');
       const original = await video.elementHandle();
@@ -327,14 +339,43 @@ for (const target of ['js', 'wasmJs']) {
       await expect(video).toHaveAttribute('aria-label', 'ویدیوی نمونهٔ گل؛ تصویر بدون آینه‌سازی');
       await expect(video).toHaveAttribute('dir', 'ltr');
       expect(await video.evaluate((current, first) => current === first, original)).toBe(true);
-    } finally {
-      release();
-    }
+    });
     await expect(main.getByText('این رسانه قابل پخش نیست.', { exact: true })).toBeVisible();
     await expect(video).toHaveCount(0);
     await expect(main.getByRole('button', { name: 'تلاش دوباره', exact: true })).toBeEnabled();
     await pressButton(page, 'زبان: \u2068فارسی\u2069');
     await expect(main.getByText('This media cannot be played.', { exact: true })).toBeVisible();
+  });
+
+  test(`${target} playback and language save retries are independent`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.goto(url);
+    await pressButton(page, 'Open real playback lab');
+    await requestInvalidSample(page, baseURL, 'Load HTTPS sample');
+    const main = page.getByRole('main');
+    await expect(main.getByText('This media cannot be played.', { exact: true })).toBeVisible();
+    await abortNextWrite(page);
+    await pressButton(page, languages.en);
+    const saveError = main.getByText('زبان ذخیره نشد.');
+    const mediaError = main.getByText('این رسانه قابل پخش نیست.', { exact: true });
+    const saveRetry = 'تلاش دوباره برای ذخیرهٔ زبان';
+    const mediaRetry = 'تلاش دوباره';
+    await expect(saveError).toBeVisible();
+    await expect(mediaError).toBeVisible();
+    await requestInvalidSample(page, baseURL, mediaRetry, async () => {
+      await expect(main.getByText('در حال آماده‌سازی ویدیو', { exact: true })).toBeVisible();
+      await expect(mediaError).toHaveCount(0);
+      await expect(saveError).toBeVisible();
+      await expect(main.getByRole('button', { name: saveRetry, exact: true })).toBeEnabled();
+    });
+    await expect(mediaError).toBeVisible();
+    expect(await preference(page, 'language')).toBeUndefined();
+    await pressButton(page, saveRetry);
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+    await expect(saveError).toHaveCount(0);
+    await expect(main.getByRole('button', { name: saveRetry, exact: true })).toHaveCount(0);
+    await expect(mediaError).toBeVisible();
+    await expect(main.getByRole('button', { name: mediaRetry, exact: true })).toBeEnabled();
   });
 
   for (const viewport of [{ width: 360, height: 860 }, { width: 1280, height: 800 }]) {
