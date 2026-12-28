@@ -1,10 +1,10 @@
-# Shared UI resource catalogs (SW-026A)
+# Shared UI resources and language preferences
 
 The current shared, Android, Desktop and browser video labs use these catalogs for
 visible text, accessibility, loading/failure surfaces and platform-specific controls.
 Licensed preferred/fallback fonts are packaged locally. The [scoped review](#scoped-review)
-passed for these resources. The launcher is still the video lab. Durable language
-preferences belong to SW-026B.
+passed for the SW-026A resources. The launcher is still the video lab. Android,
+Desktop and Web now restore the [language preference](#language-preferences) at startup.
 
 Run the [current sample](../README.md#how-i-keep-the-work-manageable), choose
 **Open video lab**, then **Prepare sample → Complete preparation → Play → Advance
@@ -16,7 +16,7 @@ accessibility limits.
 ## Catalog and API
 
 The [bundled catalog](../shared/src/commonMain/composeResources/files/ui-strings.json)
-contains 63 English/Persian keys inventoried from the existing shared, Android,
+contains 66 English/Persian keys inventoried from the existing shared, Android,
 Desktop and browser video labs, plus common loading/empty/action/validation copy
 and the reviewed recorded-set plural. It does not invent resources for unimplemented
 screens, system exercise seeds, approved legal policies or provider-specific SMS.
@@ -38,9 +38,8 @@ propagate. A host must render the selected-language `ResourceBootstrap` loading/
 copy until a valid catalog exists; these small compiled-in resources do not require
 the failed reader. Loading a bundle does not choose/persist a language or contact an API.
 
-`UiLanguage` has exactly English/en and Persian/fa. Callers supply the selected value;
-system-locale resolution, preference restoration and persistence remain SW-026B.
-Appearance is not an input and cannot alter resource selection.
+`UiLanguage` has exactly English/en and Persian/fa. The host supplies the selected
+value independently of appearance.
 
 `text(UiText, language, arguments)` requires the exact named arguments and their declared
 `Text`/nonnegative-`Count` types. It substitutes in one pass, inserts text literally
@@ -60,6 +59,46 @@ Unknown dynamic keys/codes produce safe selected-language copy, never the identi
 or backend prose. `validation` maps allowlisted paths/reasons to a complete phrase;
 unknown paths/reasons use the generic submitted-data/invalid-value labels.
 
+## Language preferences
+
+SW-026B implements the [language selection contract](design/localization.md#locale-and-independent-preference-resolution)
+for the current clients. On a fresh installation, a Persian system locale such as
+`fa`, `fa-AF`, `fa-Arab-IR` or `FA_ir` selects Persian/RTL. Missing, malformed and
+other languages select English/LTR. The resolver checks the whole tag, including
+variant and extension uniqueness, without consulting a remote registry.
+
+**Language / زبان** toggles the choice. Only the exact strings `en` and `fa` are
+valid stored overrides, even when the choice matches the system. No override is
+written on startup. Until a user chooses, system changes update the language.
+Afterwards the explicit choice wins, including on restart. The lab's System,
+Light and Dark setting remains independent and is not yet a durable preference.
+
+The shared [AppLanguage](../shared/src/commonMain/kotlin/ir/hfathi/setwise/resources/AppLanguage.kt)
+owner exposes no choice until the initial read completes. Even localized font
+and catalog status wait for it. A missing value uses the system silently; a read
+failure or corrupt value adds a localized warning and leaves the data alone.
+Selections update the current UI immediately. Storage calls run in sequence;
+a failed older write cannot attach an error to a later selection. On a current
+write failure the chosen language stays active, with a polite warning and **Retry
+saving language**. A retry writes that same choice. Cancelling an operation does
+not turn it into a user-facing error. A process exit before commit can lose a
+pending change.
+
+| Client | System input and lifetime | Storage |
+| --- | --- | --- |
+| [Android](../androidApp/src/main/kotlin/ir/hfathi/setwise/AndroidLanguageStore.kt) | Compose locale; the Activity handles changes to locale, layout direction and screen layout together and retains the language owner in a ViewModel | `noBackupFilesDir/language`, synced temporary file and same-directory rename |
+| [Desktop](../desktopApp/src/main/kotlin/ir/hfathi/setwise/DesktopLanguageStore.kt) | JVM display locale, sampled at startup and on window focus changes; OS changes not reflected by the JVM require a restart | `${user.home}/.setwise/language`, temporary file and atomic replacement |
+| [JS and Wasm](../webApp/src/webMain/kotlin/ir/hfathi/setwise/BrowserLanguageStore.kt) | `navigator.language` and `languagechange`, scoped to the mounted client | Same-origin IndexedDB `setwise-preferences` v1, store `preferences`, key `language` |
+
+Native reads run off the UI thread and inspect at most three bytes: any third
+byte invalidates the two-byte value. Both Web builds share one origin's committed
+choice. They wait for **transaction completion**, not request success, and close
+each connection after scheduling its transaction. A three-second limit bounds
+each attempt. Cancellation aborts a pending transaction when possible; an already
+committing transaction may finish. Clearing site data, eviction or ending a private
+session can remove browser preferences. These stores contain no credentials or
+workout data.
+
 ## UI integration and ownership
 
 `VideoPlayerLabels` projects a validated catalog for one language and optional
@@ -73,7 +112,7 @@ accessible in the selected language; catalog failure does not expose raw errors 
 resource IDs. Neither resource loading nor player ownership is keyed by language or
 theme. Shared fake state and the platform slot remain mounted during lab preference
 changes. Native/platform player disposal remains controlled by their existing owners.
-These lab choices are not the production selection/persistence work in SW-026B.
+Previews without a store keep a session-only choice.
 The lab also publishes its resolved dark/light value after composition. Android
 uses it for status-bar contrast, including when the app's explicit choice differs
 from the device theme. The navigation surface follows the device appearance to
@@ -1304,7 +1343,7 @@ uncovered. The ordinary debug APK was restored and its installed hash verified.
 ## Scoped review
 
 **SW-026A passed local [card review](testing-strategy.md#card-acceptance-and-release)**
-for the current UI. The 63-key [catalog](#catalog-and-api) and existing error
+for the video labs. Its original 63-key [catalog](#catalog-and-api) and existing error
 resources support exactly en/fa. [Input checks](../.github/tests/test_ui_catalog.py)
 and [runtime tests](#verification) cover key parity, typed interpolation, integer
 plurals, code mappings, missing translations, unknown keys and safe recovery.
@@ -1335,6 +1374,198 @@ ViewModel cleanup, missing Activity and the no-op texture resize callback
 resources. Both [detach outcomes](#player-ownership-during-recreation) and the
 localized frame notice were exercised.
 
+### SW-026B language verification
+
+**SW-026B passed local [card review](testing-strategy.md#card-acceptance-and-release)**
+for the [R1-13](product-v1.md#r1-13--english-and-persian) language preference in
+the current Android, Desktop and Web labs. The final unfiltered Android run
+passed all 116 tests, including real HTTPS playback. Merge still requires the
+[hosted checks](ci.md#trigger-and-checks).
+
+The [controller tests](../shared/src/commonTest/kotlin/ir/hfathi/setwise/resources/AppLanguageTest.kt)
+cover locale syntax, absent, invalid and denied reads, overrides, restart, concurrent
+restore, ordered writes, stale failures and cancellation. The [Compose tests](../shared/src/jvmTest/kotlin/ir/hfathi/setwise/resources/LanguageSelectionTest.kt)
+hold back a stored Persian choice and check the first observed language. A test-only
+editor retains the exact draft `A تمرین ۰۱۲٫` through a system change, appearance
+change, failed language write and retry. Its launch effect records one request.
+Real sign-in, workout and outbox flows do not exist in this lab.
+
+The local runs used the [public fixture variables](#verification), installed Chrome
+and the following commands, one Gradle invocation at a time. `--offline` selects
+cached build dependencies; the existing HTTPS tests still use the network.
+
+```sh
+build() {
+  ./gradlew --offline --no-configuration-cache --continue --no-build-cache \
+    --max-workers=1 --console=plain "$@" \
+    '-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8' \
+    -Pkotlin.compiler.execution.strategy=in-process
+}
+SKIKO_RENDER_API=SOFTWARE_COMPAT build :shared:testAndroidHostTest :shared:jvmTest \
+  :desktopApp:test :shared:clientContractsJvmReport :desktopApp:jacocoTestReport \
+  -Psetwise.clientContractCoverage=true -Psetwise.desktopDisplay=true \
+  :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS
+python3 -B .github/scripts/ui_resource_coverage.py jvm
+python3 -B -m unittest discover -s .github/tests -p 'test_*.py'
+build :shared:jsTest :shared:wasmJsTest :webApp:jsTest :webApp:wasmJsTest \
+  :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
+.github/probes/browser-storage/node_modules/.bin/playwright test \
+  --config=.github/probes/web-resources/playwright.config.cjs
+build :androidApp:assembleDebug
+ANDROID_SERIAL=emulator-5582 build :androidDeviceCoverageReport \
+  -Psetwise.androidDeviceCoverage=true \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+# Only after a successful device run with a fresh report:
+python3 -B .github/scripts/ui_resource_coverage.py android
+```
+
+Use the [locked Playwright installation](browser-storage.md#reproducible-experiment)
+and replace the example serial with that of the selected test emulator.
+
+**Host and Desktop.** All 78 Android host, 110 shared JVM, 15 Desktop and 136
+Python cases passed locally. Shared JVM JaCoCo measured **841/841 lines, 533/533
+outcomes** including generated resources. The [resource check](#resource-coverage-checks-in-ci)
+measured **485/485 and 256/256**. Of these, `AppLanguage.kt` covered 44/44 and
+30/30. The [Desktop tests](../desktopApp/src/test/kotlin/ir/hfathi/setwise/DesktopLanguageStoreTest.kt)
+exercise actual files, failed atomic replacement, cleanup and retry.
+
+The macOS arm64 JAR (`fb2e00d6e00cb779d0251c6a43199beb8eea75ba36bc9a8ce7a051ae5330f553`)
+matched all 18 Desktop and 102 shared compiler classes. With a fresh temporary
+home and outbound connections denied, three separate JVMs ran the packaged entry
+point. The first exercised the [display matrix](#offline-desktop-regression) at
+430 and 1000 px and ended in Persian. The second opened in Persian with an English
+JVM default and chose English. The third opened in English with a Persian default.
+The host-only Desktop report measured 177/270 and 80/134. Adding those three
+matching processes measured 200/270 and 82/134.
+
+Two more offline JVMs used the same JAR and a separate temporary home. A
+[network denial](#offline-desktop-regression) made JavaFX playback fail. Replacing
+the language file with a directory also made saving Persian fail. After removing
+the directory, the driver invoked the two Persian actions through Swing's
+accessibility tree. **Retry** restarted preparation, left the language warning
+visible and wrote no file. **Retry saving language** wrote `fa` and cleared only
+that warning. The media error and Dark choice remained. A new English-default JVM
+opened in Persian. The separate appearance file was unchanged.
+
+JaCoCo replay of these six matching Desktop sessions measured **255/270 lines
+and 96/134 outcomes**. The misses are in the existing JavaFX engine, player and
+window close handler. These runs tested network failure, not successful decoding.
+
+Compared with `23670b4`, changed executable lines and branch outcomes in the
+shared JVM report were **65/65 and 46/46**. Desktop covered **25/25** changed
+lines; JaCoCo mapped no branch to those lines. The full store covered 18/18
+lines, including the exception paths. The entry point covered 19/19 lines and
+one of two outcomes; the miss is the unchanged `onCloseRequest` line.
+
+**Web.** An initial JS case caught `fa-Arab-IR` falling back to English. Anchoring
+the full pattern prevents a shorter match from winning. That run also had four
+HTTP timeouts across JS and Wasm. An early browser test removed `indexedDB`
+entirely on recovery; restoring access to the real database fixed the test.
+Those runs are separate from the following results.
+
+ChromeHeadless passed 84 shared JS, 86 shared Wasm and nine Web app
+tests per target. The build was interrupted during distribution assembly after
+the four suites executed. The successful build reused their byte-identical JUnit
+reports with the same inputs. These count once. The [production browser suite](../.github/probes/web-resources/catalog.spec.cjs)
+passed **40/40**, including seven preference cases per target. They check initial
+language and direction, cross-target reloads, invalid values, denied access,
+schema rollback, abort after a successful request, timeout and retry. This
+exercises the [F09](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria)
+IndexedDB bindings for this preference on Chrome.
+
+One case per target combines an aborted language write with an HTML video error.
+Only an explicit load or playback retry permits a single locally intercepted
+media request. Retrying playback leaves the Persian warning visible and the
+language key absent. Retrying the save commits `fa` without reloading the video
+or clearing its error. All 30 distribution files and 40 screenshots matched
+the previous 38-case run byte for byte. The offline playback captures at 360
+and 1280 px show 5000/10000 ms in both languages and both themes.
+
+Three separate Chrome processes shared one temporary profile and loopback origin.
+JS started in Persian (`fa-Arab-IR`) and saved English. Wasm started in English
+despite `fa-AF` and saved Persian. JS then started in Persian despite `de-DE`.
+The first observed status or control used the expected language on each launch.
+Aborting the first write in each direction left the previous value intact; the
+localized retry committed the selection. No external page requests were observed.
+Both distributions contained all seven original resource files byte for byte.
+The source and tested distribution hashes matched for both targets. Original
+Kotlin lines and branches for the five changed files on each target remain
+[unmeasurable](#remaining-acceptance-gates).
+
+**Android.** On an Android 15 / API 35 AOSP emulator, two runs reproduced a
+route reset on switching to `fa-IR`. The system dispatched `0x2104` and relaunched
+the Activity. Handling `screenLayout` alongside `locale` and `layoutDirection`
+fixed it. The [device regression](../androidApp/src/androidTest/kotlin/ir/hfathi/setwise/AndroidLanguageStoreTest.kt)
+uses `LocaleManager` to change to `fa-IR` then `de-DE` while playing. It checks
+RTL then LTR, the same Activity, 5000/10000 ms and no saved override. A separate
+test causes a real file replacement failure, retries in Persian and checks the
+saved value and playback state.
+
+The ordinary debug APK (`55d101536c73ad481bb680ff80dcdb69ef6d8f259cf321443c56bc6b7036fb4c`)
+contained all seven packaged resources and no JaCoCo probes. Four distinct
+processes exercised the installed app. Changing framework locales kept the lab
+open. Switching appearance left the preference file intact. Subsequent launches
+restored first Persian and then English. The eleven captures include both
+languages in Light and Dark and the return to System on restart.
+
+The [offline procedure](#android-font-status-without-network-access) used the
+device command above with the additional argument
+`'-Pandroid.testInstrumentationRunnerArguments.tests_regex=ir[.]hfathi[.]setwise[.][rA]'`.
+The XML inventory matched the shared and app `resources` tests plus
+`AndroidLanguageStoreTest` exactly: **30 shared and 14 app tests passed** in each
+of compact/Light and wide/Dark. Both runs had airplane mode enabled, Wi-Fi and
+mobile data off and no default network. They measured **486/486 lines, 260/260
+outcomes** in resource selection and **95/95, 48/48** on the changed lines across
+five Android and shared Kotlin files. The full reports retained all compiler
+outputs: 782/1119 lines and 345/683 outcomes in Light, 781/1119 and 345/683 in
+Dark. Replaying each pair of execution files reproduced its Gradle report. The
+four sessions had identical inputs, 121 compiler classes and three APK hashes.
+Together they covered **783/1119 lines and 348/683 outcomes**, including all 19
+lines and both outcomes in `MainActivity.kt`. Display and connectivity settings
+were restored afterwards.
+
+Four unfiltered runs failed before producing a combined report. The first had
+two shared HTTP failures; the next three passed all 92 shared tests. Each run
+passed 21 of 24 app tests. All three failures involved the
+[public video](android-video.md#licensed-public-sample): the frame and language
+check, replacement after retry, and seek/replay. Player logs showed byte-range
+requests during preparation before the 20-second deadline expired. After
+reconnection the unmodified [frame and language test](#android-language-switch-during-native-playback)
+passed once independently on the same emulator without coverage.
+
+A separate diagnostic split the same 116 cases into five AndroidJUnitRunner
+invocations on the installed APKs: the shared suite, the other 21 app tests and
+one invocation per failing media test. `adb shell am instrument -w -r` used
+`-e coverage true -e coverageFile <unique-file>` with `-e sw014BaseUrl https://httpbingo.org/`
+for shared and `-e class <class#method,...>` for app selections. Matching the
+start and finish events to the original XML inventory gave 112 passes, no skips
+and four failures: the three media tests and one shared HTTP timeout. Three
+successive device range reads of the video took 18.5 seconds in total. A separate
+HTTP probe took 20.6 seconds. No diagnostic or failed run contributed to the
+passing coverage counts.
+
+After transfer times improved, the **unfiltered** command above ran against
+`b5dcac5` on the same API 35 emulator in 2m 50s. All **92 shared and 24 app
+tests passed** with no skips. The case names matched the original 116, including
+the real frame/language switch, retry with a replacement source and seek/replay.
+The sample, assertions and preparation deadline were unchanged. The resource
+check passed at **486/486 lines and 260/260 outcomes**. Independent replay of
+the two fresh execution files reproduced the full report: **1105/1119 lines
+and 655/683 outcomes**.
+
+The online run matched both offline runs by input, compiler output and all
+three installed APK hashes. Replaying just those six successful sessions gave
+**1106/1119 lines and 658/683 outcomes**, including 1070/1083 handwritten lines.
+All 31 handwritten source paths were present. All five changed files had zero
+misses. The remaining misses are in six files identical to `23670b4`: the
+framework video engine, Android player and lab, `Greeting.kt`, `GreetingUtil.kt`
+and `Platform.android.kt`.
+
+Rebuilding and reinstalling the ordinary debug APK restored the saved English
+choice. Its ZIP entry order differed from the earlier smoke build; all 179
+entries had identical contents. After the successful online run, the installed
+ordinary APK again matched that restart build byte for byte.
+
 ## Remaining acceptance gates
 
 **Merge** requires the [hosted checks](ci.md#trigger-and-checks), including
@@ -1342,8 +1573,9 @@ Ubuntu/Xvfb and the iOS simulator. Local runs do not establish a hosted result.
 
 **Release** remains blocked:
 
-- **Native clients:** The full Android report still misses 13 lines and 25
-  outcomes; Desktop misses 15 and 38. Keep these in the [F01 native inventory](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria).
+- **Native clients:** The [SW-026B runs](#sw-026b-language-verification) missed
+  13 lines and 25 outcomes on Android, 15 and 38 on Desktop. Keep these misses
+  in the [F01 inventory](planning/sw016-reestimate.md#follow-up-work-and-exit-criteria).
 - **Web:** The [measurement probe](../.github/probes/coverage/README.md#javascript)
   mapped eight JS outcomes for ten Kotlin outcomes and no Kotlin line entries
   in its fixture. Wasm function ranges do not establish Kotlin line or branch totals.

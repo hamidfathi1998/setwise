@@ -13,12 +13,12 @@ KOTLIN_TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"', re.
 
 # Reviewed non-prose values only. New UI literals need a catalog key, not a broad exception.
 MACHINE_LITERALS = {
-    'VideoLabApp.kt': {'"fa"'},
+    'VideoLabApp.kt': set(),
     'VideoPlayerLabels.kt': {'"language"', '"appearance"', '"position"', '"duration"'},
     'VideoPlayerScreen.kt': {'"https://media.example.test/sample.mp4"'},
     'UiFont.kt': {'"font/vazirmatn.ttf"', '"font/notosansarabic.ttf"'},
     'UiFont.android.kt': {'"file:///android_asset/"'},
-    'main.kt': {'"app"', '"lang"', '"dir"', '"rtl"', '"ltr"'},
+    'main.kt': {'"app"', '"lang"', '"dir"', '"rtl"', '"ltr"', '"languagechange"'},
     'BrowserFontStatus.kt': {
         '"div"', '"font-status"', '"role"', '"alert"', '"status"', '"lang"', '"dir"', '"rtl"', '"ltr"',
     },

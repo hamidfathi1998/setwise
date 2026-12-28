@@ -67,8 +67,9 @@ rejected by CORS; native ability to download it does not override that boundary.
 the host; each current engine owns its video child. The media region is explicitly
 LTR with no transform. Localized shared buttons provide keyboard actions instead of
 browser-native controls whose language/theme are browser-owned. Lab language and
-System/Light/Dark settings preserve the player and position; durable production
-preferences remain dedicated later work. The bundled licensed Persian font and
+System/Light/Dark settings preserve the player and position. JS and Wasm share the
+[saved language](ui-resources.md#language-preferences) in IndexedDB on the same
+origin. Appearance remains a session choice. The bundled licensed Persian font and
 existing charcoal/emerald/light tokens are reused.
 
 CMP 1.13.0's HTML interop overlays the canvas and intercepts pointer input inside

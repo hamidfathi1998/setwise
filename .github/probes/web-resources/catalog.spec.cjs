@@ -1,6 +1,6 @@
 const { test, expect } = require('../browser-storage/node_modules/@playwright/test');
 
-// Only the single request served by the in-process media fixture may target another origin.
+// Only requests served by the in-process media fixture may target another origin.
 const interceptedMedia = new WeakSet();
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -37,6 +37,59 @@ const appearance = {
   fa: { light: 'ظاهر: \u2068روشن\u2069', dark: 'ظاهر: \u2068تیره\u2069' },
 };
 
+const languages = { en: 'Language: \u2068English\u2069', fa: 'زبان: \u2068فارسی\u2069' };
+
+// Independent reader/writer on the page's real origin. Wait for commit, not request success.
+async function preference(page, key, value) {
+  return page.evaluate(({ key, value }) => new Promise((resolve, reject) => {
+    const open = indexedDB.open('setwise-preferences', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('preferences');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const transaction = open.result.transaction('preferences', value === undefined ? 'readonly' : 'readwrite');
+      const store = transaction.objectStore('preferences');
+      const request = value === undefined ? store.get(key) : store.put(value, key);
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
+      open.result.close();
+    };
+  }), { key, value });
+}
+
+async function abortNextWrite(page) {
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      IDBObjectStore.prototype.put = original;
+      const request = original.apply(this, args);
+      request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    };
+  });
+}
+
+// Each explicit load or retry permits exactly one local response. Hold it for any in-flight checks.
+async function requestInvalidSample(page, baseURL, button, whilePreparing) {
+  const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route(sample, async route => {
+    interceptedMedia.add(route.request());
+    await pending;
+    await route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': baseURL },
+      contentType: 'video/mp4', body: 'invalid media fixture',
+    });
+  }, { times: 1 });
+  try {
+    const [request] = await Promise.all([page.waitForRequest(sample), pressButton(page, button)]);
+    expect(request.resourceType()).toBe('media');
+    if (whilePreparing) await whilePreparing();
+  } finally {
+    release();
+  }
+}
+
 async function capturePaused(page, language, theme) {
   const main = page.getByRole('main');
   const persian = language === 'fa';
@@ -60,6 +113,139 @@ async function capturePaused(page, language, theme) {
 
 for (const target of ['js', 'wasmJs']) {
   const url = `/${target}/productionExecutable/`;
+
+  test(`${target} restores the override before the first status and shares it across browser targets`, async ({ page }) => {
+    await page.goto(url);
+    await expect(page.getByRole('button', { name: languages.en })).toBeVisible();
+    expect(await preference(page, 'language')).toBeUndefined();
+    await preference(page, 'appearance', 'dark');
+    await pressButton(page, languages.en);
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+    await page.addInitScript(() => {
+      window.firstLanguages = [];
+      new MutationObserver(() => {
+        const status = document.querySelector('main [role=status]');
+        if (status) window.firstLanguages.push(status.lang);
+        if (document.querySelector('main [role=button]')) window.firstLanguages.push(document.documentElement.lang);
+      }).observe(document, { childList: true, subtree: true, attributes: true });
+    });
+    for (const destination of [url, target === 'js' ? '/wasmJs/productionExecutable/' : '/js/productionExecutable/']) {
+      await page.goto(destination);
+      await expect(page.getByRole('button', { name: languages.fa })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      expect(await page.evaluate(() => [...new Set(window.firstLanguages)])).toEqual(['fa']);
+      expect(await preference(page, 'appearance')).toBe('dark');
+    }
+    await pressButton(page, languages.fa);
+    await expect.poll(() => preference(page, 'language')).toBe('en');
+    await page.reload();
+    await expect(page.getByRole('button', { name: languages.en })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  });
+
+  test(`${target} corrupt storage follows system changes until an explicit selection`, async ({ page }) => {
+    await page.goto(`${url}styles.css`);
+    const invalid = { tag: 'fa' };
+    await preference(page, 'language', invalid);
+    await page.goto(url);
+    await expect(page.getByText('Couldn’t load your language preference.', { exact: false })).toBeVisible();
+    await pressButton(page, 'Open video lab');
+    const changeLocale = tag => page.evaluate(value => {
+      Object.defineProperty(navigator, 'language', { configurable: true, value });
+      window.dispatchEvent(new Event('languagechange'));
+    }, tag);
+    await changeLocale('fa-AF');
+    await expect(page.getByRole('button', { name: 'آماده‌سازی نمونه' })).toBeEnabled();
+    await expect(page.getByText('زبان انتخابی شما خوانده نشد.', { exact: false })).toBeVisible();
+    expect(await preference(page, 'language')).toEqual(invalid);
+    await pressButton(page, languages.fa);
+    await expect.poll(() => preference(page, 'language')).toBe('en');
+    await changeLocale('fa-IR');
+    await expect(page.getByRole('button', { name: 'Prepare sample' })).toBeEnabled();
+    await expect(page.getByText('Couldn’t load your language preference.', { exact: false })).toHaveCount(0);
+  });
+
+  test(`${target} denied IndexedDB keeps the in-session language and offers a working retry`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const database = window.indexedDB;
+      Object.defineProperty(window, 'indexedDB', {
+        get() {
+          if (window.allowStorage) return database;
+          throw new DOMException('synthetic denial', 'SecurityError');
+        },
+      });
+    });
+    await page.goto(url);
+    await expect(page.getByText('Couldn’t load your language preference.', { exact: false })).toBeVisible();
+    await pressButton(page, languages.en);
+    await expect(page.getByText('زبان ذخیره نشد.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'باز کردن آزمایش ویدیو' })).toBeEnabled();
+    await page.evaluate(() => { window.allowStorage = true; });
+    await pressButton(page, 'تلاش دوباره برای ذخیرهٔ زبان');
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+    await expect(page.getByText('زبان ذخیره نشد.', { exact: false })).toHaveCount(0);
+  });
+
+  test(`${target} a failed schema creation rolls back and the next selection can create it`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const create = IDBDatabase.prototype.createObjectStore;
+      IDBDatabase.prototype.createObjectStore = function (...args) {
+        IDBDatabase.prototype.createObjectStore = create;
+        create.apply(this, args);
+        throw new DOMException('synthetic upgrade failure', 'InvalidStateError');
+      };
+    });
+    await page.goto(url);
+    await expect(page.getByText('Couldn’t load your language preference.', { exact: false })).toBeVisible();
+    await expect.poll(() => page.evaluate(async () =>
+      (await indexedDB.databases()).some(db => db.name === 'setwise-preferences'))).toBe(false);
+    await pressButton(page, languages.en);
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+  });
+
+  test(`${target} a real transaction abort after put success keeps the last committed value`, async ({ page }) => {
+    await page.goto(`${url}styles.css`);
+    await preference(page, 'language', 'fa');
+    await page.goto(url);
+    await expect(page.getByRole('button', { name: languages.fa })).toBeVisible();
+    await abortNextWrite(page);
+    await pressButton(page, languages.fa);
+    await expect(page.getByText('Couldn’t save this language.', { exact: false })).toBeVisible();
+    expect(await preference(page, 'language')).toBe('fa');
+    await pressButton(page, 'Retry saving language');
+    await expect.poll(() => preference(page, 'language')).toBe('en');
+    await expect(page.getByRole('button', { name: 'Retry saving language' })).toHaveCount(0);
+  });
+
+  test(`${target} a timed-out queued write cannot commit after its caller is cancelled`, async ({ page }) => {
+    await page.goto(url);
+    await expect(page.getByRole('button', { name: languages.en })).toBeVisible();
+    // Hold a real transaction ahead of the application write until the cancellation path runs.
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('setwise-preferences', 1);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('preferences', 'readwrite');
+        const store = tx.objectStore('preferences');
+        window.keepBusy = true;
+        const hold = () => {
+          if (window.keepBusy) store.get('language').onsuccess = hold;
+        };
+        hold();
+        open.result.close();
+        resolve();
+      };
+    }));
+    try {
+      await pressButton(page, languages.en);
+      await expect(page.getByText('زبان ذخیره نشد.', { exact: false })).toBeVisible();
+    } finally {
+      await page.evaluate(() => { window.keepBusy = false; });
+    }
+    expect(await preference(page, 'language')).toBeUndefined();
+    await pressButton(page, 'تلاش دوباره برای ذخیرهٔ زبان');
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+  });
 
   test(`${target} startup indicator follows motion and color preferences before Compose mounts`, async ({ page }) => {
     let release;
@@ -139,25 +325,11 @@ for (const target of ['js', 'wasmJs']) {
 
   test(`${target} language updates the same HTML video while metadata is pending`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
-    const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
-    let release;
-    const pending = new Promise(resolve => { release = resolve; });
-    await page.route(sample, async route => {
-      interceptedMedia.add(route.request());
-      await pending;
-      await route.fulfill({
-        headers: { 'Access-Control-Allow-Origin': baseURL },
-        contentType: 'video/mp4', body: 'invalid media fixture',
-      });
-    }, { times: 1 });
-
     const main = page.getByRole('main');
     const video = main.locator('video');
-    try {
-      await page.goto(url);
-      await pressButton(page, 'Open real playback lab');
-      const [request] = await Promise.all([page.waitForRequest(sample), pressButton(page, 'Load HTTPS sample')]);
-      expect(request.resourceType()).toBe('media');
+    await page.goto(url);
+    await pressButton(page, 'Open real playback lab');
+    await requestInvalidSample(page, baseURL, 'Load HTTPS sample', async () => {
       await expect(video).toHaveAttribute('lang', 'en');
       await expect(video).toHaveAttribute('aria-label', 'Flower sample video; unmirrored picture');
       const original = await video.elementHandle();
@@ -167,14 +339,43 @@ for (const target of ['js', 'wasmJs']) {
       await expect(video).toHaveAttribute('aria-label', 'ویدیوی نمونهٔ گل؛ تصویر بدون آینه‌سازی');
       await expect(video).toHaveAttribute('dir', 'ltr');
       expect(await video.evaluate((current, first) => current === first, original)).toBe(true);
-    } finally {
-      release();
-    }
+    });
     await expect(main.getByText('این رسانه قابل پخش نیست.', { exact: true })).toBeVisible();
     await expect(video).toHaveCount(0);
     await expect(main.getByRole('button', { name: 'تلاش دوباره', exact: true })).toBeEnabled();
     await pressButton(page, 'زبان: \u2068فارسی\u2069');
     await expect(main.getByText('This media cannot be played.', { exact: true })).toBeVisible();
+  });
+
+  test(`${target} playback and language save retries are independent`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 1200 });
+    await page.goto(url);
+    await pressButton(page, 'Open real playback lab');
+    await requestInvalidSample(page, baseURL, 'Load HTTPS sample');
+    const main = page.getByRole('main');
+    await expect(main.getByText('This media cannot be played.', { exact: true })).toBeVisible();
+    await abortNextWrite(page);
+    await pressButton(page, languages.en);
+    const saveError = main.getByText('زبان ذخیره نشد.');
+    const mediaError = main.getByText('این رسانه قابل پخش نیست.', { exact: true });
+    const saveRetry = 'تلاش دوباره برای ذخیرهٔ زبان';
+    const mediaRetry = 'تلاش دوباره';
+    await expect(saveError).toBeVisible();
+    await expect(mediaError).toBeVisible();
+    await requestInvalidSample(page, baseURL, mediaRetry, async () => {
+      await expect(main.getByText('در حال آماده‌سازی ویدیو', { exact: true })).toBeVisible();
+      await expect(mediaError).toHaveCount(0);
+      await expect(saveError).toBeVisible();
+      await expect(main.getByRole('button', { name: saveRetry, exact: true })).toBeEnabled();
+    });
+    await expect(mediaError).toBeVisible();
+    expect(await preference(page, 'language')).toBeUndefined();
+    await pressButton(page, saveRetry);
+    await expect.poll(() => preference(page, 'language')).toBe('fa');
+    await expect(saveError).toHaveCount(0);
+    await expect(main.getByRole('button', { name: saveRetry, exact: true })).toHaveCount(0);
+    await expect(mediaError).toBeVisible();
+    await expect(main.getByRole('button', { name: mediaRetry, exact: true })).toBeEnabled();
   });
 
   for (const viewport of [{ width: 360, height: 860 }, { width: 1280, height: 800 }]) {

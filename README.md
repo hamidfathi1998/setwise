@@ -54,8 +54,11 @@ bases, bounded GET retries, JSON decoding and safe machine errors. Screens and
 authenticated sessions are not connected to it yet.
 The [bilingual resource catalogs](docs/ui-resources.md) now supply the shared and
 platform labs, integer plurals, accessibility copy and safe error mappings. Licensed
-Persian/Latin fonts are bundled with an offline fallback. Cross-platform rendering
-and full coverage acceptance remain open; durable language preferences are separate work.
+Persian/Latin fonts are bundled with an offline fallback. Android, Desktop and Web
+[remember your language](docs/ui-resources.md#language-preferences): choose **Language**
+or **زبان** and reopen the app on the same device or browser origin. The lab's
+appearance setting is still temporary. Cross-platform rendering and full coverage
+acceptance remain open.
 
 The [feasibility checkpoint](docs/feasibility-checkpoint.md) records the tested
 boundaries and remaining release blockers. Its

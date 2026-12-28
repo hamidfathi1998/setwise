@@ -12,7 +12,8 @@ English/Persian controls inherit the shared theme tokens and bundled Vazirmatn
 font. The media scene and containing surface remain LTR, with no RTL scale or
 mirror transform. Localized time/status and logical control layout are preserved.
 Language and System/Light/Dark changes retain the active player and position.
-These are in-memory lab choices; durable production preferences remain later work.
+Desktop restores the [saved language](ui-resources.md#language-preferences) from
+`${user.home}/.setwise/language` at startup. Appearance remains a session choice.
 The original PNG artwork and existing Android/Web/iOS sources are preserved.
 
 ## Build and automated validation
